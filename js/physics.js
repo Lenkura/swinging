@@ -512,6 +512,32 @@ export function step(delta) {
   }
 }
 
+/**
+ * Dev-only mass experiment (?dev=1&heft=N). Scales the rat's mass while the
+ * TAIL stays at its unscaled weight, because the ratio is the dial and the
+ * absolute mass is not.
+ *
+ * Measured 2026-09-21, 12 seeded runs per setting: scaling the rat alone with
+ * the tail coupled to it (segMass = ratMass x massFrac) changes precisely
+ * nothing - at 5x mass all twelve peak speeds came back identical to the digit,
+ * because gravity is an acceleration, rigid constraints resolve ratios and
+ * Matter's frictionAir is a velocity multiplier, so uniform mass scaling
+ * cancels everywhere. That is why CLAUDE.md records mass as inert.
+ *
+ * Break the coupling and it is a strong dial - rat mass against a light tail:
+ *   heft 1   peak 174, median 61, 3 hits, 2.4s   (shipped)
+ *   heft 2   peak 130, median 47, 4 hits, 3.3s
+ *   heft 3   peak 109, median 46, 4 hits, 3.3s
+ *   heft 5   peak  85, median 37, 5 hits, 5.9s
+ *
+ * Shipped behaviour is heft 1 exactly. Adopting anything else is a campaign-wide
+ * recalibration, not a constant: shield tiers, blade cut speeds, parHits and the
+ * speed meter are all keyed to absolute speeds.
+ */
+let heft = 1;
+export function setHeft(n) { heft = Number(n) > 0 ? Number(n) : 1; }
+export function getHeft() { return heft; }
+
 export function spawnRat(x, y, variantKey, asStatic = false) {
   if (ratBody) Composite.remove(world, ratBody);
   const v = RAT_VARIANTS[variantKey];
@@ -523,7 +549,11 @@ export function spawnRat(x, y, variantKey, asStatic = false) {
     collisionFilter: { category: CAT.RAT, mask: MASK.RAT },
     plugin: { impactMultiplier: v.impactMultiplier, variantKey, radius: v.radius, isCircle: true, fragmentsSpawned: false },
   });
-  Body.setMass(ratBody, v.mass);
+  // The tail's share is taken from the UNHEFTED mass, so heft changes the rat's
+  // weight relative to its tail rather than scaling the whole system (which is
+  // a no-op - see setHeft).
+  ratBody.plugin.baseMass = v.mass;
+  Body.setMass(ratBody, v.mass * heft);
   if (asStatic) Body.setStatic(ratBody, true);
   Composite.add(world, ratBody);
   return ratBody;
@@ -624,7 +654,7 @@ export function buildRope(originX, originY, length, segments = 10, stiffness = r
   const r = ratBody.plugin.radius;
   // Each segment carries a small share of the rat's mass: enough to drape and
   // to bleed momentum when it catches, not enough to dominate the pendulum.
-  const segMass = Math.max(0.0008, ratBody.mass * ropeConfig.massFrac);
+  const segMass = Math.max(0.0008, (ratBody.plugin.baseMass ?? ratBody.mass) * ropeConfig.massFrac);
 
   for (let i = 0; i < segments; i++) {
     // Circles, not thin rectangles: a 3px-thick box chain jitters and can

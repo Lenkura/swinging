@@ -5,7 +5,7 @@
   "last_session_date": "2026-09-18",
   "last_session_summary_path": "history/session-008-summary.md",
   "last_solution_architect_review": null,
-  "current_activity": "Phase 2 (task 173) is the next substantial piece: ~9 mixed levels built from the taught mechanics, which can now use spikes. It is unblocked - the act-signature criterion was re-measured and stands (182). Smaller open items: 183 (a rat stuck in Narrow Column, watch on the next playtest), 176 (the gate fails about 1 run in 5 with no code change), 135 (per-level par, which now has data across all 13 levels). Phase 2 wants its own /brainstorm before any level is written.",
+  "current_activity": "Task 189: play ?dev=1&heft=2, 3 and 5 on a few levels and say which weight feels right (or none). The shipped game is unchanged - heft 1 is byte-identical to no knob. Whatever is chosen, adopting it means recalibrating shield tiers, blade cut speeds and par, because damage goes as speed squared. Phase 2 (173) is queued behind that decision, since nine new levels should not be tuned against a swing speed that is about to change.",
   "action_plan": [
     {
       "id": 78,
@@ -161,6 +161,12 @@
       "status": "completed",
       "context": "blade-graze records speed and threshold for every crossing, cut or not (2026-09-20). First look, bot runs on First Cut: crossings 0-64 px/step against a 280 threshold while the cuts that do happen are 527 - so an ordinary pass is nowhere near biting, which is what \"it seems to do nothing\" was. Needs the human distribution: bot crossings are not human ones. Supersedes the guessed 280 and 200. REFRAMED 2026-09-20 once every crossing was recorded with the tail speed beside it. Over 6 bot runs on the finale: the 5 non-cutting crossings had a touching-segment speed of 0 (median AND max) while the tail was at 408, and the 6 cuts had segment speed 413 = tail max 413. So a blade only ever cuts when the whipping part happens to be the part that touches; a slack segment draped across it does nothing however fast the tail looks. That is the \"inconsistent\" the player reported, and it is the RULE (fastEnoughToCut tests one segment) rather than the thresholds. Candidates: test the tail max, or the fastest of the two segments either side of the crossing. Confirm on human runs before changing it. CLOSED 2026-09-21, and the rule is EXONERATED. The bot-derived claim that fastEnoughToCut tests the wrong thing does not survive human runs: over 67 crossings the touching segment tracks the tail closely (First Cut p50 96 against tail p50 127) and in 0 of 65 near misses was the tail fast enough while the touching segment was not. The 0-vs-408 gap was the bot draping a slack tail over a blade. The thresholds were simply out of reach: First Cut 280 sits just above p90 234 (48 of 49 crossings pass, ~1 run in 4 cut - the intent, left alone), and the finale floor blade sat at 200 while the fastest human crossing was 65, so it could never fire. Set to 50 at the player's direction, ~a quarter of crossings.",
       "completed_date": "2026-09-21T22:06:41"
+    },
+    {
+      "id": 189,
+      "task": "Decide whether the rat should be heavier: play ?dev=1&heft=2, 3 and 5, then pick a value or keep 1",
+      "status": "pending",
+      "context": "Player asked for a rat that takes more effort to bring up to speed. Absolute mass cannot do it - at 5x mass twelve seeded runs returned peak speeds identical to the digit, because rope segments weigh massFrac of the RAT, so the whole pendulum scales and cancels. The ratio of rat to tail is the dial: holding the tail light gives peak 174/130/109/85 and 3/4/4/5 hits at heft 1/2/3/5. The knob ships as 1 (verified identical to no knob at all), so nothing is committed until the feel is chosen. ADOPTING a value is a campaign-wide recalibration: shield tiers, blade cut speeds, parHits and pushMaxSpeed are all keyed to current speeds, and a decoupled tail would also make the heavy variant genuinely slower than standard, reopening the 2026-09-13 decision that variants differ in feel and not difficulty."
     }
   ],
   "recently_updated_files": [
@@ -597,6 +603,11 @@
       "date": "2026-09-21",
       "decision": "Merged branch swinging/docs/act-signature-criterion into main",
       "rationale": "b3db48afa189210c96d0392bed14cf99a62b7064"
+    },
+    {
+      "date": "2026-09-22",
+      "decision": "The heavier-rat experiment ships as a dev knob (?dev=1&heft=N) with the default unchanged, rather than as a new mass value.",
+      "rationale": "The request was for a rat that takes more effort to bring up to speed, and the obvious change - raise mass - provably does nothing: at 5x mass all twelve seeded peak speeds came back identical to the digit. Gravity is an acceleration, rigid constraints resolve ratios, frictionAir is a velocity multiplier, and rope segments are massFrac of the rat, so uniform scaling cancels everywhere. That is the mechanism behind the long-standing \"mass is inert\" note, now stated precisely. Decoupling the tail turns the same multiplier into one of the strongest dials available (peak 174 -> 85 at 5x), which is exactly why it is not being set unilaterally: damage goes as speed squared and the shield tiers, blade thresholds, par and speed meter are all keyed to current speeds. The knob lets the feel be chosen first and the recalibration costed second."
     }
   ],
   "notes": "Migrated to the frameworklite scaffold on 2026-06-12 from a feature-complete state. Completed action items 1-75 live in history/action-plan-archive.md (archived 2026-07-03); the decisions array remains the full rationale log. Session summaries backfilled 2026-07-06: session-003 (a0f8301f, post-migration physics/feel overhaul) and session-004 (b066af57, game-feel bundle) were reconstructed from the decisions log and git after the 06-15 and game-feel sessions ran without summaries; the two short 2026-07-06 transcripts (f0a6ba72, d8ac9af7) were trivial and not summarised."

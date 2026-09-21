@@ -190,7 +190,7 @@ Use `/voice <mode>` to switch; `/voice` alone shows the current mode and options
 - **Hit cooldown**: 0.35s lock-out after each registered hit. Prevents the physics engine from double-counting a single contact.
 - **Combo system**: Each hit within `COMBO_WINDOW` (1.0s) increments `comboCount`. Multiplier = `min(1 + comboCount × 0.5, 3.0)`. Resets if the window expires before the next hit.
 - **calcPushScore**: `max(200, 3000 − (hits − parHits) × 500)` — meeting your variant's `parHits` scores 3000, each extra hit costs 500, each hit under par pays 500, floor = 200. `parHits` defaults to 1, which reproduces the original curve exactly, so an unparameterised call is unchanged. Note the live gradient only spans 6 hits either side of par; past that everything is the 200 floor and the player gets no feedback for improving, which is what made pre-rebalance standard unscorable on Level 1.
-- **Variants are a feel choice, not a difficulty choice** (settled 2026-09-13 on 88 human runs). The picker describes appearance only — "Lean & scrappy" / "Bulky & messy" — and must not claim a difficulty difference. What genuinely differs is `radius` (18 vs 22), `blastBonus` (1.0 vs 1.4, the giblet spread on shatter), `trailLength` and colour. What does **not** differ: measured glancing rates are 19.4% standard against 20.3% heavy, effectively identical. An earlier design claimed a precision axis of 31% vs 15% and built a Hard/Easy selector on it; that split was an artifact of the pre-rebalance build, where 10-hit runs gave glancing room to register, and it did not survive measurement. `mass` is inert too — the player drives the pivot directly, so the hand overrides inertia.
+- **Variants are a feel choice, not a difficulty choice** (settled 2026-09-13 on 88 human runs). The picker describes appearance only — "Lean & scrappy" / "Bulky & messy" — and must not claim a difficulty difference. What genuinely differs is `radius` (18 vs 22), `blastBonus` (1.0 vs 1.4, the giblet spread on shatter), `trailLength` and colour. What does **not** differ: measured glancing rates are 19.4% standard against 20.3% heavy, effectively identical. An earlier design claimed a precision axis of 31% vs 15% and built a Hard/Easy selector on it; that split was an artifact of the pre-rebalance build, where 10-hit runs gave glancing room to register, and it did not survive measurement. **`mass` is inert, and the reason matters.** Scaling a rat's mass changes nothing at all — at 5× mass, twelve seeded runs came back with peak speeds identical *to the digit* (2026-09-21). It cancels everywhere: gravity is an acceleration, rigid constraints resolve ratios, Matter's `frictionAir` is a velocity multiplier, and rope segments weigh `massFrac` of the **rat's** mass, so a heavier rat drags a proportionally heavier tail. What is *not* inert is the **ratio** between rat and tail: hold the tail at its unscaled weight and the same multiplier becomes one of the strongest dials in the game — see `setHeft` in `physics.js` and the `heft` knob in Dev Tooling.
   > Damage is deliberately **not** a variant axis, because the game has no cost to trade against: you win by spending your own rat's HP, so more damage per hit is purely good and any variant with a higher `impactMultiplier` would be permanently strictly better. Heavy keeps a mild 1.4x, and the per-hit cap plus per-variant par absorb it — measured means are 3.55 hits heavy against 3.91 standard, with both centring on 3000.
 - **`parHits`**: each variant is scored against its own par so both can reach 3000. **Measured, never guessed** — standard 4 and heavy 3 are observed medians. The first pair were extrapolated instead, and standard's was wrong by 1.6 hits, handing it a free +800 every run.
 - **Shields** (`isShield: true` on a target): blocked unless rat speed ≥ `breakSpeed`. On break, the shield body is removed; no HP damage is dealt. On a too-slow hit, a "TOO SLOW!" label is shown. Shields are **not** progress gates — you win by destroying your own rat, so a shield denies a *hitting surface*, not the level.
@@ -433,9 +433,13 @@ Bumper fields: `x`, `y`, `radius`.
 > **Before tuning a variant, read this.** `impactMultiplier` is the only field that
 > changes how fast a rat dies, and raising it is *purely* an advantage: the goal is to
 > destroy your own rat in few hits, so more damage is always better and there is nothing
-> to trade against. `mass` does **not** act as a counterweight — the player drives the
-> pivot directly, so the hand overrides inertia, and the two shipped variants clock
-> identical in-play speed (114.1 vs 114.4) despite masses of 11.5 and 4.5.
+> to trade against. `mass` does **not** act as a counterweight *as the system is wired*:
+> rope segments weigh `massFrac` of the rat, so raising a variant's mass scales the whole
+> pendulum and cancels out — the two shipped variants clock identical in-play speed
+> (114.1 vs 114.4) despite masses of 11.5 and 4.5, and a 5× rat reproduces its own peak
+> speeds to the digit. Decoupling the tail is what makes mass bite, and that is a
+> campaign-wide change rather than a variant knob: it would also make heavy *slower than*
+> standard, reopening the settled decision that variants differ in feel, not difficulty.
 > `pushMaxSpeed` is presentation only (speed meter and whoosh).
 >
 > This is why variants are a **feel choice**, settled on 88 human runs (2026-09-13,
@@ -501,11 +505,28 @@ All default to shipped behaviour; they exist for tuning and A/B, not for play.
 | `subs=N` | 1 | Physics sub-steps per frame |
 | `segcap=N` | 0 | Max px a rope segment may move per sub-step; `0` = unclamped |
 | `ccd=0` | on | Disables the rope's swept collision |
+| `heft=N` | 1 | Scales the rat's mass while the tail stays at its unscaled weight. **Feel experiment**; shipped value is 1 |
 | `calibrate` | off | Timed free-swing measurement in an empty arena |
 
 `hand`, `subs` and `segcap` were explored as fixes for rope tunneling and are
 **not** the fix — see the 2026-09-11 decision entry. They remain because they
 are useful tuning levers.
+
+`heft` exists to answer "should the rat feel heavier?" by letting a player feel it
+before anything is recalibrated around it. Measured on 12 seeded runs per setting:
+
+| heft | peak speed | median | hits | clear |
+|---|---|---|---|---|
+| 1 (shipped) | 174 | 61 | 3 | 2.4 s |
+| 2 | 130 | 47 | 4 | 3.3 s |
+| 3 | 109 | 46 | 4 | 3.3 s |
+| 5 | 85 | 37 | 5 | 5.9 s |
+
+**Adopting any value but 1 is a campaign-wide recalibration, not a constant change.**
+Damage goes as speed², and the shield tiers (45 / 70 / 105), the blade cut speeds
+(280 / 90 / 50), `parHits` and the speed meter's `pushMaxSpeed` are all keyed to the
+speeds the current build produces. Halving swing speed is the movement-zone breakage
+again — the one that made a shield tier unbreakable twice — but campaign-wide.
 
 ### Recording your own runs
 

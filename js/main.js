@@ -42,6 +42,9 @@ if (DEV) {
   if (q.has('subs')) Physics.setSubSteps(Number(q.get('subs')) || 1);
   if (q.has('segcap')) Physics.setRopeConfig({ maxSegStep: Number(q.get('segcap')) || 0 });
   if (q.has('ccd')) Physics.setRopeConfig({ ccd: q.get('ccd') !== '0' });
+  // heft scales the rat's mass against a tail that stays light - the ratio is
+  // the dial, absolute mass is inert. Feel experiment only; 1 is shipped.
+  if (q.has('heft')) Physics.setHeft(Number(q.get('heft')) || 1);
 }
 
 
@@ -725,6 +728,8 @@ if (DEV) {
     setRopeConfig: cfg => Physics.setRopeConfig(cfg),
     setSubSteps: n => Physics.setSubSteps(n),
     setHandMaxStep: n => Physics.setHandMaxStep(n),
+    setHeft: n => Physics.setHeft(n),
+    getHeft: () => Physics.getHeft(),
     getHandMaxStep: () => Physics.getHandMaxStep(),
     getRopeSegments: () => ropeSegments,
     beginRun({ level, variant, source, seed }) {
