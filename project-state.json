@@ -5,7 +5,7 @@
   "last_session_date": "2026-09-18",
   "last_session_summary_path": "history/session-008-summary.md",
   "last_solution_architect_review": null,
-  "current_activity": "Task 192: go/no-go peak probe with the in-level bot - does lowering drag bring the peak back at heft 5? (190 drag knob and 191 spin-up instrument are done; 193 bot sweep superseded because a bot cannot measure spin-up here.) Then 189: the player runs ?dev=1&calibrate&heft=H&drag=D at a few settings, which reports swings-to-speed, and plays some levels. Phase 2 (173) stays queued behind 189.",
+  "current_activity": "Task 197: player plays ?dev=1&heft=25&drag=1.5&taut=1.1 / 1.25 / 1.5 (195 is done). Then 196 (measure taut at heft 1 and 25, with the 192 probe) - early result already shows taut=1.25 raises heft-1 peaks ~50%. Previously task 195: max tail length behind ?dev=1&taut=N. The player likes the heavy feel (exploring heft 25 / drag 1.5) but the tail stretches past double length; design approved 2026-09-25 - a post-step length clamp (195), measure it at heft 1 and 25 with the pending 192 probe folded in (196), player picks a flex value (197). All feeds 189; Phase 2 (173) stays queued behind it.",
   "action_plan": [
     {
       "id": 78,
@@ -199,6 +199,25 @@
       "task": "Check the pre-2026-09-25 human calibration peaks for the auto-grab opening spike before trusting them",
       "status": "pending",
       "context": "Calibration used to auto-grab the tail, leaving the hand at the tail tip, so the first mouse move teleported it to the cursor - measured 95-129 px/step in the first 0.3s of a scripted heft-5 run. The human free-swing peaks (standard 720, heavy 784) that validated pushMaxSpeed may include that spike. Check where in each run its peak occurred (history/calibration/, the saved series); a peak in the opening half-second is suspect. Scripted-mouse evidence only so far - not yet shown on a human run."
+    },
+    {
+      "id": 195,
+      "task": "Max tail length: a post-step pass behind ?dev=1&taut=N clamping each rope link to rest x N (zero-rest joins to (N-1) x segLen), pulling the rat in and replacing its away-from-tail velocity with the tail's when the last link is over",
+      "status": "completed",
+      "context": "The player sees the tail stretch past double length at heft 25. Measured: stretch follows the hand's per-frame jump (the pointer teleports); at heft 1 it lasts 1-3 frames and sits 76% in the hand->seg0 link, at heft 25 it lasts up to 21 frames and is spread along the chain (500:1 mass ratio). 150/400 constraint iterations and 4 sub-steps did not reduce it. Runs in step() after Engine.update and BEFORE the CCD sweeps. Verify: vitest + gate green; taut off identical to the current commit on seeded fixed-dt runs; at taut=1.25 no frame over 1.25x path stretch (small tolerance) at heft 1 and 25; no page errors. DONE 2026-09-25: vitest 154/154, gate 121/121; taut off and taut=0 reproduce 8974b0c's seeded figures 12/12. Bound holds with one designed exception: with ccd=0, links 1-10 never exceed the limit (max 0.86) and path stretch caps at 1.10; with CCD on, 11-12 frames per run overshoot for 1-4 frames, almost all in the last link at a hit - sweepRat rewinds the rat after the clamp. Kept: collision must win over the length limit, and re-clamping after the sweeps would drag segments back through obstacles. Link 0 reads 3-10x its limit in the rig only because the bot's pointer event lands between steps; the renderer draws right after the step. EARLY RESULT for 196: at heft 1, taut=1.25 raised bot peaks ~50% (L1 174->265, L5 247->371, L9 317->457), p50 ~52->69, hits and clear time barely moved - the tug hands the hand's velocity straight to the rat.",
+      "completed_date": "2026-09-25T23:55:00"
+    },
+    {
+      "id": 196,
+      "task": "Measure taut off/on at heft 1 and heft 25/drag 1.5 (peak, p50, hits, clear time), sequential pages; run the pending 192 probe in the same pass",
+      "status": "pending",
+      "context": "The pass changes how flick energy moves - the stretched tail currently stores a flick and springs it back; clamped, the transfer is immediate - so peak speed may shift even at heft 1. A large heft-1 shift means taut cannot ship without recalibrating shields, blades and par. Sequential because six parallel pages were killed for low memory on 2026-09-25."
+    },
+    {
+      "id": 197,
+      "task": "Player plays heft 25 / drag 1.5 with taut 1.1, 1.25 and 1.5 and picks a flex value, or rejects the idea",
+      "status": "pending",
+      "context": "Feeds task 189. Expected trade-off to judge: a taut tail removes the lag on hard yanks (the hand is infinitely strong, so a yanked rat comes along at once - option (a), chosen by the player) while wind-up and swing momentum keep their heaviness."
     }
   ],
   "recently_updated_files": [
@@ -650,6 +669,11 @@
       "date": "2026-09-25",
       "decision": "Spin-up is measured on people through calibration mode, not with a bot; the free-swing bot rig was built and dropped, and the bot is kept only for the peak probe.",
       "rationale": "Building the rig showed that top speed in this game is mostly HAND speed. A pendulum-style pump that respects a hand speed limit never exceeds ~16 px/step; a teleporting hand puts all its energy in with the first jump (peak 78 in half a second, then flat); a circling hand at heft 1 has the rat locked onto it within ~1s, its speed tracking the hand's, while at heft 5 the rat never locks on and drifts between 16 and 37. So spin-up is how long the rat lags the hand, and a fixed-rhythm bot that cannot adapt to a heavy rat measures its own rigidity - the bot-versus-human gap (L0359) landing exactly on the number under test. A tool whose numbers look meaningful but are not is worse than none, so the rig was deleted rather than kept with a caveat. The pure instrument (swings = two reversals of the rat's horizontal direction, against absolute speeds) was kept and wired into calibration, which now uses the real tail pick-up so a person's first mouse move no longer teleports the hand. The in-level bot remains valid for the one question it can answer - whether lowering drag restores the peak at heft 5 - by the same method as the heft table, so the numbers stay comparable. Agreed with the player."
+    },
+    {
+      "date": "2026-09-25",
+      "decision": "Bound tail stretch with a post-step length clamp (dev knob taut=N, off by default): links held to rest x N, and a taut last link pulls the rat in and gives it the tail's velocity along the tail. The hand stays uncapped and exactly under the pointer.",
+      "rationale": "Measured before designing: stretch tracks the hand's per-frame jump (hand jumps under 20px leave the tail at ~0.9x rest, over 150px at ~2.5x). At heft 1 it is invisible (1-3 frames, 76% in the hand->first-segment link); at heft 25 it lasts up to 21 frames and is spread along the chain, because a 500:1 rat-to-segment ratio defeats Matter's solver. Rejected: more solver work (150/400 iterations, 4 sub-steps - measured no effect); heavier segments (recouples the tail and makes heft inert); a hand-to-rat distance cap alone (leaves per-link bunching and a zigzag tail); a hand speed cap (rejected 2026-09-11 for capping the skill ceiling). The player chose option (a) over a lagging 'finite-strength' hand: with an infinitely strong hand a taut rope yanks any mass at once, so heaviness lives in wind-up and momentum, not in pulls. The tug transfers the hand's velocity along the tail rather than dragging the rat with zero speed, keeping flicks as a speed source; it runs before the CCD sweeps so a tug through a shield or blade is still caught."
     }
   ],
   "notes": "Migrated to the frameworklite scaffold on 2026-06-12 from a feature-complete state. Completed action items 1-75 live in history/action-plan-archive.md (archived 2026-07-03); the decisions array remains the full rationale log. Session summaries backfilled 2026-07-06: session-003 (a0f8301f, post-migration physics/feel overhaul) and session-004 (b066af57, game-feel bundle) were reconstructed from the decisions log and git after the 06-15 and game-feel sessions ran without summaries; the two short 2026-07-06 transcripts (f0a6ba72, d8ac9af7) were trivial and not summarised."

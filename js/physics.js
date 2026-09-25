@@ -54,6 +54,7 @@ let bladeBodies = [];
 let ropeCut = false;
 let ropeBodies = [];
 let ropeConstraints = [];
+let ropeRestLength = 0;   // buildRope's length - enforceTautRope's segment length
 let ropeContactCount = 0;
 let ratSweepCount = 0;    // rat crossings caught by sweepRat (see there)
 let simClock = 0;         // seconds of simulated time, for graze cooldowns
@@ -490,6 +491,76 @@ function sweepRat(prev) {
   ratSweepCount++;
 }
 
+/**
+ * Maximum tail length (task 195, behind ?dev=1&taut=N; off by default).
+ *
+ * Why it exists: the hand is the pointer, so it can jump hundreds of px in one
+ * frame, and Matter's constraints then leave the chain stretched while they
+ * catch up - measured 2.5x rest after a 150px+ hand jump. At heft 1 that lasts
+ * 1-3 frames and sits 76% in the hand->first-segment link, too brief to see. At
+ * heft 25 a 500:1 rat-to-segment ratio defeats the solver, the stretch spreads
+ * along the chain and lasts up to 21 frames, and the tail visibly doubles. More
+ * constraint iterations (150, 400) and 4 sub-steps changed nothing measurable.
+ *
+ * One forward pass from the hand to the rat. Each link is held to rest x taut;
+ * the two zero-rest joins (hand->segment 0, last segment->tail base) are
+ * allowed (taut - 1) x one segment length. Because every body is fixed against
+ * a parent that is already final, one pass bounds every link - no iteration.
+ *
+ *  - A clamped segment keeps the move as velocity, as a solved constraint
+ *    would, so the tail follows the hand rather than being dragged dead.
+ *  - A clamped RAT is pulled in, and the part of its velocity carrying it away
+ *    from the tail is replaced by the tail's own: the taut-rope tug. The hand
+ *    is infinitely strong, so a yanked rat comes along at once (the player's
+ *    choice, 2026-09-25); momentum across the tail - the swing, where heft's
+ *    heaviness lives - is left alone.
+ */
+function enforceTautRope() {
+  if (!stringConstraint || !ratBody || ropeBodies.length === 0 || ratBody.isStatic) return;
+  const segLen = ropeRestLength / ropeBodies.length;
+  const joinMax = (taut - 1) * segLen;
+  const linkMax = taut * segLen;
+
+  let parent = stringConstraint.pointA;   // the hand
+  for (let i = 0; i < ropeBodies.length; i++) {
+    const seg = ropeBodies[i];
+    const max = i === 0 ? joinMax : linkMax;
+    const dx = seg.position.x - parent.x, dy = seg.position.y - parent.y;
+    const d = Math.hypot(dx, dy);
+    if (d > max && d > 0) {
+      const k = max / d;
+      const mx = parent.x + dx * k - seg.position.x;
+      const my = parent.y + dy * k - seg.position.y;
+      const v = seg.velocity;
+      Body.setPosition(seg, { x: seg.position.x + mx, y: seg.position.y + my });
+      Body.setVelocity(seg, { x: v.x + mx, y: v.y + my });
+    }
+    parent = { x: seg.position.x, y: seg.position.y };
+  }
+
+  // Tail base in world space - the same offset buildRope's last constraint uses.
+  const r = ratBody.plugin.radius;
+  const cos = Math.cos(ratBody.angle), sin = Math.sin(ratBody.angle);
+  const bx = -r * 0.85, by = r * 0.22;
+  const baseX = ratBody.position.x + bx * cos - by * sin;
+  const baseY = ratBody.position.y + bx * sin + by * cos;
+  const last = ropeBodies[ropeBodies.length - 1];
+  const dx = baseX - last.position.x, dy = baseY - last.position.y;
+  const d = Math.hypot(dx, dy);
+  if (d <= joinMax || d === 0) return;
+
+  const nx = dx / d, ny = dy / d;   // unit vector from the tail out to the rat
+  const pull = d - joinMax;
+  Body.setPosition(ratBody, { x: ratBody.position.x - nx * pull, y: ratBody.position.y - ny * pull });
+  const v = ratBody.velocity, lv = last.velocity;
+  const away = v.x * nx + v.y * ny;
+  const tailAway = lv.x * nx + lv.y * ny;
+  if (away > tailAway) {
+    const cut = away - tailAway;
+    Body.setVelocity(ratBody, { x: v.x - nx * cut, y: v.y - ny * cut });
+  }
+}
+
 export function step(delta) {
   simClock += delta / 1000;
   stepCount++;
@@ -507,6 +578,9 @@ export function step(delta) {
       ? { x: ratBody.position.x, y: ratBody.position.y }
       : null;
     Engine.update(engine, dt);
+    // Before the sweeps, so a segment or rat pulled through a shield or blade by
+    // a tug is swept along the path it actually took.
+    if (taut > 0) enforceTautRope();
     if (prev) { sweepRopeSegments(prev); resolveRopeLinks(prev); detectBladeCuts(prev); }
     if (prevRat) sweepRat(prevRat);
   }
@@ -555,6 +629,17 @@ export function setDrag(n) {
   drag = n !== '' && n != null && Number.isFinite(v) && v >= 0 ? v : 1;
 }
 export function getDrag() { return drag; }
+
+/**
+ * Dev-only maximum tail length (?dev=1&taut=N): no rope link may exceed its
+ * rest length x N. 0 = off, the shipped behaviour. See enforceTautRope.
+ */
+let taut = 0;
+export function setTaut(n) {
+  const v = Number(n);
+  taut = Number.isFinite(v) && v >= 1 ? v : 0;
+}
+export function getTaut() { return taut; }
 
 export function spawnRat(x, y, variantKey, asStatic = false) {
   if (ratBody) Composite.remove(world, ratBody);
@@ -669,6 +754,7 @@ export function buildRope(originX, originY, length, segments = 10, stiffness = r
   if (stringConstraint) { Composite.remove(world, stringConstraint); stringConstraint = null; }
 
   const segLen = length / segments;
+  ropeRestLength = length;
   const r = ratBody.plugin.radius;
   // Each segment carries a small share of the rat's mass: enough to drape and
   // to bleed momentum when it catches, not enough to dominate the pendulum.

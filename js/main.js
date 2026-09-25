@@ -48,6 +48,8 @@ if (DEV) {
   // drag scales the rat's air friction - heft's companion, to hold the peak
   // while the heavier rat is slow to wind up. 1 is shipped.
   if (q.has('drag')) Physics.setDrag(q.get('drag'));
+  // taut caps tail stretch at rest length x N (0/absent = off, shipped).
+  if (q.has('taut')) Physics.setTaut(q.get('taut'));
 }
 
 
@@ -735,6 +737,8 @@ if (DEV) {
     getHeft: () => Physics.getHeft(),
     setDrag: n => Physics.setDrag(n),
     getDrag: () => Physics.getDrag(),
+    setTaut: n => Physics.setTaut(n),
+    getTaut: () => Physics.getTaut(),
     getHandMaxStep: () => Physics.getHandMaxStep(),
     getRopeSegments: () => ropeSegments,
     beginRun({ level, variant, source, seed, autoGrab = true }) {
