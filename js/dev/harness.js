@@ -132,9 +132,9 @@ export function initDev(injected) {
     getHandMaxStep() { return deps.getHandMaxStep(); },
 
     /** Start a level directly, bypassing the menus. */
-    beginRun({ level = 1, variant = 'standard', seed = null, source = 'bot' } = {}) {
+    beginRun({ level = 1, variant = 'standard', seed = null, source = 'bot', autoGrab = true } = {}) {
       const seeding = setSeed(seed);
-      deps.beginRun({ level, variant, source, seed });
+      deps.beginRun({ level, variant, source, seed, autoGrab });
       return { level, variant, seed, source, seeding };
     },
 

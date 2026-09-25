@@ -737,7 +737,7 @@ if (DEV) {
     getDrag: () => Physics.getDrag(),
     getHandMaxStep: () => Physics.getHandMaxStep(),
     getRopeSegments: () => ropeSegments,
-    beginRun({ level, variant, source, seed }) {
+    beginRun({ level, variant, source, seed, autoGrab = true }) {
       currentLevelId = level;
       selectedVariant = variant;
       devSource = source;
@@ -746,9 +746,12 @@ if (DEV) {
       UI.hideLevelSelect();
       startLevel();
       // Bots drive the pointer, not the picker, so they auto-grab and every rig
-      // (gate, batch, ab) keeps working without knowing READY exists.
+      // (gate, batch, ab) keeps working without knowing READY exists. A person
+      // (calibration) passes autoGrab: false and picks the tail up for real -
+      // an auto-grab leaves the hand at the tail tip, so their first mouse move
+      // teleports it to the cursor and whips the rat.
       const rope = Physics.getRopeBodies();
-      if (gameState === 'READY' && rope.length) {
+      if (autoGrab && gameState === 'READY' && rope.length) {
         grabTail(rope[0].position.x, rope[0].position.y);
       }
     },

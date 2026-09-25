@@ -460,7 +460,7 @@ Bumper fields: `x`, `y`, `radius`.
 
 - **Test runner:** Vitest ^2.0.0 + jsdom — config at `vitest.config.js`, test files in `tests/`
 - **Run:** `npx vitest run` (single pass) or `npx vitest` (watch mode)
-- **Test files:** `tests/*.test.js` — covers `scoring.js`, `target.js`, `levels.js`, `input.js`
+- **Test files:** `tests/*.test.js` — covers `scoring.js`, `target.js`, `levels.js`, `input.js`, and the dev spin-up instrument `js/dev/spinup.js`
 - **Coverage threshold:** none enforced — `@vitest/coverage-v8` is available for ad-hoc reports
 - **Spec:** `TEST_SPEC.md` at project root
 
@@ -488,7 +488,7 @@ fetched, and no dev global is defined.
 | `npm run serve` | Static server on :8080. Play at `/?dev=1` to record your own runs. |
 | `node dev/ab.mjs` | A/B two physics configurations at identical seeds on one page — how the rope was measured against the old constraint. |
 | `node dev/smoke.mjs` | Platform check — confirms Playwright still drives the game on this machine. |
-| `/?dev=1&calibrate` | Timed free-swing measurement, both variants — the only source of real human speed data. |
+| `/?dev=1&calibrate` | Timed free-swing measurement, both variants — the only source of real human speed data. You pick the tail up yourself and the clock starts at the grab. Reports **spin-up**: swings and seconds to 50 / 100 / 200 / 400 px/step (`js/dev/spinup.js`), and records `heft`/`drag` with the run. Combine with the knobs: `?dev=1&calibrate&heft=5&drag=0.5`. |
 
 `--headed` on the gate or batch shows the browser; `--help` on the batch lists
 its options. `node dev/ab.mjs` A/Bs two physics configurations at identical
@@ -578,6 +578,16 @@ internals into the harness rather than leaking them onto `window`.
   intentional tuning change look like a failure.
 - **Screenshots go to `history/screenshots/`, committed.** An earlier set was
   written to a session temp directory and lost.
+- **Top speed here is mostly hand speed, so no bot measures spin-up.** At heft 1 the
+  rat locks onto a circling hand within ~1 s and its speed tracks the hand's; a
+  pendulum-style pump that respects a hand speed limit never gets past ~16 px/step.
+  Spin-up is how long the rat lags the hand, and a fixed-rhythm bot that cannot adapt
+  to a heavy rat measures its own rigidity instead. A free-swing bot rig was built for
+  this and dropped (2026-09-25); spin-up comes from calibration runs by a person.
+- **Calibration runs before 2026-09-25 auto-grabbed the tail**, so the first mouse
+  move teleported the hand from the tail tip to the cursor — measured 95–129 px/step
+  in the first 0.3 s of a heft-5 run. Treat their `peakSpeed` with suspicion until
+  checked against the series (task 194).
 
 ---
 

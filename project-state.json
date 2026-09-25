@@ -5,7 +5,7 @@
   "last_session_date": "2026-09-18",
   "last_session_summary_path": "history/session-008-summary.md",
   "last_solution_architect_review": null,
-  "current_activity": "Task 191: spin-up instrument and free-swing rig (190, the drag knob, is done). Part of the 2026-09-25 design for task 189 - heaviness as slow acceleration (4-5 swings to top speed) at roughly today's peak: drag knob (190), spin-up instrument and rig (191), go/no-go probe at heft 5 (192), heft x drag sweep and shortlist (193), then the player plays the shortlist (189). Phase 2 (173) stays queued behind 189.",
+  "current_activity": "Task 192: go/no-go peak probe with the in-level bot - does lowering drag bring the peak back at heft 5? (190 drag knob and 191 spin-up instrument are done; 193 bot sweep superseded because a bot cannot measure spin-up here.) Then 189: the player runs ?dev=1&calibrate&heft=H&drag=D at a few settings, which reports swings-to-speed, and plays some levels. Phase 2 (173) stays queued behind 189.",
   "action_plan": [
     {
       "id": 78,
@@ -177,21 +177,28 @@
     },
     {
       "id": 191,
-      "task": "Spin-up instrument and rig: pure js/dev/spinup.js (swings-to-speed, time-to-speed, peak) with Vitest tests, harness freeSwing(), dev/spinup.mjs, and a swings-to-speed line in the calibrate readout",
-      "status": "pending",
-      "context": "A swing is one full pendulum cycle (the rat crossing below the hand twice). The threshold is fixed at 80% of the SHIPPED free-swing peak and held for every setting, so a low-ceiling setting cannot look fast. Verify: synthetic-series tests (known cycle count; never-reached returns not-reached), two fixed-dt shipped runs print identical output, calibrate shows the line."
+      "task": "Spin-up instrument: pure js/dev/spinup.js (swings-to-speed, time-to-speed, peak) with Vitest tests, wired into the calibrate readout",
+      "status": "completed",
+      "context": "RESCOPED 2026-09-25 with the player: the free-swing bot rig (harness freeSwing, dev/spinup.mjs, a target-free policy) was built and DROPPED - see the decision log. What shipped: spinup.js counts a swing as two reversals of the rat's horizontal direction (not passes under the hand, which a pumping hand inflates - 43 'swings' in 12s on a ~2.3s pendulum), against ABSOLUTE speeds 50/100/200/400. Calibration now uses the real tail pick-up (beginRun autoGrab:false), because the auto-grab teleported the hand on the first mouse move (95-129 px/step in the first 0.3s); both clocks start at the grab, and heft/drag are saved in the calibration block. Verified: vitest 154/154 (9 new), gate 121/121, a headless calibration with a real pick-up at heft 5 / drag 0.5 records the block with no opening spike and no page errors.",
+      "completed_date": "2026-09-25T15:30:00"
     },
     {
       "id": 192,
       "task": "Go/no-go probe: heft 5 x drag 1 / 0.5 / 0.25, plus a repeat of the shipped config for the noise floor",
       "status": "pending",
-      "context": "Tests the assumption the whole approach rests on - that per-step drag is what caps the peak (L0506). Go if the peak climbs clearly above the noise floor as drag falls; if it does not, drag is not the mechanism (L0362): stop and return to the player before sweeping."
+      "context": "Tests the assumption the whole approach rests on - that per-step drag is what caps the peak (L0506). Go if the peak climbs clearly above the noise floor as drag falls; if it does not, drag is not the mechanism (L0362): stop and return to the player. METHOD CHANGED 2026-09-25: run with the existing in-level pump bot (runBot), the method behind the heft table (174/130/109/85), so the numbers stay comparable - NOT a free-swing rig. Peak only; spin-up comes from human calibration (189)."
     },
     {
       "id": 193,
       "task": "Sweep heft 3/5/8/10 x 3-4 drag values chosen from the probe; shortlist 2-3 settings with peak near shipped and 4-5 swings-to-speed",
+      "status": "superseded",
+      "context": "SUPERSEDED 2026-09-25: a bot cannot measure spin-up in this game (see the decision log), so there is no bot sweep of swings-to-speed. The shortlist comes from the 192 probe's peaks plus the player's own calibration runs, which report swings-to-speed directly - that is task 189."
+    },
+    {
+      "id": 194,
+      "task": "Check the pre-2026-09-25 human calibration peaks for the auto-grab opening spike before trusting them",
       "status": "pending",
-      "context": "Table saved to history/calibration/. Bot data narrows the field only - a steady bot pump may reach speed in fewer swings than a person, so the shortlist is handed to task 189 for human play."
+      "context": "Calibration used to auto-grab the tail, leaving the hand at the tail tip, so the first mouse move teleported it to the cursor - measured 95-129 px/step in the first 0.3s of a scripted heft-5 run. The human free-swing peaks (standard 720, heavy 784) that validated pushMaxSpeed may include that spike. Check where in each run its peak occurred (history/calibration/, the saved series); a peak in the opening half-second is suspect. Scripted-mouse evidence only so far - not yet shown on a human run."
     }
   ],
   "recently_updated_files": [
@@ -638,6 +645,11 @@
       "date": "2026-09-25",
       "decision": "Pursue heaviness as slow ACCELERATION, not a lower peak: add a dev drag=N knob (scales rat frictionAir) to pair with heft, a swings-to-speed instrument, and a free-swing bot rig, then sweep heft x drag and shortlist settings for human play.",
       "rationale": "The player clarified that the goal is how much effort and time it takes to reach top speed - about 4-5 full swings from standstill - and that the resulting speed cost (each hit bleeds speed that is slow to rebuild) is intended to change play. heft alone lowers the peak as well as slowing spin-up, because per-step drag removes a fixed fraction of speed and a heavier rat gains less per pump, so the balance point falls. Lowering drag should restore the ceiling while keeping the slow wind-up, which would also spare most of the speed-keyed recalibration. That drag is the binding limit is a hypothesis, so a probe at heft 5 gates the sweep (L0506, L0362). Rejected: a combined inertia=N knob (L0532) - it needs the sweep's fitted table first, so it is a follow-on if a setting is adopted; and a direct per-step acceleration limiter - artificial, and close to the per-frame hand cap rejected 2026-09-11 for capping the skill ceiling. Spin-up is measured against a FIXED speed (80% of the shipped free-swing peak), never a fraction of each setting's own peak, which would flatter low-ceiling settings."
+    },
+    {
+      "date": "2026-09-25",
+      "decision": "Spin-up is measured on people through calibration mode, not with a bot; the free-swing bot rig was built and dropped, and the bot is kept only for the peak probe.",
+      "rationale": "Building the rig showed that top speed in this game is mostly HAND speed. A pendulum-style pump that respects a hand speed limit never exceeds ~16 px/step; a teleporting hand puts all its energy in with the first jump (peak 78 in half a second, then flat); a circling hand at heft 1 has the rat locked onto it within ~1s, its speed tracking the hand's, while at heft 5 the rat never locks on and drifts between 16 and 37. So spin-up is how long the rat lags the hand, and a fixed-rhythm bot that cannot adapt to a heavy rat measures its own rigidity - the bot-versus-human gap (L0359) landing exactly on the number under test. A tool whose numbers look meaningful but are not is worse than none, so the rig was deleted rather than kept with a caveat. The pure instrument (swings = two reversals of the rat's horizontal direction, against absolute speeds) was kept and wired into calibration, which now uses the real tail pick-up so a person's first mouse move no longer teleports the hand. The in-level bot remains valid for the one question it can answer - whether lowering drag restores the peak at heft 5 - by the same method as the heft table, so the numbers stay comparable. Agreed with the player."
     }
   ],
   "notes": "Migrated to the frameworklite scaffold on 2026-06-12 from a feature-complete state. Completed action items 1-75 live in history/action-plan-archive.md (archived 2026-07-03); the decisions array remains the full rationale log. Session summaries backfilled 2026-07-06: session-003 (a0f8301f, post-migration physics/feel overhaul) and session-004 (b066af57, game-feel bundle) were reconstructed from the decisions log and git after the 06-15 and game-feel sessions ran without summaries; the two short 2026-07-06 transcripts (f0a6ba72, d8ac9af7) were trivial and not summarised."
