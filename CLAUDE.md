@@ -506,6 +506,7 @@ All default to shipped behaviour; they exist for tuning and A/B, not for play.
 | `segcap=N` | 0 | Max px a rope segment may move per sub-step; `0` = unclamped |
 | `ccd=0` | on | Disables the rope's swept collision |
 | `heft=N` | 1 | Scales the rat's mass while the tail stays at its unscaled weight. **Feel experiment**; shipped value is 1 |
+| `drag=N` | 1 | Scales the rat's `frictionAir`; `0` = no air drag. heft's companion, for holding the peak while a heavier rat winds up slowly (task 190). **Feel experiment**; shipped value is 1 |
 | `calibrate` | off | Timed free-swing measurement in an empty arena |
 
 `hand`, `subs` and `segcap` were explored as fixes for rope tunneling and are

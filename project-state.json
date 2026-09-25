@@ -5,7 +5,7 @@
   "last_session_date": "2026-09-18",
   "last_session_summary_path": "history/session-008-summary.md",
   "last_solution_architect_review": null,
-  "current_activity": "Task 189: play ?dev=1&heft=2, 3 and 5 on a few levels and say which weight feels right (or none). The shipped game is unchanged - heft 1 is byte-identical to no knob. Whatever is chosen, adopting it means recalibrating shield tiers, blade cut speeds and par, because damage goes as speed squared. Phase 2 (173) is queued behind that decision, since nine new levels should not be tuned against a swing speed that is about to change.",
+  "current_activity": "Task 191: spin-up instrument and free-swing rig (190, the drag knob, is done). Part of the 2026-09-25 design for task 189 - heaviness as slow acceleration (4-5 swings to top speed) at roughly today's peak: drag knob (190), spin-up instrument and rig (191), go/no-go probe at heft 5 (192), heft x drag sweep and shortlist (193), then the player plays the shortlist (189). Phase 2 (173) stays queued behind 189.",
   "action_plan": [
     {
       "id": 78,
@@ -166,7 +166,32 @@
       "id": 189,
       "task": "Decide whether the rat should be heavier: play ?dev=1&heft=2, 3 and 5, then pick a value or keep 1",
       "status": "pending",
-      "context": "Player asked for a rat that takes more effort to bring up to speed. Absolute mass cannot do it - at 5x mass twelve seeded runs returned peak speeds identical to the digit, because rope segments weigh massFrac of the RAT, so the whole pendulum scales and cancels. The ratio of rat to tail is the dial: holding the tail light gives peak 174/130/109/85 and 3/4/4/5 hits at heft 1/2/3/5. The knob ships as 1 (verified identical to no knob at all), so nothing is committed until the feel is chosen. ADOPTING a value is a campaign-wide recalibration: shield tiers, blade cut speeds, parHits and pushMaxSpeed are all keyed to current speeds, and a decoupled tail would also make the heavy variant genuinely slower than standard, reopening the 2026-09-13 decision that variants differ in feel and not difficulty."
+      "context": "Player asked for a rat that takes more effort to bring up to speed. Absolute mass cannot do it - at 5x mass twelve seeded runs returned peak speeds identical to the digit, because rope segments weigh massFrac of the RAT, so the whole pendulum scales and cancels. The ratio of rat to tail is the dial: holding the tail light gives peak 174/130/109/85 and 3/4/4/5 hits at heft 1/2/3/5. The knob ships as 1 (verified identical to no knob at all), so nothing is committed until the feel is chosen. ADOPTING a value is a campaign-wide recalibration: shield tiers, blade cut speeds, parHits and pushMaxSpeed are all keyed to current speeds, and a decoupled tail would also make the heavy variant genuinely slower than standard, reopening the 2026-09-13 decision that variants differ in feel and not difficulty. REFINED 2026-09-25 (brainstorm): the player wants slow ACCELERATION at roughly today's peak - about 4-5 full swings from standstill - and accepts the speed cost that changes play. Tasks 190-193 build a drag knob, a swings-to-speed instrument and a sweep; this item closes when the player plays the 2-3 shortlisted heft/drag settings (?dev=1&calibrate&heft=H&drag=D, then a few levels) and picks one or keeps the shipped rat. Human calibration numbers outrank the bot's where they disagree."
+    },
+    {
+      "id": 190,
+      "task": "Add a dev drag=N knob scaling the rat's frictionAir, beside heft (physics.js setDrag/getDrag, main.js URL parse and harness injection, CLAUDE.md knob row)",
+      "status": "completed",
+      "context": "Pairs with heft: heft slows spin-up but also lowers the peak, and lowering drag is expected to restore the peak. Verify: vitest and gate green; fixed-dt seeded peaks identical with and without an explicit drag=1; ?dev=1&drag=0.5 halves the rat's frictionAir. DONE 2026-09-25: vitest 145/145, gate 121/121; 12/12 seeded fixed-dt runs (L1/L5/L9 x both variants x 2 seeds, a fresh page per arm) identical with no knob and drag=1; drag=0.5 gives frictionAir 0.0125/0.0075. Early hint for 192, not a result: at heft 1, drag 0.5 raised in-level bot peaks only ~1-2% (174->177), so the ceiling may not be drag-bound at heft 1 - the probe at heft 5 decides.",
+      "completed_date": "2026-09-25T13:27:00"
+    },
+    {
+      "id": 191,
+      "task": "Spin-up instrument and rig: pure js/dev/spinup.js (swings-to-speed, time-to-speed, peak) with Vitest tests, harness freeSwing(), dev/spinup.mjs, and a swings-to-speed line in the calibrate readout",
+      "status": "pending",
+      "context": "A swing is one full pendulum cycle (the rat crossing below the hand twice). The threshold is fixed at 80% of the SHIPPED free-swing peak and held for every setting, so a low-ceiling setting cannot look fast. Verify: synthetic-series tests (known cycle count; never-reached returns not-reached), two fixed-dt shipped runs print identical output, calibrate shows the line."
+    },
+    {
+      "id": 192,
+      "task": "Go/no-go probe: heft 5 x drag 1 / 0.5 / 0.25, plus a repeat of the shipped config for the noise floor",
+      "status": "pending",
+      "context": "Tests the assumption the whole approach rests on - that per-step drag is what caps the peak (L0506). Go if the peak climbs clearly above the noise floor as drag falls; if it does not, drag is not the mechanism (L0362): stop and return to the player before sweeping."
+    },
+    {
+      "id": 193,
+      "task": "Sweep heft 3/5/8/10 x 3-4 drag values chosen from the probe; shortlist 2-3 settings with peak near shipped and 4-5 swings-to-speed",
+      "status": "pending",
+      "context": "Table saved to history/calibration/. Bot data narrows the field only - a steady bot pump may reach speed in fewer swings than a person, so the shortlist is handed to task 189 for human play."
     }
   ],
   "recently_updated_files": [
@@ -608,6 +633,11 @@
       "date": "2026-09-22",
       "decision": "The heavier-rat experiment ships as a dev knob (?dev=1&heft=N) with the default unchanged, rather than as a new mass value.",
       "rationale": "The request was for a rat that takes more effort to bring up to speed, and the obvious change - raise mass - provably does nothing: at 5x mass all twelve seeded peak speeds came back identical to the digit. Gravity is an acceleration, rigid constraints resolve ratios, frictionAir is a velocity multiplier, and rope segments are massFrac of the rat, so uniform scaling cancels everywhere. That is the mechanism behind the long-standing \"mass is inert\" note, now stated precisely. Decoupling the tail turns the same multiplier into one of the strongest dials available (peak 174 -> 85 at 5x), which is exactly why it is not being set unilaterally: damage goes as speed squared and the shield tiers, blade thresholds, par and speed meter are all keyed to current speeds. The knob lets the feel be chosen first and the recalibration costed second."
+    },
+    {
+      "date": "2026-09-25",
+      "decision": "Pursue heaviness as slow ACCELERATION, not a lower peak: add a dev drag=N knob (scales rat frictionAir) to pair with heft, a swings-to-speed instrument, and a free-swing bot rig, then sweep heft x drag and shortlist settings for human play.",
+      "rationale": "The player clarified that the goal is how much effort and time it takes to reach top speed - about 4-5 full swings from standstill - and that the resulting speed cost (each hit bleeds speed that is slow to rebuild) is intended to change play. heft alone lowers the peak as well as slowing spin-up, because per-step drag removes a fixed fraction of speed and a heavier rat gains less per pump, so the balance point falls. Lowering drag should restore the ceiling while keeping the slow wind-up, which would also spare most of the speed-keyed recalibration. That drag is the binding limit is a hypothesis, so a probe at heft 5 gates the sweep (L0506, L0362). Rejected: a combined inertia=N knob (L0532) - it needs the sweep's fitted table first, so it is a follow-on if a setting is adopted; and a direct per-step acceleration limiter - artificial, and close to the per-frame hand cap rejected 2026-09-11 for capping the skill ceiling. Spin-up is measured against a FIXED speed (80% of the shipped free-swing peak), never a fraction of each setting's own peak, which would flatter low-ceiling settings."
     }
   ],
   "notes": "Migrated to the frameworklite scaffold on 2026-06-12 from a feature-complete state. Completed action items 1-75 live in history/action-plan-archive.md (archived 2026-07-03); the decisions array remains the full rationale log. Session summaries backfilled 2026-07-06: session-003 (a0f8301f, post-migration physics/feel overhaul) and session-004 (b066af57, game-feel bundle) were reconstructed from the decisions log and git after the 06-15 and game-feel sessions ran without summaries; the two short 2026-07-06 transcripts (f0a6ba72, d8ac9af7) were trivial and not summarised."

@@ -45,6 +45,9 @@ if (DEV) {
   // heft scales the rat's mass against a tail that stays light - the ratio is
   // the dial, absolute mass is inert. Feel experiment only; 1 is shipped.
   if (q.has('heft')) Physics.setHeft(Number(q.get('heft')) || 1);
+  // drag scales the rat's air friction - heft's companion, to hold the peak
+  // while the heavier rat is slow to wind up. 1 is shipped.
+  if (q.has('drag')) Physics.setDrag(q.get('drag'));
 }
 
 
@@ -730,6 +733,8 @@ if (DEV) {
     setHandMaxStep: n => Physics.setHandMaxStep(n),
     setHeft: n => Physics.setHeft(n),
     getHeft: () => Physics.getHeft(),
+    setDrag: n => Physics.setDrag(n),
+    getDrag: () => Physics.getDrag(),
     getHandMaxStep: () => Physics.getHandMaxStep(),
     getRopeSegments: () => ropeSegments,
     beginRun({ level, variant, source, seed }) {

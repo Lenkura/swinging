@@ -538,6 +538,24 @@ let heft = 1;
 export function setHeft(n) { heft = Number(n) > 0 ? Number(n) : 1; }
 export function getHeft() { return heft; }
 
+/**
+ * Dev-only companion to heft (?dev=1&drag=N). Scales the rat's frictionAir.
+ *
+ * heft slows the spin-up but also lowers the peak: frictionAir removes a fixed
+ * fraction of velocity every step, and a heavier rat gains less per pump, so
+ * gain and loss balance at a lower speed. The hypothesis under test (task 192)
+ * is that lowering drag restores the ceiling while keeping the slow wind-up.
+ * Unproven until measured. Shipped behaviour is drag 1 exactly.
+ */
+let drag = 1;
+// 0 is a legal experiment (no air drag at all), so this cannot use heft's
+// `|| 1` - but a bare `?drag=` must not become 0 by way of Number('').
+export function setDrag(n) {
+  const v = Number(n);
+  drag = n !== '' && n != null && Number.isFinite(v) && v >= 0 ? v : 1;
+}
+export function getDrag() { return drag; }
+
 export function spawnRat(x, y, variantKey, asStatic = false) {
   if (ratBody) Composite.remove(world, ratBody);
   const v = RAT_VARIANTS[variantKey];
@@ -545,7 +563,7 @@ export function spawnRat(x, y, variantKey, asStatic = false) {
     label: 'rat',
     restitution: v.restitution,
     friction: v.friction,
-    frictionAir: v.frictionAir,
+    frictionAir: v.frictionAir * drag,
     collisionFilter: { category: CAT.RAT, mask: MASK.RAT },
     plugin: { impactMultiplier: v.impactMultiplier, variantKey, radius: v.radius, isCircle: true, fragmentsSpawned: false },
   });
