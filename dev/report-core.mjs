@@ -1,0 +1,138 @@
+// Playtest report - pure grouping and formatting (task 199).
+//
+// Takes run documents (telemetry schema 1 or 2), returns markdown. No file or
+// network access here: dev/report.mjs (the CLI) and dev/serve.mjs (automatic
+// capture) both call it, so the two can never disagree about a number.
+//
+// The rules it exists to enforce:
+//  - Runs are grouped by source x layout x variant x SETTINGS x level. Pooling
+//    across any of those silently measures neither (L0468) - settings most of
+//    all, since they are what a heft/taut playtest varies.
+//  - A schema-1 run recorded no settings; it goes under "settings unknown",
+//    never under "shipped".
+//  - A group under MIN_RUNS is flagged: ~5 runs of a rate is noise (the
+//    act-signature finding, 2026-09-17).
+
+import { describePhysics } from '../js/dev/settings.js';
+
+export const MIN_RUNS = 5;
+
+const median = values => {
+  const v = values.filter(n => typeof n === 'number' && Number.isFinite(n)).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const m = Math.floor(v.length / 2);
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+};
+const fmt = (n, dp = 1) => n == null ? '-' : String(Math.round(n * 10 ** dp) / 10 ** dp);
+
+/** Spin-up time to `speed` for one run, or null if not reached / not recorded. */
+const spinT = (run, speed) => {
+  const r = run.summary?.spinUp?.reached?.find(x => x.speed === speed);
+  return r && r.reached ? r.t : null;
+};
+
+/** One row's numbers from a set of runs. Exported for tests. */
+export function summariseGroup(runs) {
+  const cleared = runs.filter(r => r.summary?.outcome === 'SHATTER');
+  const rec = runs.map(r => r.summary?.recovery).filter(Boolean);
+  const tugged = runs.map(r => r.summary?.tugs).filter(Boolean);
+  return {
+    n: runs.length,
+    cleared: cleared.length,
+    // A blade cut is the only losing outcome, recorded as FAILED (main.js).
+    cut: runs.filter(r => r.summary?.outcome === 'FAILED').length,
+    peak: median(runs.map(r => r.summary?.speed?.max)),
+    p50: median(runs.map(r => r.summary?.speed?.p50)),
+    hits: median(cleared.map(r => r.summary?.hitsToClear)),
+    clearS: median(cleared.map(r => r.summary?.timeToClearS)),
+    stretchP95: median(runs.map(r => r.summary?.stretch?.p95)),
+    stretchMax: median(runs.map(r => r.summary?.stretch?.max)),
+    tugRatePct: tugged.length ? median(tugged.map(t => t.ratePct)) : null,
+    spin50: median(runs.map(r => spinT(r, 50))),
+    spin100: median(runs.map(r => spinT(r, 100))),
+    recoveryS: median(rec.map(x => x.p50)),
+    recoveryNever: rec.reduce((a, x) => a + (x.never || 0), 0),
+    recoveryHits: rec.reduce((a, x) => a + (x.hits || 0), 0),
+  };
+}
+
+/** Group key parts for one run. Exported for tests. */
+export function groupOf(run) {
+  return {
+    source: run.source ?? 'unknown',
+    layout: run.layoutVersion ?? 1,
+    variant: run.variant ?? '?',
+    settings: run.schemaVersion >= 2 ? describePhysics(run.physics) : 'settings unknown',
+    level: run.level,
+  };
+}
+
+/** Bucket runs by the given key parts, in first-seen order. Exported for tests. */
+export function groupBy(runs, parts) {
+  const groups = new Map();
+  for (const run of runs) {
+    const g = groupOf(run);
+    const key = parts.map(p => g[p]).join(' | ');
+    if (!groups.has(key)) groups.set(key, { key: Object.fromEntries(parts.map(p => [p, g[p]])), runs: [] });
+    groups.get(key).runs.push(run);
+  }
+  return [...groups.values()];
+}
+
+const HEAD = '| runs | cleared | cut | peak | p50 speed | hits | clear s | stretch p95 | stretch max | tug % | spin-up to 50 s | to 100 s | recovery s | never recovered |';
+const RULE = '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|';
+const cells = s => `| ${s.n}${s.n < MIN_RUNS ? ' ⚠' : ''} | ${s.cleared} | ${s.cut} | ${fmt(s.peak)} | ${fmt(s.p50)} | ${fmt(s.hits)} | ${fmt(s.clearS, 2)} | `
+  + `${fmt(s.stretchP95, 2)} | ${fmt(s.stretchMax, 2)} | ${fmt(s.tugRatePct)} | ${fmt(s.spin50, 2)} | ${fmt(s.spin100, 2)} | `
+  + `${fmt(s.recoveryS, 2)} | ${s.recoveryHits ? `${s.recoveryNever}/${s.recoveryHits}` : '-'} |`;
+
+/**
+ * @param {object[]} runs  run documents, any schema
+ * @param {{ title?: string, generatedAt?: string }} opts
+ * @returns {string} markdown
+ */
+export function buildReport(runs, { title = 'Playtest report', generatedAt = new Date().toISOString() } = {}) {
+  const valid = (runs || []).filter(r => r && r.summary);
+  const out = [`# ${title}`, '', `${valid.length} run(s). Generated ${generatedAt}.`, ''];
+  if (!valid.length) return out.concat('No runs yet.', '').join('\n');
+
+  out.push(
+    `Medians across runs. ⚠ = fewer than ${MIN_RUNS} runs: too few to read. `
+    + 'Speeds in px/step. Spin-up is from the grab; recovery is seconds from a hit back to 50 px/step, '
+    + 'excluding the killing hit. "settings unknown" = recorded before settings were (schema 1), never assumed shipped.',
+    '');
+
+  // Section per source x layout: bot and human, or two layouts, never share a table.
+  for (const top of groupBy(valid, ['source', 'layout'])) {
+    out.push(`## ${top.key.source} runs - layout ${top.key.layout}`, '');
+
+    out.push('### By settings (all levels)', '', `| variant | settings ${HEAD}`, `|---|---${RULE}`);
+    for (const g of groupBy(top.runs, ['variant', 'settings'])) {
+      out.push(`| ${g.key.variant} | ${g.key.settings} ${cells(summariseGroup(g.runs))}`);
+    }
+    out.push('');
+
+    out.push('### By settings and level', '', `| variant | settings | level ${HEAD}`, `|---|---|---${RULE}`);
+    const rows = groupBy(top.runs, ['variant', 'settings', 'level'])
+      .sort((a, b) => a.key.variant.localeCompare(b.key.variant)
+        || a.key.settings.localeCompare(b.key.settings) || (a.key.level - b.key.level));
+    for (const g of rows) {
+      out.push(`| ${g.key.variant} | ${g.key.settings} | L${g.key.level} ${cells(summariseGroup(g.runs))}`);
+    }
+    out.push('');
+  }
+  return out.join('\n');
+}
+
+/** Parse a .json export (array) or .jsonl capture (one run per line). Bad lines are counted, not fatal. */
+export function parseRuns(text) {
+  const trimmed = text.trim();
+  if (!trimmed) return { runs: [], bad: 0 };
+  if (trimmed.startsWith('[')) return { runs: JSON.parse(trimmed), bad: 0 };
+  let bad = 0;
+  const runs = [];
+  for (const line of trimmed.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try { runs.push(JSON.parse(line)); } catch { bad++; }
+  }
+  return { runs, bad };
+}

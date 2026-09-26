@@ -9,6 +9,7 @@
 
 import { LAYOUT_VERSION } from '../levels.js';
 import { measureSpinUp, measureRecovery } from './spinup.js';
+import { describePhysics } from './settings.js';
 
 // 2 (2026-09-26, task 198): `physics` settings block, and stretch, tugs,
 // spinUp and recovery in the summary. A v1 run has no `physics` - its settings
@@ -342,13 +343,7 @@ export function exportRuns() {
 
 // --- console reporting ---------------------------------------------------
 
-/** "heft 25 drag 1.5 taut 1.25" - only knobs off their shipped value, or "shipped". */
-export function describePhysics(p) {
-  if (!p) return 'settings unknown';
-  const shipped = { heft: 1, drag: 1, taut: 0, rope: 10, subs: 1, hand: 0, segcap: 0, ccd: true };
-  const parts = Object.keys(shipped).filter(k => p[k] !== undefined && p[k] !== shipped[k]).map(k => `${k} ${p[k]}`);
-  return parts.length ? parts.join(' ') : 'shipped';
-}
+export { describePhysics };
 
 function logSummary(doc) {
   const s = doc.summary;
