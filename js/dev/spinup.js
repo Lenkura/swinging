@@ -68,4 +68,30 @@ export function measureSpinUp(samples, thresholds = []) {
   };
 }
 
+/**
+ * Speed recovery after each hit (task 198) - the "speed is something you
+ * spend" measure: how long until the swing is back up to `speed` again.
+ *
+ * @param {Array<{t:number, speed:number}>} samples  in time order
+ * @param {number[]} hitTimes  sim times of the hits, same clock as samples
+ * @param {number} speed  ABSOLUTE threshold (px/step), for the same reason as
+ *   measureSpinUp's thresholds
+ * @returns {Array<number|null>}  one per hit: seconds from the hit to the first
+ *   sample at or above `speed`; 0 when the first sample after the hit is
+ *   already there (the hit never cost the swing its speed); null when the run
+ *   ends before it recovers - reported, never dropped, because a hit that
+ *   killed the swing for good is the most expensive kind.
+ */
+export function measureRecovery(samples, hitTimes, speed = 50) {
+  return hitTimes.map(h => {
+    let first = true;
+    for (const s of samples) {
+      if (s.t <= h) continue;
+      if (s.speed >= speed) return first ? 0 : round(s.t - h);
+      first = false;
+    }
+    return null;
+  });
+}
+
 const round = n => Math.round(n * 100) / 100;

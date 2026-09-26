@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { measureSpinUp, VX_DEADBAND } from '../js/dev/spinup.js'
+import { measureSpinUp, measureRecovery, VX_DEADBAND } from '../js/dev/spinup.js'
 
 // -------------------------------------------------------------------
 // measureSpinUp - the task 191 spin-up instrument.
@@ -84,5 +84,49 @@ describe('measureSpinUp', () => {
       peak: 0, durationS: 0, swings: 0,
       reached: [{ speed: 100, reached: false, t: null, swings: null }],
     })
+  })
+})
+
+// -------------------------------------------------------------------
+// measureRecovery - seconds from each hit back up to an absolute speed.
+// -------------------------------------------------------------------
+
+/** Samples every 0.1s from a list of speeds. */
+const series = speeds => speeds.map((speed, i) => ({ t: round1(i * 0.1), speed }))
+const round1 = n => Math.round(n * 10) / 10
+
+describe('measureRecovery', () => {
+  it('times the climb back to the threshold after a hit', () => {
+    // hit at 0.2; speed drops to 20, climbs, first >= 50 at t = 0.6
+    const s = series([80, 80, 80, 20, 30, 45, 55, 70])
+    expect(measureRecovery(s, [0.2], 50)).toEqual([0.4])
+  })
+
+  it('reports 0 when the hit never cost the swing its speed', () => {
+    // a glancing hit: the first sample after it is still above the threshold
+    const s = series([80, 80, 80, 75, 70])
+    expect(measureRecovery(s, [0.2], 50)).toEqual([0])
+  })
+
+  it('reports null, not a number, when the run ends before recovering', () => {
+    const s = series([80, 80, 80, 10, 20, 30])
+    expect(measureRecovery(s, [0.2], 50)).toEqual([null])
+  })
+
+  it('reports null for a hit on the very last sample', () => {
+    const s = series([80, 80, 80])
+    expect(measureRecovery(s, [0.2], 50)).toEqual([null])
+  })
+
+  it('handles several hits independently, in order', () => {
+    // hits at 0.1 (recovers at 0.4) and 0.5 (never drops)
+    const s = series([80, 80, 10, 30, 60, 70, 65])
+    expect(measureRecovery(s, [0.1, 0.5], 50)).toEqual([0.3, 0])
+  })
+
+  it('uses the threshold as given, not the pre-hit speed', () => {
+    // pre-hit 200, post-hit 60: recovered against 50 even though far below 200
+    const s = series([200, 200, 60, 60])
+    expect(measureRecovery(s, [0.1], 50)).toEqual([0])
   })
 })

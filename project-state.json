@@ -5,7 +5,7 @@
   "last_session_date": "2026-09-18",
   "last_session_summary_path": "history/session-008-summary.md",
   "last_solution_architect_review": null,
-  "current_activity": "Task 197: player plays ?dev=1&heft=25&drag=1.5&taut=1.1 / 1.25 / 1.5 (195 is done). Then 196 (measure taut at heft 1 and 25, with the 192 probe) - early result already shows taut=1.25 raises heft-1 peaks ~50%. Previously task 195: max tail length behind ?dev=1&taut=N. The player likes the heavy feel (exploring heft 25 / drag 1.5) but the tail stretches past double length; design approved 2026-09-25 - a post-step length clamp (195), measure it at heft 1 and 25 with the pending 192 probe folded in (196), player picks a flex value (197). All feeds 189; Phase 2 (173) stays queued behind it.",
+  "current_activity": "Task 199: the grouping report (198, telemetry schema v2, is done). Part of 198-201, the gameplay instruments approved 2026-09-26 so the player's heft/taut playtest (197) records usable numbers; 197 waits on them. Before that - task 197: player plays ?dev=1&heft=25&drag=1.5&taut=1.1 / 1.25 / 1.5 (195 is done). Then 196 (measure taut at heft 1 and 25, with the 192 probe) - early result already shows taut=1.25 raises heft-1 peaks ~50%. Previously task 195: max tail length behind ?dev=1&taut=N. The player likes the heavy feel (exploring heft 25 / drag 1.5) but the tail stretches past double length; design approved 2026-09-25 - a post-step length clamp (195), measure it at heft 1 and 25 with the pending 192 probe folded in (196), player picks a flex value (197). All feeds 189; Phase 2 (173) stays queued behind it.",
   "action_plan": [
     {
       "id": 78,
@@ -217,7 +217,31 @@
       "id": 197,
       "task": "Player plays heft 25 / drag 1.5 with taut 1.1, 1.25 and 1.5 and picks a flex value, or rejects the idea",
       "status": "pending",
-      "context": "Feeds task 189. Expected trade-off to judge: a taut tail removes the lag on hard yanks (the hand is infinitely strong, so a yanked rat comes along at once - option (a), chosen by the player) while wind-up and swing momentum keep their heaviness."
+      "context": "Feeds task 189. Expected trade-off to judge: a taut tail removes the lag on hard yanks (the hand is infinitely strong, so a yanked rat comes along at once - option (a), chosen by the player) while wind-up and swing momentum keep their heaviness. BLOCKED ON 198-201 (2026-09-26): runs played before them would not record which settings they used."
+    },
+    {
+      "id": 198,
+      "task": "Telemetry schema v2: physics settings block, tail stretch, taut tug stats, spin-up in level runs, per-hit recovery (new pure measureRecovery in spinup.js); taut in the calibration block",
+      "status": "completed",
+      "completed_date": "2026-09-26T10:50:00",
+      "context": "DONE 2026-09-26: vitest 160/160 (6 new measureRecovery tests), gate 121/121, knob-off seeded runs match 8974b0c 12/12; seeded L3 bot runs at shipped and at heft 25/drag 1.5/taut 1.25 each produce a v2 doc with every field populated, no page errors, no leftover _ fields. Two findings: (1) the killing hit can never recover and put a spurious 'never' in every cleared run - now excluded and counted as recovery.final; (2) bot spin-up reads 0.02s/0 swings because the bot auto-grabs and its first move teleports the hand - bot spin-up is not meaningful (known), human runs use the real pick-up. Also seen: at taut 1.25 a single tug can remove up to 500 px/step, so a hand jump hands the rat an enormous one-frame speed - relevant to 196/197 since damage goes as speed squared. ORIGINAL: Level runs recorded no physics settings, so a heft-25/taut-1.25 run was indistinguishable from a shipped one and would pool silently (L0468). Additions only; physics gains read-only getters (getRopeStretch, getTautStats) and two counter lines in enforceTautRope. Recovery = seconds from a damaging hit until speed first reaches 50 px/step again, null if the run ends first - counted, never dropped. Verify: vitest incl. measureRecovery cases, gate green with knobs off, a seeded heft=25&taut=1.25 bot run yields a v2 doc with every field populated, defaults show 0 tugs."
+    },
+    {
+      "id": 199,
+      "task": "Report: pure grouping by layout x variant x physics settings x level with a Vitest fixture; dev/report.mjs and npm run report",
+      "status": "pending",
+      "context": "Per group: n, median peak/p50/hits/clear time, stretch p95, tugs, spin-up to 50/100, median recovery. Groups under 5 runs flagged as too few to read; v1 runs listed under 'settings unknown', never assumed to be defaults."
+    },
+    {
+      "id": 200,
+      "task": "Automatic capture: POST /__telemetry on dev/serve.mjs appending each finished run to dev/runs/playtests/<date>.jsonl and rewriting report.md; fire-and-forget send from telemetry.js",
+      "status": "pending",
+      "context": "The player asked for reporting to be automated and for the data to stay out of the repo (dev/runs is gitignored - machine-local, so a cleanup loses it). JSON only, size-capped, server-chosen path - the page never names a file. A failed send is ignored; localStorage still holds the run. Verify: a finished run appends one line and refreshes report.md; malformed/oversized posts write nothing; with the server down the game plays with no page error."
+    },
+    {
+      "id": 201,
+      "task": "Docs and close-out for the instruments: CLAUDE.md (playtest folder, report, filter by settings), state, commit; player confirms one real run lands in report.md",
+      "status": "pending"
     }
   ],
   "recently_updated_files": [
@@ -674,6 +698,11 @@
       "date": "2026-09-25",
       "decision": "Bound tail stretch with a post-step length clamp (dev knob taut=N, off by default): links held to rest x N, and a taut last link pulls the rat in and gives it the tail's velocity along the tail. The hand stays uncapped and exactly under the pointer.",
       "rationale": "Measured before designing: stretch tracks the hand's per-frame jump (hand jumps under 20px leave the tail at ~0.9x rest, over 150px at ~2.5x). At heft 1 it is invisible (1-3 frames, 76% in the hand->first-segment link); at heft 25 it lasts up to 21 frames and is spread along the chain, because a 500:1 rat-to-segment ratio defeats Matter's solver. Rejected: more solver work (150/400 iterations, 4 sub-steps - measured no effect); heavier segments (recouples the tail and makes heft inert); a hand-to-rat distance cap alone (leaves per-link bunching and a zigzag tail); a hand speed cap (rejected 2026-09-11 for capping the skill ceiling). The player chose option (a) over a lagging 'finite-strength' hand: with an infinitely strong hand a taut rope yanks any mass at once, so heaviness lives in wind-up and momentum, not in pulls. The tug transfers the hand's velocity along the tail rather than dragging the rat with zero speed, keeping flicks as a speed source; it runs before the CCD sweeps so a tug through a shield or blade is still caught."
+    },
+    {
+      "date": "2026-09-26",
+      "decision": "Gameplay instruments for the heft/taut playtest: telemetry schema v2 (settings, stretch, tugs, spin-up, per-hit recovery), a grouping report, and automatic capture through the dev server to gitignored dev/runs/playtests/ with report.md rewritten after every run.",
+      "rationale": "Level runs recorded no physics settings, so runs at heft 25 and at shipped settings would have pooled silently - the level-id trap that layoutVersion exists for, again (L0468). The player wants numbers only, with their feel verdicts supplied in bulk at the end, so no per-run rating and no on-screen readout (C rejected: numbers on screen during a feel judgement, the reason calibrate.js forbids its readout in perceptual review). A report script (B over record-only A) because the feel verdicts will be about settings, so the numbers must group the same way, reproducibly, rather than by hand-rolled analysis. Automated at the player's request: the dev server captures each run and rewrites the report, removing the export step and the 100-run localStorage cap as failure points. Kept out of the repo at the player's direction, accepting that the raw runs are machine-local. Thresholds are absolute (recovery to 50 px/step; spin-up 50/100/200/400) per L0455, and every taut check is counted, not just the tugs (L0541)."
     }
   ],
   "notes": "Migrated to the frameworklite scaffold on 2026-06-12 from a feature-complete state. Completed action items 1-75 live in history/action-plan-archive.md (archived 2026-07-03); the decisions array remains the full rationale log. Session summaries backfilled 2026-07-06: session-003 (a0f8301f, post-migration physics/feel overhaul) and session-004 (b066af57, game-feel bundle) were reconstructed from the decisions log and git after the 06-15 and game-feel sessions ran without summaries; the two short 2026-07-06 transcripts (f0a6ba72, d8ac9af7) were trivial and not summarised."

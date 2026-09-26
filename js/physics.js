@@ -517,6 +517,7 @@ function sweepRat(prev) {
  */
 function enforceTautRope() {
   if (!stringConstraint || !ratBody || ropeBodies.length === 0 || ratBody.isStatic) return;
+  tautChecks++;
   const segLen = ropeRestLength / ropeBodies.length;
   const joinMax = (taut - 1) * segLen;
   const linkMax = taut * segLen;
@@ -555,10 +556,34 @@ function enforceTautRope() {
   const v = ratBody.velocity, lv = last.velocity;
   const away = v.x * nx + v.y * ny;
   const tailAway = lv.x * nx + lv.y * ny;
-  if (away > tailAway) {
-    const cut = away - tailAway;
-    Body.setVelocity(ratBody, { x: v.x - nx * cut, y: v.y - ny * cut });
+  const cut = away > tailAway ? away - tailAway : 0;
+  if (cut > 0) Body.setVelocity(ratBody, { x: v.x - nx * cut, y: v.y - ny * cut });
+  tautTugs.push(Math.round(cut * 100) / 100);
+}
+
+/**
+ * Current tail length over its rest length (task 198): hand -> every segment
+ * -> the rat's tail base, against the chain's rest length ((n-1) segment
+ * lengths; the hand and tail-base joins rest at 0). 1 = at rest length. Read
+ * right after the step, which is what the renderer draws, so this is the
+ * stretch the player sees. null with no hand-held rope.
+ */
+export function getRopeStretch() {
+  if (!stringConstraint || !ratBody || ropeBodies.length < 2 || !ropeRestLength) return null;
+  const hand = stringConstraint.pointA;
+  const r = ratBody.plugin.radius;
+  const cos = Math.cos(ratBody.angle), sin = Math.sin(ratBody.angle);
+  const baseX = ratBody.position.x + (-r * 0.85) * cos - (r * 0.22) * sin;
+  const baseY = ratBody.position.y + (-r * 0.85) * sin + (r * 0.22) * cos;
+  let path = Math.hypot(ropeBodies[0].position.x - hand.x, ropeBodies[0].position.y - hand.y);
+  for (let i = 1; i < ropeBodies.length; i++) {
+    const a = ropeBodies[i - 1].position, b = ropeBodies[i].position;
+    path += Math.hypot(b.x - a.x, b.y - a.y);
   }
+  const last = ropeBodies[ropeBodies.length - 1].position;
+  path += Math.hypot(baseX - last.x, baseY - last.y);
+  const rest = (ropeBodies.length - 1) * (ropeRestLength / ropeBodies.length);
+  return path / rest;
 }
 
 export function step(delta) {
@@ -640,6 +665,14 @@ export function setTaut(n) {
   taut = Number.isFinite(v) && v >= 1 ? v : 0;
 }
 export function getTaut() { return taut; }
+
+// Telemetry for the pass (task 198) - counted, never acted on. Every step the
+// pass examines is a check; a tug is a step that pulled the rat in, with the
+// away-from-tail velocity it removed (0 when none needed removing). All checks
+// are counted, not only the tugs, so a tug RATE is recoverable (L0541).
+let tautChecks = 0;
+let tautTugs = [];
+export function getTautStats() { return { checks: tautChecks, tugs: tautTugs.slice() }; }
 
 export function spawnRat(x, y, variantKey, asStatic = false) {
   if (ratBody) Composite.remove(world, ratBody);
@@ -829,6 +862,9 @@ export function anchorRope(x, y, stiffness = ropeConfig.stiffness) {
   ropeBodies.forEach(b => Body.setStatic(b, false));
   pivotTarget = { x, y };
   pivotActual = { x, y };
+  // The grab is where a run's telemetry starts, so the taut counters do too.
+  tautChecks = 0;
+  tautTugs = [];
   // Hand -> first segment. Length 0: the rope's own segments provide reach.
   stringConstraint = Constraint.create({
     pointA: { x, y },

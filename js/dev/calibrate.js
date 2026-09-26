@@ -73,6 +73,7 @@ export async function calibrate({ seconds = 30, variant = 'standard', level = 1,
 
   const heft = Physics.getHeft();
   const drag = Physics.getDrag();
+  const taut = Physics.getTaut();
   const samples = [];
   let spin = measureSpinUp([], SPINUP_SPEEDS);
 
@@ -145,6 +146,7 @@ export async function calibrate({ seconds = 30, variant = 'standard', level = 1,
       // Task 189/191: which weight this run measured, and how fast it wound up.
       heft,
       drag,
+      taut,
       spinUp: spin.reached,
       swings: spin.swings,
     },

@@ -503,6 +503,11 @@ function beginSwinging() {
   Telemetry.startRun({
     level: level.id, levelName: level.name, variant: selectedVariant,
     source: devSource, seed: devSeed,
+    physics: DEV ? {
+      heft: Physics.getHeft(), drag: Physics.getDrag(), taut: Physics.getTaut(),
+      rope: ropeSegments, subs: Physics.getSubSteps(), hand: Physics.getHandMaxStep(),
+      segcap: Physics.getRopeConfig().maxSegStep, ccd: Physics.getRopeConfig().ccd,
+    } : null,
   });
   startWhoosh();
   gameState = 'SWINGING';
@@ -626,9 +631,11 @@ function gameLoop(timestamp) {
   const level = currentLevel();
   let angularSpeed = 0;
   let ratSpeed = 0;
+  let ratVx = 0;
   if (gameState === 'SWINGING') {
     const yb = Physics.getRatBody();
     if (yb) {
+      ratVx = yb.velocity.x;
       ratSpeed = Math.sqrt(yb.velocity.x ** 2 + yb.velocity.y ** 2);
       angularSpeed = Math.min(ratSpeed / RAT_VARIANTS[selectedVariant].pushMaxSpeed, 1);
     }
@@ -655,6 +662,10 @@ function gameLoop(timestamp) {
     ropeBend: ropeSegments > 0 ? Physics.getRopeBend() : 0,
     ropeContacts: ropeSegments > 0 ? Physics.getRopeContactCount() : 0,
     yanks: yankCount,
+    vx: ratVx,
+    // After the step, before the draw - the stretch the player sees.
+    // DEV-gated: without ?dev=1 telemetry is a no-op and players pay nothing.
+    stretch: DEV && ropeSegments > 0 && gameState === 'SWINGING' ? Physics.getRopeStretch() : null,
   });
 
   // Pass constraint anchor as pivot so string + hand draw at mouse position
@@ -691,7 +702,10 @@ function showResult() {
   Input.detachFromCanvas();
   Physics.removeRat();
 
-  Telemetry.endRun({ outcome: lastOutcome, score: lastScore, hitCount });
+  Telemetry.endRun({
+    outcome: lastOutcome, score: lastScore, hitCount,
+    taut: Physics.getTaut() > 0 ? Physics.getTautStats() : null,
+  });
 
   const level = currentLevel();
   saveProgress(currentLevelId, lastScore, { completed: lastOutcome === 'SHATTER' });

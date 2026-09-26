@@ -8,8 +8,17 @@
 // Reads state, never writes it: nothing here may influence gameplay.
 
 import { LAYOUT_VERSION } from '../levels.js';
+import { measureSpinUp, measureRecovery } from './spinup.js';
 
-export const SCHEMA_VERSION = 1;
+// 2 (2026-09-26, task 198): `physics` settings block, and stretch, tugs,
+// spinUp and recovery in the summary. A v1 run has no `physics` - its settings
+// are UNKNOWN, not the shipped defaults: heft existed from 2026-09-22 and a v1
+// run could have used it.
+export const SCHEMA_VERSION = 2;
+
+// Absolute speeds (px/step) - see spinup.js for why never a fraction of peak.
+export const SPINUP_SPEEDS = [50, 100, 200, 400];
+export const RECOVERY_SPEED = 50;
 
 const RUN_STORE_KEY = 'yoyo_dev_runs';   // separate from yoyo_progress
 // Measured 2026-09-13, not estimated: a stored run is 1.4-2.3 KB (the raw
@@ -79,7 +88,7 @@ export function setMeta(extra) {
   meta = { ...meta, ...extra };
 }
 
-export function startRun({ level, levelName, variant, source = 'human', seed = null }) {
+export function startRun({ level, levelName, variant, source = 'human', seed = null, physics = null }) {
   hookErrors();
   capturedErrors.length = 0;
   run = {
@@ -93,12 +102,18 @@ export function startRun({ level, levelName, variant, source = 'human', seed = n
     // runs from different layouts must never be pooled. Absent = layout 1.
     layoutVersion: LAYOUT_VERSION,
     variant,
+    // The dev physics knobs this run was played on (heft, drag, taut, rope...).
+    // Group by these as well as by layoutVersion: a heft-25 run and a shipped
+    // run of the same level are different experiments (L0468).
+    physics,
     meta: { ...meta, userAgent: navigator.userAgent },
     hits: [],
     // Full-resolution values feed the stats; the stored series is downsampled.
     _speeds: [],
     _frameMs: [],
     _bend: [],
+    _stretch: [],
+    _swing: [],   // { t, vx, speed } per swinging frame, for spin-up and recovery
     ropeContacts: 0,
     yanks: 0,
     series: { t: [], speed: [], hp: [] },
@@ -115,7 +130,7 @@ export function startRun({ level, levelName, variant, source = 'human', seed = n
  * @param rawFrameMs true wall-clock delta (NOT the clamped dt) - clamping would
  *   hide exactly the long frames we want to find.
  */
-export function sampleFrame({ dt, rawFrameMs, state, speed, normalizedSpeed, hp, ropeBend = 0, ropeContacts = 0, yanks = 0 }) {
+export function sampleFrame({ dt, rawFrameMs, state, speed, normalizedSpeed, hp, ropeBend = 0, ropeContacts = 0, yanks = 0, vx = 0, stretch = null }) {
   if (!run) return;
   // Rope metrics: bend is total turning along the rope in radians, which is
   // what separates a real wrap from the rope merely touching something.
@@ -123,12 +138,18 @@ export function sampleFrame({ dt, rawFrameMs, state, speed, normalizedSpeed, hp,
     run._bend.push(ropeBend);
     run.ropeContacts = ropeContacts;
     run.yanks = yanks;
+    if (stretch != null) run._stretch.push(stretch);
   }
   run._t += dt;
   run._frameMs.push(rawFrameMs);
   // Speed is only meaningful while swinging; sampling RESULT frames would
   // drag every percentile toward zero.
-  if (state === 'SWINGING') run._speeds.push(speed);
+  if (state === 'SWINGING') {
+    run._speeds.push(speed);
+    // Same clock as hit times (run._t after this frame's dt), so recovery can
+    // match each hit to the frames after it.
+    run._swing.push({ t: run._t, vx, speed });
+  }
 
   if (run._t - run._lastSampleT >= 1 / SERIES_HZ) {
     run._lastSampleT = run._t;
@@ -150,7 +171,7 @@ function mapValues(obj, fn) {
   return out;
 }
 
-export function endRun({ outcome, score, hitCount }) {
+export function endRun({ outcome, score, hitCount, taut = null }) {
   if (!run) return null;
   run.outcome = outcome;
   run.score = score;
@@ -158,6 +179,17 @@ export function endRun({ outcome, score, hitCount }) {
 
   const damaging = run.hits.filter(h => h.kind === 'damage');
   const longFrames = run._frameMs.filter(ms => ms > 33.4).length;
+
+  // Recovery is written onto each damaging hit, so a hit and its cost read
+  // together; the summary keeps the never-recovered count beside the stats.
+  // The killing hit (hpAfter 0) is excluded: the run ends on it, so it can
+  // never recover, and counting it would put a spurious "never" in every
+  // cleared run - hiding the real ones. It is counted as `final` instead.
+  const measurable = damaging.filter(h => !(h.hpAfter <= 0));
+  const recoveries = measureRecovery(run._swing, measurable.map(h => h.t), RECOVERY_SPEED);
+  measurable.forEach((h, i) => { h.recoveryS = recoveries[i]; });
+  const recovered = recoveries.filter(r => r !== null);
+  const spin = measureSpinUp(run._swing, SPINUP_SPEEDS);
 
   run.summary = {
     outcome,
@@ -184,10 +216,33 @@ export function endRun({ outcome, score, hitCount }) {
     longFrames,
     longFramePct: run._frameMs.length ? round((longFrames / run._frameMs.length) * 100) : 0,
     errors: capturedErrors.length,
+    // --- schema 2 ---
+    // Tail length over rest, per swinging frame at draw time. null = no rope.
+    stretch: run._stretch.length ? {
+      ...summarise(run._stretch),
+      over15Pct: round((run._stretch.filter(s => s > 1.5).length / run._stretch.length) * 100),
+    } : null,
+    // taut pass: steps examined, steps that tugged the rat, and the
+    // away-from-tail velocity each tug removed. checks 0 = taut was off.
+    tugs: taut ? {
+      checks: taut.checks,
+      count: taut.tugs.length,
+      ratePct: taut.checks ? round((taut.tugs.length / taut.checks) * 100) : 0,
+      cut: summarise(taut.tugs),
+    } : null,
+    spinUp: { reached: spin.reached, swings: spin.swings },
+    recovery: {
+      speed: RECOVERY_SPEED,
+      hits: recoveries.length,
+      final: damaging.length - measurable.length,
+      never: recoveries.length - recovered.length,
+      ...summarise(recovered),
+    },
   };
   run.errors = [...capturedErrors];
 
   delete run._speeds; delete run._frameMs; delete run._bend; delete run._lastSampleT; delete run._t;
+  delete run._stretch; delete run._swing;
 
   const finished = run;
   run = null;
@@ -287,10 +342,19 @@ export function exportRuns() {
 
 // --- console reporting ---------------------------------------------------
 
+/** "heft 25 drag 1.5 taut 1.25" - only knobs off their shipped value, or "shipped". */
+export function describePhysics(p) {
+  if (!p) return 'settings unknown';
+  const shipped = { heft: 1, drag: 1, taut: 0, rope: 10, subs: 1, hand: 0, segcap: 0, ccd: true };
+  const parts = Object.keys(shipped).filter(k => p[k] !== undefined && p[k] !== shipped[k]).map(k => `${k} ${p[k]}`);
+  return parts.length ? parts.join(' ') : 'shipped';
+}
+
 function logSummary(doc) {
   const s = doc.summary;
+  const spin = (s.spinUp?.reached || []).map(r => `${r.speed}:${r.reached ? `${r.t}s/${r.swings}sw` : '-'}`).join('  ');
   console.log(
-    `%c[run] L${doc.level} ${doc.levelName} - ${doc.variant} - ${doc.source}`,
+    `%c[run] L${doc.level} ${doc.levelName} - ${doc.variant} - ${doc.source} - ${describePhysics(doc.physics)}`,
     'font-weight:bold',
     `\n  outcome        ${s.outcome}  score ${s.score}`,
     `\n  hits           ${s.hitCount} total, ${s.damagingHits} damaging`
@@ -298,6 +362,10 @@ function logSummary(doc) {
     `\n  hits to clear  ${s.hitsToClear ?? '-'}   time ${s.timeToClearS ?? '-'}s   max combo ${s.maxCombo}`,
     `\n  speed          p50 ${s.speed.p50}  p90 ${s.speed.p90}  peak ${s.speed.max}`,
     `\n  damage/hit     p50 ${s.damage.p50}  max ${s.damage.max}`,
+    `\n  spin-up        ${spin}`,
+    `\n  recovery       to ${s.recovery.speed}: p50 ${s.recovery.p50}s  max ${s.recovery.max}s  never ${s.recovery.never}/${s.recovery.hits}`,
+    `\n  tail stretch   ${s.stretch ? `p50 ${s.stretch.p50}  p95 ${s.stretch.p95}  max ${s.stretch.max}  >1.5x ${s.stretch.over15Pct}%` : '-'}`,
+    `\n  taut tugs      ${s.tugs ? `${s.tugs.count}/${s.tugs.checks} steps (${s.tugs.ratePct}%)  cut p50 ${s.tugs.cut.p50} max ${s.tugs.cut.max}` : 'off'}`,
     `\n  frame ms       p50 ${s.frameMs.p50}  p95 ${s.frameMs.p95}  long ${s.longFrames} (${s.longFramePct}%)`,
     `\n  errors         ${s.errors}`,
     `\n  __ratsmashTelemetry.exportRuns() to download ${getRuns().length} stored run(s)`
