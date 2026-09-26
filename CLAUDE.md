@@ -51,9 +51,14 @@ swinging/
 │       ├── telemetry.js    ← run recording and the summary schema
 │       ├── bot.js          ← swing policies + pointer dispatch
 │       ├── harness.js      ← window.__ratsmash (state, runBot, seeds, knobs)
-│       └── calibrate.js    ← timed free-swing measurement in an empty arena
+│       ├── calibrate.js    ← timed free-swing measurement in an empty arena
+│       ├── spinup.js       ← spin-up and hit-recovery measurement (pure)
+│       └── settings.js     ← dev knobs' shipped values, describePhysics
 ├── dev/                    ← Node-side rigs (not served to the game)
-│   ├── serve.mjs           ← dependency-free static server
+│   ├── serve.mjs           ← dependency-free static server + playtest capture
+│   ├── report.mjs          ← playtest report CLI (npm run report)
+│   ├── report-core.mjs     ← report grouping/formatting (pure)
+│   ├── runs/playtests/     ← captured human runs + report.md (gitignored)
 │   ├── gate.mjs            ← regression gate (npm run gate)
 │   ├── run-batch.mjs       ← batch playtest runner
 │   ├── ab.mjs              ← A/B two configs at identical seeds
@@ -461,7 +466,7 @@ Bumper fields: `x`, `y`, `radius`.
 
 - **Test runner:** Vitest ^2.0.0 + jsdom — config at `vitest.config.js`, test files in `tests/`
 - **Run:** `npx vitest run` (single pass) or `npx vitest` (watch mode)
-- **Test files:** `tests/*.test.js` — covers `scoring.js`, `target.js`, `levels.js`, `input.js`, and the dev spin-up instrument `js/dev/spinup.js`
+- **Test files:** `tests/*.test.js` — covers `scoring.js`, `target.js`, `levels.js`, `input.js`, the dev spin-up/recovery instrument `js/dev/spinup.js`, and the playtest report `dev/report-core.mjs`
 - **Coverage threshold:** none enforced — `@vitest/coverage-v8` is available for ad-hoc reports
 - **Spec:** `TEST_SPEC.md` at project root
 
@@ -486,7 +491,8 @@ fetched, and no dev global is defined.
 | `npm run gate` | Regression gate — seeded fixed-timestep runs across Acts 1–3, asserting positive invariants. Exits 0/1. ~40s. |
 | `npm run batch -- --runs 20` | Batch playtest — N seeded bot games in parallel headless contexts, aggregated. Results to `dev/runs/<timestamp>/` (gitignored). ~1.5s/run. |
 | `npm run shots` | Perceptual capture — drives to each damage state and the shatter, writing PNGs to `history/screenshots/` (committed). |
-| `npm run serve` | Static server on :8080. Play at `/?dev=1` to record your own runs. |
+| `npm run serve` | Static server on :8080. Play at `/?dev=1` to record your own runs — each finished run is **captured automatically** to `dev/runs/playtests/<date>.jsonl` and `report.md` there is rewritten. |
+| `npm run report` | Playtest report over every captured run (or `node dev/report.mjs <export.json>`), grouped by source × layout × variant × **physics settings** × level. |
 | `node dev/ab.mjs` | A/B two physics configurations at identical seeds on one page — how the rope was measured against the old constraint. |
 | `node dev/smoke.mjs` | Platform check — confirms Playwright still drives the game on this machine. |
 | `/?dev=1&calibrate` | Timed free-swing measurement, both variants — the only source of real human speed data. You pick the tail up yourself and the clock starts at the grab. Reports **spin-up**: swings and seconds to 50 / 100 / 200 / 400 px/step (`js/dev/spinup.js`), and records `heft`/`drag` with the run. Combine with the knobs: `?dev=1&calibrate&heft=5&drag=0.5`. |
@@ -533,11 +539,35 @@ again — the one that made a shield tier unbreakable twice — but campaign-wid
 
 ### Recording your own runs
 
-Serve the project and open `/?dev=1`. Every completed level prints a summary to
-the console and stores the full document in `localStorage` (`yoyo_dev_runs`,
-last 100 runs, separate from `yoyo_progress`). `__ratsmashTelemetry.exportRuns()`
-downloads them all as JSON. A run is only recorded end-to-end if you reach the
-result screen — abandoning to the level select discards it.
+`npm run serve` and open `/?dev=1` (plus any knobs, e.g. `&heft=25&drag=1.5&taut=1.25`).
+Every completed level prints a summary to the console, stores the full document
+in `localStorage` (`yoyo_dev_runs`, last 100 runs, separate from `yoyo_progress`)
+**and is posted to the dev server**, which appends it to
+`dev/runs/playtests/<date>.jsonl` and rewrites `dev/runs/playtests/report.md`.
+Nothing to export: at the end of a session, read `report.md`. The folder is
+gitignored by choice — machine-local, so a cleanup loses it; copy anything worth
+keeping into `history/calibration/human-runs-log.csv`.
+
+- **Capture is on only for `npm run serve`.** The gate, batch and A/B rigs start
+  the same server with capture off — their runs are accepted and discarded, so bot
+  runs can never land in a human playtest. Served any other way (`python -m
+  http.server`), the post just fails and the run is still in `localStorage`;
+  `__ratsmashTelemetry.exportRuns()` downloads those, and `node dev/report.mjs
+  <file>` reports on them.
+- A run is only recorded end-to-end if you reach the result screen — abandoning
+  to the level select discards it.
+- **Schema 2 (2026-09-26)** adds, per run: `physics` (every dev knob's value),
+  and in the summary `stretch` (tail length ÷ rest at draw time), `tugs` (the
+  `taut` pass — steps checked, tugs, velocity removed), `spinUp` (from the grab
+  to 50/100/200/400 px/step) and `recovery` (seconds from each damaging hit back
+  to 50 px/step; the killing hit is excluded and counted as `final`, a hit that
+  never recovered is counted as `never`, not dropped). Bot spin-up is meaningless
+  — the bot auto-grabs and its first move teleports the hand.
+
+**Filter by settings, as well as by `layoutVersion`, before comparing anything.**
+A heft-25 run and a shipped run of the same level are different experiments.
+A schema-1 run recorded no settings — treat it as *unknown*, never as shipped
+(`heft` existed from 2026-09-22). The report does both.
 
 **Filter by `layoutVersion` before grouping by level.** Every run document
 carries it (`LAYOUT_VERSION` in `levels.js`); a run without the field is layout
@@ -554,7 +584,10 @@ silently and measures neither.
 | `js/dev/bot.js` | Swing policies (`pump`, `sweep`) and pointer dispatch. |
 | `js/dev/harness.js` | `window.__ratsmash` — state, `beginRun`, `runBot`, `setSeed`, `setFixedDt`, rope knobs. |
 | `js/dev/calibrate.js` | Free-swing calibration mode and its on-screen readout. |
-| `dev/serve.mjs` | Dependency-free static server (correct ES-module MIME types). |
+| `js/dev/spinup.js` | Pure spin-up and hit-recovery measurement, shared by calibration and run telemetry. |
+| `js/dev/settings.js` | The dev knobs' shipped values and `describePhysics` — one definition for telemetry and the report. |
+| `dev/serve.mjs` | Dependency-free static server (correct ES-module MIME types); in standalone mode, the `/__telemetry` capture route. |
+| `dev/report-core.mjs`, `dev/report.mjs` | Pure playtest grouping/formatting, and its CLI (`npm run report`). |
 | `dev/gate.mjs`, `dev/run-batch.mjs`, `dev/shots.mjs`, `dev/smoke.mjs` | The Node-side rigs. |
 
 `main.js` holds the seam: the dev flag, a dynamic import, no-op telemetry call
