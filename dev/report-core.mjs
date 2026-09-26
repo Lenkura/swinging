@@ -31,10 +31,17 @@ const spinT = (run, speed) => {
   return r && r.reached ? r.t : null;
 };
 
+/**
+ * Recovery was re-defined in schema 3; schema-2 values read ~0 on every hit
+ * and are not comparable, so they are left out rather than pooled.
+ */
+export const RECOVERY_MIN_SCHEMA = 3;
+
 /** One row's numbers from a set of runs. Exported for tests. */
 export function summariseGroup(runs) {
   const cleared = runs.filter(r => r.summary?.outcome === 'SHATTER');
-  const rec = runs.map(r => r.summary?.recovery).filter(Boolean);
+  const rec = runs.filter(r => r.schemaVersion >= RECOVERY_MIN_SCHEMA).map(r => r.summary?.recovery).filter(Boolean);
+  const recTo = sp => rec.map(x => x.to?.[sp]).filter(Boolean);
   const tugged = runs.map(r => r.summary?.tugs).filter(Boolean);
   return {
     n: runs.length,
@@ -50,8 +57,9 @@ export function summariseGroup(runs) {
     tugRatePct: tugged.length ? median(tugged.map(t => t.ratePct)) : null,
     spin50: median(runs.map(r => spinT(r, 50))),
     spin100: median(runs.map(r => spinT(r, 100))),
-    recoveryS: median(rec.map(x => x.p50)),
-    recoveryNever: rec.reduce((a, x) => a + (x.never || 0), 0),
+    recovery50: median(recTo(50).map(x => x.p50)),
+    recovery100: median(recTo(100).map(x => x.p50)),
+    recoveryNever100: recTo(100).reduce((a, x) => a + (x.never || 0), 0),
     recoveryHits: rec.reduce((a, x) => a + (x.hits || 0), 0),
   };
 }
@@ -79,11 +87,15 @@ export function groupBy(runs, parts) {
   return [...groups.values()];
 }
 
-const HEAD = '| runs | cleared | cut | peak | p50 speed | hits | clear s | stretch p95 | stretch max | tug % | spin-up to 50 s | to 100 s | recovery s | never recovered |';
-const RULE = '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|';
-const cells = s => `| ${s.n}${s.n < MIN_RUNS ? ' ⚠' : ''} | ${s.cleared} | ${s.cut} | ${fmt(s.peak)} | ${fmt(s.p50)} | ${fmt(s.hits)} | ${fmt(s.clearS, 2)} | `
+// ASCII flag on purpose: a non-ASCII marker read back through Windows
+// PowerShell 5.1 (no BOM -> ANSI) rendered as mojibake.
+export const FEW_FLAG = ' (few)';
+
+const HEAD = '| runs | cleared | cut | peak | p50 speed | hits | clear s | stretch p95 | stretch max | tug % | spin-up to 50 s | to 100 s | recover to 50 s | to 100 s | never back to 100 |';
+const RULE = '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|';
+const cells = s => `| ${s.n}${s.n < MIN_RUNS ? FEW_FLAG : ''} | ${s.cleared} | ${s.cut} | ${fmt(s.peak)} | ${fmt(s.p50)} | ${fmt(s.hits)} | ${fmt(s.clearS, 2)} | `
   + `${fmt(s.stretchP95, 2)} | ${fmt(s.stretchMax, 2)} | ${fmt(s.tugRatePct)} | ${fmt(s.spin50, 2)} | ${fmt(s.spin100, 2)} | `
-  + `${fmt(s.recoveryS, 2)} | ${s.recoveryHits ? `${s.recoveryNever}/${s.recoveryHits}` : '-'} |`;
+  + `${fmt(s.recovery50, 2)} | ${fmt(s.recovery100, 2)} | ${s.recoveryHits ? `${s.recoveryNever100}/${s.recoveryHits}` : '-'} |`;
 
 /**
  * @param {object[]} runs  run documents, any schema
@@ -96,9 +108,11 @@ export function buildReport(runs, { title = 'Playtest report', generatedAt = new
   if (!valid.length) return out.concat('No runs yet.', '').join('\n');
 
   out.push(
-    `Medians across runs. ⚠ = fewer than ${MIN_RUNS} runs: too few to read. `
-    + 'Speeds in px/step. Spin-up is from the grab; recovery is seconds from a hit back to 50 px/step, '
-    + 'excluding the killing hit. "settings unknown" = recorded before settings were (schema 1), never assumed shipped.',
+    `Medians across runs. "(few)" = fewer than ${MIN_RUNS} runs: too few to read. `
+    + 'Speeds in px/step. Spin-up is from the grab. Recovery is seconds from a hit back up to 50 / 100 px/step '
+    + 'after the speed it cost (0 = it cost none), excluding the killing hit; only runs from schema '
+    + `${RECOVERY_MIN_SCHEMA} on, earlier recovery values are wrong. "settings unknown" = recorded before settings were `
+    + '(schema 1), never assumed shipped.',
     '');
 
   // Section per source x layout: bot and human, or two layouts, never share a table.

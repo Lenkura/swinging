@@ -15,11 +15,14 @@ import { describePhysics } from './settings.js';
 // spinUp and recovery in the summary. A v1 run has no `physics` - its settings
 // are UNKNOWN, not the shipped defaults: heft existed from 2026-09-22 and a v1
 // run could have used it.
-export const SCHEMA_VERSION = 2;
+// 3 (2026-09-26): recovery re-defined (measured from the post-hit low, see
+// measureRecovery) and reported to 50 AND 100. Schema-2 recovery values are
+// wrong - near-universally 0 - and must not be pooled with these.
+export const SCHEMA_VERSION = 3;
 
 // Absolute speeds (px/step) - see spinup.js for why never a fraction of peak.
 export const SPINUP_SPEEDS = [50, 100, 200, 400];
-export const RECOVERY_SPEED = 50;
+export const RECOVERY_SPEEDS = [50, 100];
 
 const RUN_STORE_KEY = 'yoyo_dev_runs';   // separate from yoyo_progress
 // Measured 2026-09-13, not estimated: a stored run is 1.4-2.3 KB (the raw
@@ -187,9 +190,15 @@ export function endRun({ outcome, score, hitCount, taut = null }) {
   // never recover, and counting it would put a spurious "never" in every
   // cleared run - hiding the real ones. It is counted as `final` instead.
   const measurable = damaging.filter(h => !(h.hpAfter <= 0));
-  const recoveries = measureRecovery(run._swing, measurable.map(h => h.t), RECOVERY_SPEED);
-  measurable.forEach((h, i) => { h.recoveryS = recoveries[i]; });
-  const recovered = recoveries.filter(r => r !== null);
+  const recoveryBy = {};
+  for (const sp of RECOVERY_SPEEDS) {
+    const rec = measureRecovery(run._swing, measurable.map(h => h.t), sp);
+    measurable.forEach((h, i) => { (h.recovery ??= {})[sp] = rec[i]; });
+    const ok = rec.filter(r => r !== null);
+    // No recovered hits means no statistics - NOT summarise's zeros, which the
+    // report would read as "every hit cost nothing" when every hit cost all.
+    recoveryBy[sp] = { never: rec.length - ok.length, ...(ok.length ? summarise(ok) : { n: 0 }) };
+  }
   const spin = measureSpinUp(run._swing, SPINUP_SPEEDS);
 
   run.summary = {
@@ -232,12 +241,12 @@ export function endRun({ outcome, score, hitCount, taut = null }) {
       cut: summarise(taut.tugs),
     } : null,
     spinUp: { reached: spin.reached, swings: spin.swings },
+    // Seconds from each damaging hit back up to each speed; the killing hit is
+    // excluded (`final`), a hit that never got back is counted, not dropped.
     recovery: {
-      speed: RECOVERY_SPEED,
-      hits: recoveries.length,
+      hits: measurable.length,
       final: damaging.length - measurable.length,
-      never: recoveries.length - recovered.length,
-      ...summarise(recovered),
+      to: recoveryBy,
     },
   };
   run.errors = [...capturedErrors];
@@ -379,7 +388,7 @@ function logSummary(doc) {
     `\n  speed          p50 ${s.speed.p50}  p90 ${s.speed.p90}  peak ${s.speed.max}`,
     `\n  damage/hit     p50 ${s.damage.p50}  max ${s.damage.max}`,
     `\n  spin-up        ${spin}`,
-    `\n  recovery       to ${s.recovery.speed}: p50 ${s.recovery.p50}s  max ${s.recovery.max}s  never ${s.recovery.never}/${s.recovery.hits}`,
+    `\n  recovery       ${RECOVERY_SPEEDS.map(sp => { const r = s.recovery.to[sp]; return `to ${sp}: p50 ${r.p50 ?? '-'}s max ${r.max ?? '-'}s never ${r.never}/${s.recovery.hits}`; }).join('   ')}`,
     `\n  tail stretch   ${s.stretch ? `p50 ${s.stretch.p50}  p95 ${s.stretch.p95}  max ${s.stretch.max}  >1.5x ${s.stretch.over15Pct}%` : '-'}`,
     `\n  taut tugs      ${s.tugs ? `${s.tugs.count}/${s.tugs.checks} steps (${s.tugs.ratePct}%)  cut p50 ${s.tugs.cut.p50} max ${s.tugs.cut.max}` : 'off'}`,
     `\n  frame ms       p50 ${s.frameMs.p50}  p95 ${s.frameMs.p95}  long ${s.longFrames} (${s.longFramePct}%)`,

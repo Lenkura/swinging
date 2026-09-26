@@ -102,6 +102,14 @@ describe('measureRecovery', () => {
     expect(measureRecovery(s, [0.2], 50)).toEqual([0.4])
   })
 
+  it('waits for the speed loss that arrives a few frames after contact', () => {
+    // Regression: the first sample after the hit is still fast (the rat carries
+    // its approach speed on the contact frame); the bounce takes it at 0.4-0.5.
+    // Scored 0 by the first version, on every hit of the first human playtest.
+    const s = series([80, 80, 80, 90, 30, 20, 60])
+    expect(measureRecovery(s, [0.2], 50)).toEqual([0.4])
+  })
+
   it('reports 0 when the hit never cost the swing its speed', () => {
     // a glancing hit: the first sample after it is still above the threshold
     const s = series([80, 80, 80, 75, 70])

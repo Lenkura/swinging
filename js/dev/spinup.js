@@ -68,29 +68,41 @@ export function measureSpinUp(samples, thresholds = []) {
   };
 }
 
+/** How long after a hit its speed loss can still be arriving (s). */
+export const RECOVERY_DIP_WINDOW_S = 0.5;
+
 /**
  * Speed recovery after each hit (task 198) - the "speed is something you
  * spend" measure: how long until the swing is back up to `speed` again.
+ *
+ * The loss is not instant. On the frame of contact the rat still carries its
+ * approach speed; the bounce takes it away over the next few frames. So the
+ * low point is looked for across RECOVERY_DIP_WINDOW_S, and recovery is timed
+ * from the hit to the first sample back at `speed` AFTER that low. The first
+ * version read "first sample after the hit is still fast" as "no cost", and
+ * scored all 60 hits of the first human playtest 0 when 52 of them had dropped
+ * below 50 (median low 17, from a median 160 before the hit).
  *
  * @param {Array<{t:number, speed:number}>} samples  in time order
  * @param {number[]} hitTimes  sim times of the hits, same clock as samples
  * @param {number} speed  ABSOLUTE threshold (px/step), for the same reason as
  *   measureSpinUp's thresholds
- * @returns {Array<number|null>}  one per hit: seconds from the hit to the first
- *   sample at or above `speed`; 0 when the first sample after the hit is
- *   already there (the hit never cost the swing its speed); null when the run
+ * @returns {Array<number|null>}  one per hit: seconds from the hit back to
+ *   `speed`; 0 when speed never fell below it inside the window (the hit cost
+ *   the swing nothing); null when there is no sample after the hit, or the run
  *   ends before it recovers - reported, never dropped, because a hit that
  *   killed the swing for good is the most expensive kind.
  */
-export function measureRecovery(samples, hitTimes, speed = 50) {
+export function measureRecovery(samples, hitTimes, speed = 50, dipWindowS = RECOVERY_DIP_WINDOW_S) {
   return hitTimes.map(h => {
-    let first = true;
-    for (const s of samples) {
-      if (s.t <= h) continue;
-      if (s.speed >= speed) return first ? 0 : round(s.t - h);
-      first = false;
-    }
-    return null;
+    const after = samples.filter(s => s.t > h);
+    if (!after.length) return null;
+    const inWindow = after.filter(s => s.t <= h + dipWindowS);
+    let low = inWindow.length ? inWindow[0] : after[0];
+    for (const s of inWindow) if (s.speed < low.speed) low = s;
+    if (low.speed >= speed) return 0;
+    const back = after.find(s => s.t > low.t && s.speed >= speed);
+    return back ? round(back.t - h) : null;
   });
 }
 

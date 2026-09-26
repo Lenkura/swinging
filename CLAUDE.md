@@ -559,10 +559,16 @@ keeping into `history/calibration/human-runs-log.csv`.
 - **Schema 2 (2026-09-26)** adds, per run: `physics` (every dev knob's value),
   and in the summary `stretch` (tail length ÷ rest at draw time), `tugs` (the
   `taut` pass — steps checked, tugs, velocity removed), `spinUp` (from the grab
-  to 50/100/200/400 px/step) and `recovery` (seconds from each damaging hit back
-  to 50 px/step; the killing hit is excluded and counted as `final`, a hit that
-  never recovered is counted as `never`, not dropped). Bot spin-up is meaningless
-  — the bot auto-grabs and its first move teleports the hand.
+  to 50/100/200/400 px/step) and `recovery`. Bot spin-up is meaningless — the bot
+  auto-grabs and its first move teleports the hand.
+- **Schema 3 (same day)** re-defined `recovery`: seconds from each damaging hit
+  back up to 50 and to 100 px/step, timed from the **low point in the 0.5 s after
+  the hit** (0 = speed never fell below the mark). The killing hit is excluded
+  and counted as `final`; a hit that never got back is counted as `never`, not
+  dropped. Schema 2 read "first frame after the hit is still fast" as "no cost",
+  but the rat carries its approach speed on the contact frame and loses it over
+  the next few, so it scored all 60 hits of the first playtest 0 when 52 had
+  fallen below 50. **Schema-2 recovery values are wrong**; the report skips them.
 
 **Filter by settings, as well as by `layoutVersion`, before comparing anything.**
 A heft-25 run and a shipped run of the same level are different experiments.

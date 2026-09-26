@@ -1,13 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { buildReport, groupBy, groupOf, summariseGroup, parseRuns, MIN_RUNS } from '../dev/report-core.mjs'
+import { buildReport, groupBy, groupOf, summariseGroup, parseRuns, MIN_RUNS, FEW_FLAG } from '../dev/report-core.mjs'
 import { describePhysics, SHIPPED_PHYSICS } from '../js/dev/settings.js'
 
 // -------------------------------------------------------------------
 // Playtest report (task 199). Fixture runs are minimal schema-1/2 docs.
 // -------------------------------------------------------------------
 
-const run = ({ level = 1, variant = 'standard', source = 'human', layout = 4, schema = 2, physics = { ...SHIPPED_PHYSICS },
-  outcome = 'SHATTER', peak = 100, hits = 4, clearS = 3, stretchP95 = 1.2, spin50 = 0.5, recovery = { hits: 3, never: 0, p50: 0.2 } } = {}) => ({
+const rec = (hits, never100, p50to100, p50to50 = 0.1) => ({ hits, final: 1, to: { 50: { never: 0, p50: p50to50 }, 100: { never: never100, p50: p50to100 } } })
+
+const run = ({ level = 1, variant = 'standard', source = 'human', layout = 4, schema = 3, physics = { ...SHIPPED_PHYSICS },
+  outcome = 'SHATTER', peak = 100, hits = 4, clearS = 3, stretchP95 = 1.2, spin50 = 0.5, recovery = rec(3, 0, 0.2) } = {}) => ({
   schemaVersion: schema, source, layoutVersion: layout, variant, level,
   ...(schema >= 2 ? { physics } : {}),
   summary: {
@@ -54,12 +56,26 @@ describe('grouping', () => {
 describe('summariseGroup', () => {
   it('takes medians, counts clears and blade cuts, and sums never-recovered hits', () => {
     const s = summariseGroup([
-      run({ peak: 100, hits: 3, recovery: { hits: 3, never: 1, p50: 0.2 } }),
-      run({ peak: 200, hits: 5, recovery: { hits: 2, never: 0, p50: 0.4 } }),
-      run({ peak: 300, outcome: 'FAILED', recovery: { hits: 1, never: 1, p50: null } }),
+      run({ peak: 100, hits: 3, recovery: rec(3, 1, 0.2) }),
+      run({ peak: 200, hits: 5, recovery: rec(2, 0, 0.4) }),
+      run({ peak: 300, outcome: 'FAILED', recovery: rec(1, 1, null) }),
     ])
-    expect(s).toMatchObject({ n: 3, cleared: 2, cut: 1, peak: 200, hits: 4, recoveryNever: 2, recoveryHits: 6 })
-    expect(s.recoveryS).toBeCloseTo(0.3, 6)
+    expect(s).toMatchObject({ n: 3, cleared: 2, cut: 1, peak: 200, hits: 4, recoveryNever100: 2, recoveryHits: 6 })
+    expect(s.recovery100).toBeCloseTo(0.3, 6)
+  })
+
+  it('does not read a run where no hit recovered as zero-cost', () => {
+    // telemetry writes { never, n: 0 } with no p50 when nothing recovered
+    const none = { hits: 3, final: 1, to: { 50: { never: 3, n: 0 }, 100: { never: 3, n: 0 } } }
+    const s = summariseGroup([run({ recovery: none })])
+    expect(s.recovery100).toBeNull()
+    expect(s.recoveryNever100).toBe(3)
+  })
+
+  it('leaves schema-2 recovery out - it was measured wrongly', () => {
+    const s = summariseGroup([run({ schema: 2, recovery: rec(3, 0, 0.9) }), run({ recovery: rec(2, 0, 0.3) })])
+    expect(s.recovery100).toBeCloseTo(0.3, 6)
+    expect(s.recoveryHits).toBe(2)
   })
 
   it('reports a spin-up nobody reached as missing, not zero', () => {
@@ -71,7 +87,7 @@ describe('summariseGroup', () => {
 describe('buildReport', () => {
   it('flags groups under the minimum run count', () => {
     const md = buildReport([run(), run({ physics: heavy })], { generatedAt: 'T' })
-    expect(md).toContain('| standard | shipped | 1 ⚠ |')
+    expect(md).toContain(`| standard | shipped | 1${FEW_FLAG} |`)
   })
 
   it('does not flag a group that meets the minimum', () => {
@@ -83,6 +99,11 @@ describe('buildReport', () => {
     const md = buildReport([run(), run({ source: 'bot' })], { generatedAt: 'T' })
     expect(md).toContain('## human runs - layout 4')
     expect(md).toContain('## bot runs - layout 4')
+  })
+
+  it('is plain ASCII, so it reads correctly in any viewer', () => {
+    const md = buildReport([run(), run({ physics: heavy }), run({ schema: 1 })], { generatedAt: 'T' })
+    expect([...md].every(c => c.charCodeAt(0) < 128)).toBe(true)
   })
 
   it('says so when there is nothing to report', () => {
