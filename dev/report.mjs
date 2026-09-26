@@ -10,10 +10,8 @@
 
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { PROJECT_ROOT } from './serve.mjs';
+import { PLAYTEST_DIR } from './serve.mjs';
 import { buildReport, parseRuns } from './report-core.mjs';
-
-export const PLAYTEST_DIR = join(PROJECT_ROOT, 'dev', 'runs', 'playtests');
 
 const argv = process.argv.slice(2);
 const outIdx = argv.indexOf('--out');

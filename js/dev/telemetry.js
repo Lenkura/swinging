@@ -248,8 +248,29 @@ export function endRun({ outcome, score, hitCount, taut = null }) {
   const finished = run;
   run = null;
   store(finished);
+  sendToServer(finished);
   logSummary(finished);
   return finished;
+}
+
+/**
+ * Hand the run to the dev server's capture route (task 200), fire-and-forget.
+ * Only `npm run serve` keeps it; the rigs' servers discard it, and any other
+ * server (python -m http.server) simply fails the request - either way the run
+ * is already in localStorage, so a failure here costs nothing and is ignored.
+ */
+function sendToServer(doc) {
+  try {
+    const body = JSON.stringify(doc);
+    fetch('/__telemetry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      // Survives the page closing straight after a run - but browsers refuse a
+      // keepalive body over 64 KB outright, and a long run can exceed that.
+      keepalive: body.length < 60000,
+    }).catch(() => {});
+  } catch { /* fetch unavailable - nothing to do */ }
 }
 
 /** True while a run is being recorded - lets the harness wait for completion. */
