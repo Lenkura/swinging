@@ -441,6 +441,11 @@ export const LEVELS = [
       // at 200. That is the widest bot-versus-human gap measured in this project:
       // the bot drops a slack tail through the low arc, a player keeps it up.
       // Never tune a blade on bot runs.
+      //
+      // KEPT AT 50 for the heavy feel (2026-09-27), re-affirmed by the player
+      // when the recalibration proposed easing it to 90: the finale still means
+      // "never let the tail drop". Judged in the task-205 playtest by whether
+      // the cut rate FALLS across attempts, not by the rate itself.
       { x: 0.527, y: 0.771, w: 412, h: 10, cutSpeed: 50 },
     ],
     targets: [
