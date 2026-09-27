@@ -70,7 +70,7 @@ export function groupOf(run) {
     source: run.source ?? 'unknown',
     layout: run.layoutVersion ?? 1,
     variant: run.variant ?? '?',
-    settings: run.schemaVersion >= 2 ? describePhysics(run.physics) : 'settings unknown',
+    settings: run.schemaVersion >= 2 ? describePhysics(run.physics, run.layoutVersion ?? 1) : 'settings unknown',
     level: run.level,
   };
 }

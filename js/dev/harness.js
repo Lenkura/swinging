@@ -146,6 +146,7 @@ export function initDev(injected) {
       level = 1, variant = 'standard', seed = 1, policy = 'pump',
       timeoutMs = 60000, policyOpts = {}, source = 'bot', fixedDt = null,
       yankEvery = 0,   // seconds between yanks; 0 = never. Used by the exploit check.
+      openingGlide = 24,   // max px/frame for the hand until it first reaches its target; 0 = old teleport
     } = {}) {
       deps.setFixedDt(fixedDt);
       // getLastRun() keeps returning the PREVIOUS run's document while a run is
@@ -160,6 +161,16 @@ export function initDev(injected) {
       const canvas = deps.canvas;
       const t0 = performance.now();
       let lastYankAt = -Infinity;
+      // Opening glide (2026-09-27). beginRun auto-grabs at the tail tip, and the
+      // policy's first target is usually far from it, so the bot's first pointer
+      // move used to TELEPORT the hand hundreds of px - something no player does,
+      // since a player picks the tail up where the pointer already is. With the
+      // tail held taut (taut 1.25, shipped) that jump drags the tail through
+      // whatever is in the way at hand speed: the gate's L12 case was cut on its
+      // first frame at 413 px/step against a 280 blade. Until the hand first
+      // reaches the policy's target it travels at most openingGlide px per
+      // frame; after that the policy drives it exactly as before. 0 = off.
+      let glide = openingGlide > 0 ? Physics.getPivot() : null;
 
       await new Promise(resolve => {
         function frame() {
@@ -179,10 +190,21 @@ export function initDev(injected) {
               stringLength: st.stringLength, rng, state: st,
             });
             if (move) {
-              sendPointer(canvas, move.x, move.y);
+              let to = move;
+              if (glide) {
+                const dx = move.x - glide.x, dy = move.y - glide.y;
+                const d = Math.hypot(dx, dy);
+                if (d <= openingGlide) {
+                  glide = null;   // arrived: the policy has the hand from here
+                } else {
+                  glide = { x: glide.x + (dx / d) * openingGlide, y: glide.y + (dy / d) * openingGlide };
+                  to = glide;
+                }
+              }
+              sendPointer(canvas, to.x, to.y);
               if (yankEvery > 0 && elapsedS - lastYankAt >= yankEvery) {
                 lastYankAt = elapsedS;
-                sendYank(canvas, move.x, move.y);
+                sendYank(canvas, to.x, to.y);
               }
             }
           }

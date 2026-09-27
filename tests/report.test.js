@@ -8,7 +8,7 @@ import { describePhysics, SHIPPED_PHYSICS } from '../js/dev/settings.js'
 
 const rec = (hits, never100, p50to100, p50to50 = 0.1) => ({ hits, final: 1, to: { 50: { never: 0, p50: p50to50 }, 100: { never: never100, p50: p50to100 } } })
 
-const run = ({ level = 1, variant = 'standard', source = 'human', layout = 4, schema = 3, physics = { ...SHIPPED_PHYSICS },
+const run = ({ level = 1, variant = 'standard', source = 'human', layout = 5, schema = 3, physics = { ...SHIPPED_PHYSICS },
   outcome = 'SHATTER', peak = 100, hits = 4, clearS = 3, stretchP95 = 1.2, spin50 = 0.5, recovery = rec(3, 0, 0.2) } = {}) => ({
   schemaVersion: schema, source, layoutVersion: layout, variant, level,
   ...(schema >= 2 ? { physics } : {}),
@@ -23,11 +23,23 @@ const run = ({ level = 1, variant = 'standard', source = 'human', layout = 4, sc
   },
 })
 
-const heavy = { ...SHIPPED_PHYSICS, heft: 25, drag: 1.5, taut: 1.25 }
+// An experiment on the current build: heavier still, taut off.
+const heavy = { ...SHIPPED_PHYSICS, heft: 2, drag: 0.5, taut: 0 }
 
 describe('describePhysics', () => {
   it('names only the knobs off their shipped value', () => {
-    expect(describePhysics(heavy)).toBe('heft 25 drag 1.5 taut 1.25')
+    expect(describePhysics(heavy)).toBe('heft 2 drag 0.5 taut 0')
+  })
+  it('labels a layout-4 run against what shipped THEN', () => {
+    // The adopted setting, played before it became the default...
+    expect(describePhysics({ ...SHIPPED_PHYSICS, heft: 25, drag: 1.5, taut: 1.25 }, 4)).toBe('heft 25 drag 1.5 taut 1.25')
+    // ...and the old shipped game: light rat, length limit off.
+    expect(describePhysics({ ...SHIPPED_PHYSICS, heft: 1, taut: 0 }, 4)).toBe('shipped')
+  })
+  it('labels a current-layout run against the current default', () => {
+    expect(describePhysics({ ...SHIPPED_PHYSICS }, 5)).toBe('shipped')
+    expect(describePhysics({ ...SHIPPED_PHYSICS, taut: 0 }, 5)).toBe('taut 0')
+    expect(describePhysics({ ...SHIPPED_PHYSICS, heft: 1, taut: 0 }, 5)).toBe('heft 1 taut 0')
   })
   it('says shipped when nothing is changed', () => {
     expect(describePhysics({ ...SHIPPED_PHYSICS })).toBe('shipped')
@@ -40,7 +52,7 @@ describe('describePhysics', () => {
 describe('grouping', () => {
   it('keeps different settings on the same level apart', () => {
     const groups = groupBy([run(), run({ physics: heavy }), run()], ['settings', 'level'])
-    expect(groups.map(g => [g.key.settings, g.runs.length])).toEqual([['shipped', 2], ['heft 25 drag 1.5 taut 1.25', 1]])
+    expect(groups.map(g => [g.key.settings, g.runs.length])).toEqual([['shipped', 2], ['heft 2 drag 0.5 taut 0', 1]])
   })
 
   it('puts schema-1 runs under settings unknown, even though they have no physics block', () => {
@@ -97,8 +109,8 @@ describe('buildReport', () => {
 
   it('gives bot and human runs separate sections', () => {
     const md = buildReport([run(), run({ source: 'bot' })], { generatedAt: 'T' })
-    expect(md).toContain('## human runs - layout 4')
-    expect(md).toContain('## bot runs - layout 4')
+    expect(md).toContain('## human runs - layout 5')
+    expect(md).toContain('## bot runs - layout 5')
   })
 
   it('is plain ASCII, so it reads correctly in any viewer', () => {

@@ -5,18 +5,32 @@
 
 /** Shipped value of every knob recorded in a run's `physics` block. */
 export const SHIPPED_PHYSICS = Object.freeze({
-  heft: 1, drag: 1, taut: 0, rope: 10, subs: 1, hand: 0, segcap: 0, ccd: true,
+  heft: 25, drag: 1, taut: 1.25, rope: 10, subs: 1, hand: 0, segcap: 0, ccd: true,
 });
 
 /**
- * "heft 25 drag 1.5 taut 1.25" - only the knobs off their shipped value, in a
- * fixed order; "shipped" when none are; "settings unknown" for a schema-1 run,
- * which recorded no settings and must never be assumed to be the defaults.
+ * What "shipped" meant up to LAYOUT_VERSION 4. The heavy feel became the
+ * default in 5 (2026-09-27): heft 25 and taut 1.25 became the knob defaults, and
+ * drag 1.5 was baked into rat.js's frictionAir, so the drag knob reads 1 again.
+ * A layout-4 run is labelled against these values, or its "heft 25 drag 1.5
+ * taut 1.25" - the very setting that was adopted - would be mislabelled, and a
+ * shipped layout-4 run would read as "heft 1 taut 0".
  */
-export function describePhysics(p) {
+export const SHIPPED_PHYSICS_BEFORE_5 = Object.freeze({ ...SHIPPED_PHYSICS, heft: 1, taut: 0 });
+
+/**
+ * "heft 25 drag 1.5 taut 1.25" - only the knobs off their shipped value FOR
+ * THAT RUN'S LAYOUT, in a fixed order; "shipped" when none are; "settings
+ * unknown" for a schema-1 run, which recorded no settings and must never be
+ * assumed to be the defaults.
+ * @param {object|null} p  a run's `physics` block
+ * @param {number} [layoutVersion]  the run's layout; omitted = current
+ */
+export function describePhysics(p, layoutVersion = Infinity) {
   if (!p) return 'settings unknown';
-  const parts = Object.keys(SHIPPED_PHYSICS)
-    .filter(k => p[k] !== undefined && p[k] !== SHIPPED_PHYSICS[k])
+  const shipped = layoutVersion < 5 ? SHIPPED_PHYSICS_BEFORE_5 : SHIPPED_PHYSICS;
+  const parts = Object.keys(shipped)
+    .filter(k => p[k] !== undefined && p[k] !== shipped[k])
     .map(k => `${k} ${p[k]}`);
   return parts.length ? parts.join(' ') : 'shipped';
 }

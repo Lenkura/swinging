@@ -6,7 +6,10 @@ export const RAT_VARIANTS = {
     mass: 4.5,
     restitution: 0.05,
     friction: 0.05,
-    frictionAir: 0.025,
+    // x1.5 with the heavy feel (2026-09-27, was 0.025) - drag 1.5 in the heft
+    // experiment. Written as the product so it is bit-identical to ?drag=1.5 on
+    // the old value: 0.025 * 1.5 is not the same double as 0.0375.
+    frictionAir: 0.025 * 1.5,
     impactMultiplier: 1.0,
     parHits: 4,          // measured L1 median, 2026-09-13; was 5 from a bad prediction
     blastBonus: 1.0,
@@ -31,7 +34,7 @@ export const RAT_VARIANTS = {
     mass: 11.5,
     restitution: 0.02,
     friction: 0.08,
-    frictionAir: 0.015,
+    frictionAir: 0.015 * 1.5,   // x1.5 with the heavy feel (2026-09-27, was 0.015); see standard
     impactMultiplier: 1.4,   // was 2.2; see the 2026-09-13 variant-difficulty decision
     parHits: 3,          // measured L1 median, 2026-09-13 - matched the prediction exactly
     blastBonus: 1.4,

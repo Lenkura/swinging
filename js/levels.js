@@ -20,8 +20,13 @@ export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab' };
  *     (2026-09-20). No level id changed, but L5 asks a different question of
  *     the player, so its hit-share numbers are not comparable across the
  *     boundary - which is the other thing this version guards.
+ * 5 = the heavy feel became the default physics (2026-09-27): a 25x lighter
+ *     tail, 1.5x air drag, the tail-length limit on. No level changed, but every
+ *     speed did, so scores and run data from 4 are not comparable - the same
+ *     rule, applied to physics: bump this whenever a level stops PLAYING the
+ *     same, not only when its id stops meaning the same level.
  */
-export const LAYOUT_VERSION = 4;
+export const LAYOUT_VERSION = 5;
 
 export const LEVELS = [
   // ─────────────────────────────────────────────

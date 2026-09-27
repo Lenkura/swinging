@@ -623,28 +623,39 @@ export function step(delta) {
  * Matter's frictionAir is a velocity multiplier, so uniform mass scaling
  * cancels everywhere. That is why CLAUDE.md records mass as inert.
  *
- * Break the coupling and it is a strong dial - rat mass against a light tail:
- *   heft 1   peak 174, median 61, 3 hits, 2.4s   (shipped)
+ * Break the coupling and it is a strong dial - rat mass against a light tail
+ * (measured on the PRE-2026-09-27 rope, massFrac 0.05, bot runs):
+ *   heft 1   peak 174, median 61, 3 hits, 2.4s
  *   heft 2   peak 130, median 47, 4 hits, 3.3s
  *   heft 3   peak 109, median 46, 4 hits, 3.3s
  *   heft 5   peak  85, median 37, 5 hits, 5.9s
  *
- * Shipped behaviour is heft 1 exactly. Adopting anything else is a campaign-wide
- * recalibration, not a constant: shield tiers, blade cut speeds, parHits and the
- * speed meter are all keyed to absolute speeds.
+ * SHIPPED AT 25 since 2026-09-27 - the heavy feel, chosen by the player on 69
+ * human runs (with drag 1.5, baked into rat.js, and taut 1.25). Shipped as heft
+ * itself, not converted to a lighter tail: see ropeConfig.massFrac for why the
+ * two are not the same physics. ?heft=N overrides it absolutely - heft=1 is the
+ * pre-2026-09-27 light rat. Any other value is again a campaign-wide
+ * recalibration: shield tiers, blade cut speeds, parHits and the speed meter are
+ * all keyed to absolute speeds.
+ *
+ * "Mass is inert" (the 5x test above) is weaker than it reads. Uniform scaling
+ * does move trajectories - doubling every mass diverged by up to 1.2px within 10
+ * frames, as much as any real change - and the "identical to the digit" peaks
+ * were the bot's first-frame grab jump, which comes before any divergence. Treat
+ * mass as NEARLY inert statistically, never as exactly inert.
  */
-let heft = 1;
-export function setHeft(n) { heft = Number(n) > 0 ? Number(n) : 1; }
+export const SHIPPED_HEFT = 25;
+let heft = SHIPPED_HEFT;
+export function setHeft(n) { heft = Number(n) > 0 ? Number(n) : SHIPPED_HEFT; }
 export function getHeft() { return heft; }
 
 /**
  * Dev-only companion to heft (?dev=1&drag=N). Scales the rat's frictionAir.
  *
- * heft slows the spin-up but also lowers the peak: frictionAir removes a fixed
- * fraction of velocity every step, and a heavier rat gains less per pump, so
- * gain and loss balance at a lower speed. The hypothesis under test (task 192)
- * is that lowering drag restores the ceiling while keeping the slow wind-up.
- * Unproven until measured. Shipped behaviour is drag 1 exactly.
+ * frictionAir removes a fixed fraction of velocity every step, so it sets where
+ * pumping and loss balance. The player chose drag 1.5 with heft 25 (2026-09-27);
+ * it is baked into rat.js's frictionAir, so drag is now a multiplier on the
+ * heavy feel's values - drag 1 is the shipped game.
  */
 let drag = 1;
 // 0 is a legal experiment (no air drag at all), so this cannot use heft's
@@ -656,10 +667,13 @@ export function setDrag(n) {
 export function getDrag() { return drag; }
 
 /**
- * Dev-only maximum tail length (?dev=1&taut=N): no rope link may exceed its
- * rest length x N. 0 = off, the shipped behaviour. See enforceTautRope.
+ * Maximum tail length: no rope link may exceed its rest length x taut. See
+ * enforceTautRope. SHIPPED ON at 1.25 since 2026-09-27 - at heft 25 the rat
+ * outweighs each tail segment 500:1, and Matter's solver cannot hold the chain
+ * together without it (the tail stretched past double length).
+ * ?dev=1&taut=N overrides it; taut=0 turns it off, for A/B only.
  */
-let taut = 0;
+let taut = 1.25;
 export function setTaut(n) {
   const v = Number(n);
   taut = Number.isFinite(v) && v >= 1 ? v : 0;
@@ -739,7 +753,13 @@ let ropeConfig = {
   // reads as a chain rather than a tail. 5% with ~48 iterations clears 100% of
   // runs at peak 208-240 against a 315 baseline - a 25-30% momentum cost, which
   // is the hindrance the rope is for.
-  massFrac: 0.05,       // per segment, as a fraction of rat mass
+  //
+  // Of the rat's BASE mass (plugin.baseMass) - heft (25 since 2026-09-27) makes
+  // the rat 25x heavier against this tail. Do NOT fold heft in here as a 25x
+  // lighter tail (0.002): same ratio, but NOT the same physics - Matter is not
+  // exactly scale-invariant, and that form diverged from the played heft 25 by
+  // up to 2px within 10 frames (a rounding-level change stays near 1e-10).
+  massFrac: 0.05,       // per segment, as a fraction of the rat's base mass
   iterations: 48,       // engine.constraintIterations while a rope is attached
   stiffness: 1.0,
   // 5.0 measured best with link-level CCD: spacing is 13px, so a 10px-wide
