@@ -175,7 +175,14 @@ function mapValues(obj, fn) {
   return out;
 }
 
-export function endRun({ outcome, score, hitCount, taut = null }) {
+/**
+ * @param {boolean} [send=true]  post the run to the dev server's capture route.
+ *   Pass false when the caller amends the run afterwards (calibration mode adds
+ *   its calibration block via amendLastRun) and call sendRun once it is final -
+ *   otherwise the server captures the run WITHOUT the amendment, which is what
+ *   happened to every calibration run from 2026-09-26 to 2026-09-28.
+ */
+export function endRun({ outcome, score, hitCount, taut = null, send = true }) {
   if (!run) return null;
   run.outcome = outcome;
   run.score = score;
@@ -257,9 +264,14 @@ export function endRun({ outcome, score, hitCount, taut = null }) {
   const finished = run;
   run = null;
   store(finished);
-  sendToServer(finished);
+  if (send) sendToServer(finished);
   logSummary(finished);
   return finished;
+}
+
+/** Post a finished (and fully amended) run to the capture route - see endRun's `send`. */
+export function sendRun(doc) {
+  if (doc) sendToServer(doc);
 }
 
 /**

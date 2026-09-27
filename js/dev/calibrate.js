@@ -17,6 +17,13 @@ import * as Physics from '../physics.js';
 import * as Telemetry from './telemetry.js';
 import { RAT_VARIANTS } from '../rat.js';
 import { measureSpinUp } from './spinup.js';
+import * as UI from '../ui.js';
+
+// The arena is emptied on purpose, but calibration borrows Level 1 to set up,
+// so the hint bar used to show Level 1's "swing the rat into the glass" over a
+// stage with no glass (player report, 2026-09-28). Set every frame while
+// running, because main.js re-writes the level hint on the grab.
+const CALIBRATION_HINT = 'Calibration: nothing to hit - swing freely, as hard as you can.';
 
 // Spin-up (task 191): swings and seconds from the start of the run to each of
 // these speeds. ABSOLUTE speeds, so runs at different heft/drag settings are
@@ -88,7 +95,8 @@ export async function calibrate({ seconds = 30, variant = 'standard', level = 1,
             `CALIBRATION  ${variant}   heft ${heft}  drag ${drag}\n`
             + `\n`
             + `click the glowing tail tip to pick the rat up.\n`
-            + `the ${seconds}s clock starts when you grab it.`;
+            + `the ${seconds}s clock starts when you grab it.\n`
+            + `nothing to hit here - air swings are the point.`;
           requestAnimationFrame(tick);
           return;
         }
@@ -97,6 +105,7 @@ export async function calibrate({ seconds = 30, variant = 'standard', level = 1,
       const snap = Telemetry.snapshot();
       if (!snap) { resolve(null); return; }   // run ended unexpectedly
       const elapsed = (performance.now() - t0) / 1000;
+      UI.setHint(CALIBRATION_HINT);
 
       const rat = Physics.getRatBody();
       if (rat) {
@@ -120,7 +129,9 @@ export async function calibrate({ seconds = 30, variant = 'standard', level = 1,
         + (remaining > 0 ? `\nswing as hard as you can` : `\nfinishing...`);
 
       if (elapsed >= seconds) {
-        const finished = Telemetry.endRun({ outcome: 'CALIBRATION', score: 0, hitCount: 0 });
+        // send:false - the calibration block is added below, and the capture
+        // server must receive the run WITH it (see endRun). Sent after amending.
+        const finished = Telemetry.endRun({ outcome: 'CALIBRATION', score: 0, hitCount: 0, send: false });
         resolve(finished);
         return;
       }
@@ -151,6 +162,9 @@ export async function calibrate({ seconds = 30, variant = 'standard', level = 1,
       swings: spin.swings,
     },
   });
+  // Now final - hand it to the capture route (held back by send:false above).
+  Telemetry.sendRun(Telemetry.getLastRun());
+  UI.setHint('Calibration complete - reload the page for another run.');
 
   overlay.textContent =
     `CALIBRATION COMPLETE  ${variant}   heft ${heft}  drag ${drag}\n`
@@ -164,7 +178,8 @@ export async function calibrate({ seconds = 30, variant = 'standard', level = 1,
     + `pushMaxSpeed is ${maxSpeed}\n`
     + `your peak reached ${(doc.calibration.peakAsFractionOfMax * 100).toFixed(1)}% of it\n`
     + `\n`
-    + `__ratsmashTelemetry.exportRuns() to save`;
+    + `saved to dev/runs/playtests (under npm run serve)\n`
+    + `reload the page for another run`;
 
   console.log(
     `%c[calibration] ${variant}  heft ${heft}  drag ${drag}`, 'font-weight:bold',
