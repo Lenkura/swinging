@@ -265,7 +265,8 @@
     {
       "id": 203,
       "task": "Provisional (easy-side) values: SHIELD_TIERS 45/70/105 -> 32/49/74, parHits 4/3 -> 5/4, L13 blades 90/50 -> 150/90 (LAYOUT_VERSION 5 and SHIPPED_PHYSICS were done in 202)",
-      "status": "pending",
+      "status": "in_progress",
+      "progress": "2026-09-27: shield tiers 32/49/74, parHits 5/4 and the L13 overhead blade 90 -> 150 are in; vitest 180/180, gate 121/121, the L8 bot run broke 4 shields. HELD: the L13 floor blade 50 -> 90. The design proposed it without noting that 50 is the player's own deliberate 2026-09-20 decision ('never let the tail drop'; rule 7 explicitly waived for the finale) - returned to the player to decide.",
       "context": "From the 69-run playtest: shield arrival fell to ~0.72x (median 36 vs 50; light broke on 17% of contacts) - scaled 0.70, the scale moved not the shape (L0542); L1 median 5 hits at the new setting (9 runs); Heavy par unknown, kept one below standard; L13 overhead blade's only new-setting cut was at 149, the floor blade cut 3/3 even shipped. Provisional because the samples are small; rule 8 says start easy. LAYOUT_VERSION bump resets high scores (unlocks kept) and partitions runs. Verify: vitest, gate green - if the gate's shield check fails, bring the numbers to the player before touching any gate bound; a seeded L8 bot run breaks its shield; progress test shows scores reset, unlocks kept."
     },
     {

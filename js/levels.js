@@ -395,8 +395,11 @@ export const LEVELS = [
     // anything but a reliably breakable shield, and a finale should not hinge on
     // one break.
     //
-    // Blades: overhead at cutSpeed 90 (it cut 1 of 6 runs at tail speed 94 on
-    // 2026-09-19, and 0 of 6 on 2026-09-20), floor at 200.
+    // Blades: overhead at cutSpeed 150 - PROVISIONAL 2026-09-27, was 90 (it cut
+    // 1 of 6 runs at tail speed 94 on 2026-09-19, and 0 of 6 on 2026-09-20). At
+    // the heavy feel its only human cut came at 149; eased to err easy (rule 8)
+    // until the task-205 playtest measures it. The overhead blade was never the
+    // deliberately harsh one - see the floor blade below.
     //
     // THE FLOOR BLADE IS DELIBERATELY BRUTAL, and this is a design decision the
     // player took on 2026-09-20 with the measurement in front of them, not an
@@ -423,7 +426,7 @@ export const LEVELS = [
     stringLength: 150,
     pushStringLength: 170,
     blades: [
-      { x: 0.50, y: 0.20, w: 340, h: 10, cutSpeed: 90 },
+      { x: 0.50, y: 0.20, w: 340, h: 10, cutSpeed: 150 },
       // The floor blade. Every run starts under it - the rat is picked up off
       // the ground below - so it is crossed at least once at near-zero speed,
       // which is exactly what a speed gate is for.

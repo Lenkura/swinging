@@ -136,11 +136,21 @@ export function isSpikeHit(approach, spikeDir, window = SPIKE_WINDOW) {
  * Only Long Reach (L6) uses heavy, and no unzoned level does, so this moves one
  * level. Light and medium are left alone on purpose - they are on target, and
  * medium's 20% per-run on unzoned L9 rests on 5 runs, too thin to tune against.
+ *
+ * PROVISIONAL x0.70 on 2026-09-27 (45/70/105 -> 32/49/74), for the heavy feel
+ * (heft 25). A heavier rat arrives at shields ~0.72x as fast - 86 contacts at
+ * the new physics, arrival median 35-37 against the 50 above - and at the old
+ * thresholds light broke on 17% of contacts and medium on 9%. The physics
+ * slowed every approach alike, so the table is scaled as a whole: the scale
+ * moved, not the shape (L0542), and each level's shieldSpeedScale keeps meaning
+ * what its layout allows. Scaled a little past 0.72 so it errs easy (rule 8).
+ * TO BE REPLACED from the task-205 playtest; the aim is the pre-change break
+ * rates (light ~94%, medium ~77% of runs), not new ones.
  */
 export const SHIELD_TIERS = {
-  light:  { breakSpeed: 45, material: 'glass' },
-  medium: { breakSpeed: 70, material: 'wood'  },
-  heavy:  { breakSpeed: 105, material: 'steel' },
+  light:  { breakSpeed: 32, material: 'glass' },
+  medium: { breakSpeed: 49, material: 'wood'  },
+  heavy:  { breakSpeed: 74, material: 'steel' },
 };
 
 /** The fastest shield contact ever recorded (2026-09-13, 106 contacts). A tier
