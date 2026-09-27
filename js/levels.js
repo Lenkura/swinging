@@ -362,6 +362,15 @@ export const LEVELS = [
     // often, so both the crossing rate and the speeds change. Bot runs cannot
     // settle it either - at a shared 120 the bot gave 0/8 where humans gave 45%.
     // Start easy, measure on human play. Working if: at most ~20% of runs cut.
+    //
+    // 280 -> 165 for the heavy feel (2026-09-27). At the new physics 280 could
+    // never fire: 689 human crossings over 11 runs, p90 97, MAX 180 - each run's
+    // fastest crossing was 106-180, including runs where the player tried to get
+    // cut ("can't deliberately fail"). The heavy rat drags the tail through
+    // SLOWER here (old physics p90 234), the opposite of what was predicted.
+    // A blade that cannot cut teaches nothing. 165 would have cut 3 of those 11
+    // runs (27%); some were deliberate attempts, so ordinary play should sit
+    // near the ~20% ceiling - and a cut can now be caused on purpose.
     id: 12,
     kind: 'teaching', teaches: 'blade',
     act: 3,
@@ -375,7 +384,7 @@ export const LEVELS = [
       { shape: 'circle', r: 40, x: 0.70, y: 0.58, material: 'glass' },
     ],
     blades: [
-      { x: 0.605, y: 0.398, w: 237, h: 10, angle: -41, cutSpeed: 280 },
+      { x: 0.605, y: 0.398, w: 237, h: 10, angle: -41, cutSpeed: 165 },
     ],
     parScore: 1800,
     pushParScore: 3000,

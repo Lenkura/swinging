@@ -111,6 +111,32 @@ export function init(width, height) {
   Events.on(engine, 'collisionStart', onCollision);
 }
 
+/** Does the rat overlap any shield still standing? Same positions the contact
+ *  was detected at - this runs inside the engine's collision event. */
+function touchingIntactShield(rat) {
+  const shields = targetBodies.filter(b => b.plugin.isShield);
+  return shields.length > 0 && Query.collides(rat, shields).length > 0;
+}
+
+// Where the rat was when the current physics step began - set in step() just
+// before Engine.update, so the collision handler can see the path it took.
+let ratStepStart = null;
+
+/**
+ * Did the rat's CENTRE pass through a shield still standing on its way from
+ * `from` to `to`? The tunnel case (2026-09-27): at 64 px/step the rat cleared a
+ * 14px cage panel between two steps without ever touching it and landed on the
+ * target, so touchingIntactShield saw nothing. A centre-line ray, not one as
+ * wide as the rat, so a rat that merely passes beside a panel's edge on its way
+ * through an opening (L10's column is open above and below) is not refused.
+ */
+function crossedIntactShield(from, to) {
+  if (!from) return false;
+  const shields = targetBodies.filter(b => b.plugin.isShield);
+  if (!shields.length || Math.hypot(to.x - from.x, to.y - from.y) < 1) return false;
+  return Query.ray(shields, from, to, 1).length > 0;
+}
+
 function onCollision(event) {
   for (const pair of event.pairs) {
     const { bodyA, bodyB } = pair;
@@ -156,6 +182,20 @@ function onCollision(event) {
     if ((isYoyoA && isTargetB) || (isYoyoB && isTargetA)) {
       const target = isTargetA ? bodyA : bodyB;
       const yoyo = isYoyoA ? bodyA : bodyB;
+      // The shield wins (2026-09-27, the player's policy). A contact with a real
+      // target does not count while the rat overlaps any INTACT shield. Found by
+      // the gate: L8 took damage through an intact cage. Matter had listed
+      // ['TARGET', 'SHIELD'] in one step - the rat went through a flush 14px
+      // panel and 6px into the target within one 38px step - and main.js counts
+      // the first contact per cooldown, so list order decided it. Checking the
+      // overlap, rather than reordering this batch, also covers a rat already
+      // pressed against a panel from an earlier step: that contact is not
+      // re-reported, so a reorder would never see it. A shield broken this step
+      // has already left targetBodies, so it no longer counts as intact.
+      // And a contact the rat reached by passing THROUGH a standing shield this
+      // step, touching it or not, does not count either - see crossedIntactShield.
+      if (!target.plugin.isShield
+        && (touchingIntactShield(yoyo) || crossedIntactShield(ratStepStart, yoyo.position))) continue;
       const speed = Math.sqrt(yoyo.velocity.x ** 2 + yoyo.velocity.y ** 2);
       const material = MATERIALS[target.plugin.materialKey];
 
@@ -477,8 +517,10 @@ function sweepRat(prev) {
   // Under its own radius, discrete collision cannot have been skipped over.
   if (Math.hypot(dx, dy) <= r) return;
   // Already overlapping: Matter is resolving this contact itself, and rewinding
-  // would fight it.
-  if (Query.point(obstacles, ratBody.position).length) return;
+  // would fight it - UNLESS the rat got there by passing through a standing
+  // shield, in which case the overlap is the tunnel, not a contact, and leaving
+  // it would strand the rat inside the cage (2026-09-27, seed 60 on L8).
+  if (Query.point(obstacles, ratBody.position).length && !crossedIntactShield(prev, ratBody.position)) return;
   if (!Query.ray(obstacles, prev, ratBody.position, r * 2).length) return;
 
   let free = 0, blocked = 1;
@@ -492,7 +534,8 @@ function sweepRat(prev) {
 }
 
 /**
- * Maximum tail length (task 195, behind ?dev=1&taut=N; off by default).
+ * Maximum tail length (task 195; shipped on at taut 1.25 since 2026-09-27,
+ * ?dev=1&taut=N overrides it).
  *
  * Why it exists: the hand is the pointer, so it can jump hundreds of px in one
  * frame, and Matter's constraints then leave the chain stretched while they
@@ -602,6 +645,10 @@ export function step(delta) {
     const prevRat = ropeConfig.ccd && ratBody
       ? { x: ratBody.position.x, y: ratBody.position.y }
       : null;
+    // For the collision handler, which runs inside Engine.update: always set,
+    // whatever ccd is, because refusing a hit through a shield is a rule of the
+    // game rather than part of the optional sweep.
+    ratStepStart = ratBody ? { x: ratBody.position.x, y: ratBody.position.y } : null;
     Engine.update(engine, dt);
     // Before the sweeps, so a segment or rat pulled through a shield or blade by
     // a tug is swept along the path it actually took.

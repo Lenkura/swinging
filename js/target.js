@@ -144,26 +144,40 @@ export function isSpikeHit(approach, spikeDir, window = SPIKE_WINDOW) {
  * slowed every approach alike, so the table is scaled as a whole: the scale
  * moved, not the shape (L0542), and each level's shieldSpeedScale keeps meaning
  * what its layout allows. Scaled a little past 0.72 so it errs easy (rule 8).
- * TO BE REPLACED from the task-205 playtest; the aim is the pre-change break
- * rates (light ~94%, medium ~77% of runs), not new ones.
+ *
+ * CONFIRMED on the task-205 playtest (2026-09-27, 137 human contacts, 157 runs
+ * at the heavy feel): every light shield broke in 100% of runs (L8 10/10, L10
+ * 9/9, L13 10/10), L9's medium in 9/9 - at or a little easier than the
+ * pre-change aims (light ~94%, medium ~77%), which rule 8 prefers. Light and
+ * medium are kept. One flag, not acted on: L10's medium broke in only 3 of 5
+ * runs (36.75 scaled, arrival p50 36) - below rule 6's 80% if it gates the
+ * level, but 5 runs is too thin to tune; re-check it first next playtest.
+ *
+ * HEAVY 74 -> 56, because no heavy contact exists at the new physics and the
+ * fastest contact of ANY tier is now 62.94 - so 74 would be the unreachable
+ * tier this comment opens with, waiting for the first level to place one. No
+ * level uses heavy today; 56 keeps the ordering and stays reachable. Measure
+ * it on human play before any level places a heavy shield.
  */
 export const SHIELD_TIERS = {
   light:  { breakSpeed: 32, material: 'glass' },
   medium: { breakSpeed: 49, material: 'wood'  },
-  heavy:  { breakSpeed: 74, material: 'steel' },
+  heavy:  { breakSpeed: 56, material: 'steel' },
 };
 
-/** The fastest shield contact ever recorded (2026-09-13, 106 contacts). A tier
- *  above this is unreachable rather than hard, which is the bug that produced
- *  the 180 tier; the suite guards every tier against it. */
-export const MAX_OBSERVED_CONTACT_SPEED = 150.8;
+/** The fastest shield contact recorded at the current physics. A tier above
+ *  this is unreachable rather than hard, which is the bug that produced the
+ *  180 tier; the suite guards every tier against it. 62.94 on 2026-09-27 (120
+ *  unzoned contacts at the heavy feel, L13). Was 150.8 at the old physics
+ *  (2026-09-13, 106 contacts) - a ceiling from other physics guards nothing. */
+export const MAX_OBSERVED_CONTACT_SPEED = 62.94;
 
-/** The same figure for contacts inside a movement zone (2026-09-17, 132
- *  contacts): light 104.6, medium 85.9, heavy 98.5. Zones roughly halve arrival
- *  speed, so the unzoned 150.8 is a near-vacuous ceiling for a zoned level -
- *  it would wave through a heavy tier of 200 at scale 0.75. Zoned levels are
- *  guarded against this number instead. */
-export const MAX_OBSERVED_ZONED_CONTACT_SPEED = 104.6;
+/** The same figure for contacts inside a movement zone: 65.94 on 2026-09-27
+ *  (L10, only 17 contacts - thin, and higher than the unzoned figure only
+ *  because of that). Was 104.6 at the old physics (2026-09-17, 132 contacts).
+ *  Zoned levels are guarded against this number, with the hardest tier the
+ *  level actually places. */
+export const MAX_OBSERVED_ZONED_CONTACT_SPEED = 65.94;
 
 /**
  * Fill in a shield's material and breakSpeed from its tier. Returns a shallow
