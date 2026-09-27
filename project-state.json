@@ -5,7 +5,7 @@
   "last_session_date": "2026-09-18",
   "last_session_summary_path": "history/session-008-summary.md",
   "last_solution_architect_review": null,
-  "current_activity": "Instruments complete and validated on the player's first 17 runs (198-201 done; recovery re-defined as schema 3 after the validation report showed it measured nothing). Now 197: the player plays heft 25 / drag 1.5 with taut 1.1 / 1.25 / 1.5 under npm run serve and gives feel verdicts in bulk at the end; read report.md alongside them. Background: part of 198-201, the gameplay instruments approved 2026-09-26 so the player's heft/taut playtest (197) records usable numbers; 197 waits on them. Before that - task 197: player plays ?dev=1&heft=25&drag=1.5&taut=1.1 / 1.25 / 1.5 (195 is done). Then 196 (measure taut at heft 1 and 25, with the 192 probe) - early result already shows taut=1.25 raises heft-1 peaks ~50%. Previously task 195: max tail length behind ?dev=1&taut=N. The player likes the heavy feel (exploring heft 25 / drag 1.5) but the tail stretches past double length; design approved 2026-09-25 - a post-step length clamp (195), measure it at heft 1 and 25 with the pending 192 probe folded in (196), player picks a flex value (197). All feeds 189; Phase 2 (173) stays queued behind it.",
+  "current_activity": "Task 202: make heft 25 / drag 1.5 / taut 1.25 the shipped default (massFrac 0.002, frictionAir x1.5, taut in ropeConfig) and prove it equal to the knobs on seeded runs. First of 202-206, the campaign recalibration the player approved 2026-09-27 (target: about as hard as before). Earlier: instruments complete (198-201), 197 and 189 decided. Background on 197: the player plays heft 25 / drag 1.5 with taut 1.1 / 1.25 / 1.5 under npm run serve and gives feel verdicts in bulk at the end; read report.md alongside them. Background: part of 198-201, the gameplay instruments approved 2026-09-26 so the player's heft/taut playtest (197) records usable numbers; 197 waits on them. Before that - task 197: player plays ?dev=1&heft=25&drag=1.5&taut=1.1 / 1.25 / 1.5 (195 is done). Then 196 (measure taut at heft 1 and 25, with the 192 probe) - early result already shows taut=1.25 raises heft-1 peaks ~50%. Previously task 195: max tail length behind ?dev=1&taut=N. The player likes the heavy feel (exploring heft 25 / drag 1.5) but the tail stretches past double length; design approved 2026-09-25 - a post-step length clamp (195), measure it at heft 1 and 25 with the pending 192 probe folded in (196), player picks a flex value (197). All feeds 189; Phase 2 (173) stays queued behind it.",
   "action_plan": [
     {
       "id": 78,
@@ -165,7 +165,9 @@
     {
       "id": 189,
       "task": "Decide whether the rat should be heavier: play ?dev=1&heft=2, 3 and 5, then pick a value or keep 1",
-      "status": "pending",
+      "status": "completed",
+      "completed_date": "2026-09-27T20:00:00",
+      "outcome": "DECIDED 2026-09-27 by the player on 69 captured runs: adopt heft 25 / drag 1.5 / taut 1.25 as the new feel (38 runs at it, against 10 at taut 1.5 and 9 at taut 1.1). ALL runs were the STANDARD rat - the player set ?variant=heavy, which only calibration mode reads (harness.js:222), so it was silently ignored; that advice was Claude's error. The Heavy rat is untested at this setting. Adoption means the campaign-wide recalibration flagged when heft was added - shields first (light 45 broke on 17% of 41 contacts, medium 52.5 on 9% of 45; arrival median 35-37 against the historical 50; L8 and L10 clear times 15s and 28.5s), then blades, par, pushMaxSpeed, and the Heavy rat.",
       "context": "Player asked for a rat that takes more effort to bring up to speed. Absolute mass cannot do it - at 5x mass twelve seeded runs returned peak speeds identical to the digit, because rope segments weigh massFrac of the RAT, so the whole pendulum scales and cancels. The ratio of rat to tail is the dial: holding the tail light gives peak 174/130/109/85 and 3/4/4/5 hits at heft 1/2/3/5. The knob ships as 1 (verified identical to no knob at all), so nothing is committed until the feel is chosen. ADOPTING a value is a campaign-wide recalibration: shield tiers, blade cut speeds, parHits and pushMaxSpeed are all keyed to current speeds, and a decoupled tail would also make the heavy variant genuinely slower than standard, reopening the 2026-09-13 decision that variants differ in feel and not difficulty. REFINED 2026-09-25 (brainstorm): the player wants slow ACCELERATION at roughly today's peak - about 4-5 full swings from standstill - and accepts the speed cost that changes play. Tasks 190-193 build a drag knob, a swings-to-speed instrument and a sweep; this item closes when the player plays the 2-3 shortlisted heft/drag settings (?dev=1&calibrate&heft=H&drag=D, then a few levels) and picks one or keeps the shipped rat. Human calibration numbers outrank the bot's where they disagree."
     },
     {
@@ -185,7 +187,8 @@
     {
       "id": 192,
       "task": "Go/no-go probe: heft 5 x drag 1 / 0.5 / 0.25, plus a repeat of the shipped config for the noise floor",
-      "status": "pending",
+      "status": "superseded",
+      "superseded_note": "2026-09-27: the player chose heft 25 / drag 1.5 / taut 1.25 on 69 human runs, which answers what this probe was for; its question (can drag restore the peak) no longer bears on a decision.",
       "context": "Tests the assumption the whole approach rests on - that per-step drag is what caps the peak (L0506). Go if the peak climbs clearly above the noise floor as drag falls; if it does not, drag is not the mechanism (L0362): stop and return to the player. METHOD CHANGED 2026-09-25: run with the existing in-level pump bot (runBot), the method behind the heft table (174/130/109/85), so the numbers stay comparable - NOT a free-swing rig. Peak only; spin-up comes from human calibration (189)."
     },
     {
@@ -197,7 +200,8 @@
     {
       "id": 194,
       "task": "Check the pre-2026-09-25 human calibration peaks for the auto-grab opening spike before trusting them",
-      "status": "pending",
+      "status": "superseded",
+      "superseded_note": "2026-09-27: pushMaxSpeed is being re-measured from new calibration runs (with the real pick-up) at the new physics in task 206, so the old peaks it rested on are retired rather than audited.",
       "context": "Calibration used to auto-grab the tail, leaving the hand at the tail tip, so the first mouse move teleported it to the cursor - measured 95-129 px/step in the first 0.3s of a scripted heft-5 run. The human free-swing peaks (standard 720, heavy 784) that validated pushMaxSpeed may include that spike. Check where in each run its peak occurred (history/calibration/, the saved series); a peak in the opening half-second is suspect. Scripted-mouse evidence only so far - not yet shown on a human run."
     },
     {
@@ -210,13 +214,16 @@
     {
       "id": 196,
       "task": "Measure taut off/on at heft 1 and heft 25/drag 1.5 (peak, p50, hits, clear time), sequential pages; run the pending 192 probe in the same pass",
-      "status": "pending",
+      "status": "superseded",
+      "superseded_note": "2026-09-27: taut 1.25 is adopted as part of the new default, and its effect is now measured on human play by the schema-3 instruments rather than by a bot A/B.",
       "context": "The pass changes how flick energy moves - the stretched tail currently stores a flick and springs it back; clamped, the transfer is immediate - so peak speed may shift even at heft 1. A large heft-1 shift means taut cannot ship without recalibrating shields, blades and par. Sequential because six parallel pages were killed for low memory on 2026-09-25."
     },
     {
       "id": 197,
       "task": "Player plays heft 25 / drag 1.5 with taut 1.1, 1.25 and 1.5 and picks a flex value, or rejects the idea",
-      "status": "pending",
+      "status": "completed",
+      "completed_date": "2026-09-27T20:00:00",
+      "outcome": "taut 1.25 chosen (standard rat). Report medians: taut 1.1 - stretch p95 1.16, tug 71%, recovery to 100 0.29s; 1.25 - 1.31, 59%, 0.30s; 1.5 - 1.73, 46%, 0.54s with 9/61 hits never back to 100.",
       "context": "Feeds task 189. Expected trade-off to judge: a taut tail removes the lag on hard yanks (the hand is infinitely strong, so a yanked rat comes along at once - option (a), chosen by the player) while wind-up and swing momentum keep their heaviness. BLOCKED ON 198-201 (2026-09-26): runs played before them would not record which settings they used."
     },
     {
@@ -245,7 +252,36 @@
       "task": "Docs and close-out for the instruments: CLAUDE.md (playtest folder, report, filter by settings), state, commit; player confirms one real run lands in report.md",
       "status": "completed",
       "completed_date": "2026-09-26T15:05:00",
-      "context": "Docs done 2026-09-26. CLOSED on the player's validation playtest: 17 real runs (12 shipped across L4-L13, 5 at heft 25 / drag 1.5 / taut 1.25 on L1) landed in dev/runs/playtests/ and report.md. Reading that report found two defects, both fixed before the extensive playtest: (1) RECOVERY MEASURED NOTHING - every hit scored 0 because 'first frame after the hit is still fast' was read as 'no cost', when the rat carries its approach speed on the contact frame and loses it over the next few (52 of 60 hits had fallen below 50, median low 17 from a median 160). Now timed from the low point in the 0.5s after the hit, to 50 and 100; schema 3; the report skips schema-2 recovery. On the player's 20 Hz series it separates the settings: back to 100 median 0.39s shipped vs 0.50s heft 25 (40 and 20 hits - a hint, not a result). Also: a run where no hit recovered carried summarise's zeros (p50 0 = 'cost nothing'); now no statistics. (2) The non-ASCII flag rendered as mojibake through PS 5.1; now '(few)', and a test asserts the report is ASCII. Vitest 178/178, gate 121/121."
+      "context": "Docs done 2026-09-26. CLOSED on the player's validation playtest (see next items for the recalibration that followed): 17 real runs (12 shipped across L4-L13, 5 at heft 25 / drag 1.5 / taut 1.25 on L1) landed in dev/runs/playtests/ and report.md. Reading that report found two defects, both fixed before the extensive playtest: (1) RECOVERY MEASURED NOTHING - every hit scored 0 because 'first frame after the hit is still fast' was read as 'no cost', when the rat carries its approach speed on the contact frame and loses it over the next few (52 of 60 hits had fallen below 50, median low 17 from a median 160). Now timed from the low point in the 0.5s after the hit, to 50 and 100; schema 3; the report skips schema-2 recovery. On the player's 20 Hz series it separates the settings: back to 100 median 0.39s shipped vs 0.50s heft 25 (40 and 20 hits - a hint, not a result). Also: a run where no hit recovered carried summarise's zeros (p50 0 = 'cost nothing'); now no statistics. (2) The non-ASCII flag rendered as mojibake through PS 5.1; now '(few)', and a test asserts the report is ASCII. Vitest 178/178, gate 121/121."
+    },
+    {
+      "id": 202,
+      "task": "Make the heavy physics the shipped default: rope massFrac 0.05 -> 0.002, rat frictionAir x1.5 (0.0375 / 0.0225), taut 1.25 default in ropeConfig; knobs stay as overrides",
+      "status": "pending",
+      "context": "The player adopted heft 25 / drag 1.5 / taut 1.25 on 2026-09-27. heft only ever changed the rat-to-tail ratio (mass alone is inert), so massFrac 0.002 should be EXACTLY heft 25. Verify: record seeded fixed-dt bot runs at ?heft=25&drag=1.5&taut=1.25 on the commit before the change; the same seeds with no knobs after it must match to the digit (L1/L5/L9, both rats). A mismatch means the equivalence is false - stop and find why. Shields/par unchanged in this step so the comparison stays clean."
+    },
+    {
+      "id": 203,
+      "task": "Provisional (easy-side) values: SHIELD_TIERS 45/70/105 -> 32/49/74, parHits 4/3 -> 5/4, L13 blades 90/50 -> 150/90, LAYOUT_VERSION 5, SHIPPED_PHYSICS.taut 1.25",
+      "status": "pending",
+      "context": "From the 69-run playtest: shield arrival fell to ~0.72x (median 36 vs 50; light broke on 17% of contacts) - scaled 0.70, the scale moved not the shape (L0542); L1 median 5 hits at the new setting (9 runs); Heavy par unknown, kept one below standard; L13 overhead blade's only new-setting cut was at 149, the floor blade cut 3/3 even shipped. Provisional because the samples are small; rule 8 says start easy. LAYOUT_VERSION bump resets high scores (unlocks kept) and partitions runs. Verify: vitest, gate green - if the gate's shield check fails, bring the numbers to the player before touching any gate bound; a seeded L8 bot run breaks its shield; progress test shows scores reset, unlocks kept."
+    },
+    {
+      "id": 204,
+      "task": "CLAUDE.md: update every number the recalibration changed and add a decision section on what 'heavy' is and why each number moved",
+      "status": "pending"
+    },
+    {
+      "id": 205,
+      "task": "Player playtest on the plain build (~40-45 runs): L8/L9/L10/L13 shields, L12/L13 blades, L1 on both rats (Heavy via the PICKER), other levels on Heavy, calibration free-swings both rats (?dev=1&calibrate&variant=heavy)",
+      "status": "pending",
+      "context": "Target: the game about as hard as before (player, 2026-09-27) - gate shields break in >=80% of runs, the blade teaching level cuts <=~20%, teaching levels clear >=90%, Act 2 hits back near Act 1's. Done when report.md shows >=5 runs per group with no '(few)' flag. ?variant= is read ONLY by calibration mode."
+    },
+    {
+      "id": 206,
+      "task": "Final values from the playtest report: shield tiers, blade cutSpeeds, parHits per rat, pushMaxSpeed per rat, re-measured MAX_OBSERVED_(ZONED_)CONTACT_SPEED",
+      "status": "pending",
+      "context": "Each from its own measured distribution, erring easy (rule 8), each number commented with its source (runs, percentile). Verify: vitest + gate green; schedule a short confirmation round if any target missed by a clear margin."
     }
   ],
   "recently_updated_files": [
@@ -707,6 +743,16 @@
       "date": "2026-09-26",
       "decision": "Gameplay instruments for the heft/taut playtest: telemetry schema v2 (settings, stretch, tugs, spin-up, per-hit recovery), a grouping report, and automatic capture through the dev server to gitignored dev/runs/playtests/ with report.md rewritten after every run.",
       "rationale": "Level runs recorded no physics settings, so runs at heft 25 and at shipped settings would have pooled silently - the level-id trap that layoutVersion exists for, again (L0468). The player wants numbers only, with their feel verdicts supplied in bulk at the end, so no per-run rating and no on-screen readout (C rejected: numbers on screen during a feel judgement, the reason calibrate.js forbids its readout in perceptual review). A report script (B over record-only A) because the feel verdicts will be about settings, so the numbers must group the same way, reproducibly, rather than by hand-rolled analysis. Automated at the player's request: the dev server captures each run and rewrites the report, removing the export step and the 100-run localStorage cap as failure points. Kept out of the repo at the player's direction, accepting that the raw runs are machine-local. Thresholds are absolute (recovery to 50 px/step; spin-up 50/100/200/400) per L0455, and every taut check is counted, not just the tugs (L0541)."
+    },
+    {
+      "date": "2026-09-27",
+      "decision": "Adopt heft 25 / drag 1.5 / taut 1.25 as the game's feel, pending a campaign-wide recalibration (shields, blades, par, speed meter, Heavy rat) before it ships.",
+      "rationale": "The player's choice on 69 captured human runs: slow wind-up and swing momentum give the heaviness asked for in 189, and taut 1.25 bounds the tail (stretch p95 1.31 against 1.86 shipped) while keeping hit recovery quick (to 100 in 0.30s median, 1 of 146 hits never back) - taut 1.5 let 9 of 61 hits never recover, taut 1.1 was tighter than needed. Not shippable as it stands: shields are calibrated to arrival speeds this setting no longer produces (light tier broke on 17% of contacts; arrival median 35-37 against 50), and blades, par and the speed meter are keyed to the old speeds too. The runs are all the standard rat (?variant= is read only by calibration), so the Heavy rat needs its own runs."
+    },
+    {
+      "date": "2026-09-27",
+      "decision": "Recalibrate by switching the default first (massFrac 0.002, frictionAir x1.5, taut 1.25 - proven equal to the knobs on seeded runs), then easy-side provisional values from the 69 runs (shield tiers x0.70, par 5/4, L13 blades 150/90, LAYOUT_VERSION 5), then a ~40-45-run player playtest, then final values. Target: about as hard as before.",
+      "rationale": "The player wants the heavier feel without a harder game, so the level-design rules' targets stand (gate shields >=80% of runs, blade teaching level <=~20% cut, teaching levels >=90% clear, Act 2 hits back near Act 1's). A (provisional then playtest) over B (playtest on today's thresholds): shields already broke on only 17%/9% of contacts at the new setting, so a playtest on them would mostly measure frustration and still need another round. C (retune physics, e.g. less drag, to restore arrival speeds) rejected: it changes the feel the player chose. Switching the default FIRST means every later measurement is of the real build, and proving equivalence on seeded runs catches a wrong assumption about heft before anything is tuned on it. Shield tiers scale as a table, not per level: the physics slowed every approach alike, so the scale moved, not the shape (L0542) - the per-level shieldSpeedScale values keep meaning what the layout allows. Every provisional number errs easy (rule 8): too hard is the unreachable-tier bug this project has hit three times."
     }
   ],
   "notes": "Migrated to the frameworklite scaffold on 2026-06-12 from a feature-complete state. Completed action items 1-75 live in history/action-plan-archive.md (archived 2026-07-03); the decisions array remains the full rationale log. Session summaries backfilled 2026-07-06: session-003 (a0f8301f, post-migration physics/feel overhaul) and session-004 (b066af57, game-feel bundle) were reconstructed from the decisions log and git after the 06-15 and game-feel sessions ran without summaries; the two short 2026-07-06 transcripts (f0a6ba72, d8ac9af7) were trivial and not summarised."
