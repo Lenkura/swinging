@@ -38,7 +38,9 @@ let ropeSegments = ROPE_SEGMENTS;
 if (DEV) {
   const q = new URLSearchParams(location.search);
   if (q.has('rope')) ropeSegments = Number(q.get('rope')) || 0;
-  if (q.has('hand')) Physics.setHandMaxStep(Number(q.get('hand')) || 0);
+  // Hand speed limit in px per SECOND (0 = none). Replaced the per-frame `hand`
+  // knob on 2026-09-28, whose meaning changed with the screen's refresh rate.
+  if (q.has('handcap')) Physics.setHandCap(q.get('handcap'));
   if (q.has('subs')) Physics.setSubSteps(Number(q.get('subs')) || 1);
   if (q.has('segcap')) Physics.setRopeConfig({ maxSegStep: Number(q.get('segcap')) || 0 });
   if (q.has('ccd')) Physics.setRopeConfig({ ccd: q.get('ccd') !== '0' });
@@ -505,7 +507,7 @@ function beginSwinging() {
     source: devSource, seed: devSeed,
     physics: DEV ? {
       heft: Physics.getHeft(), drag: Physics.getDrag(), taut: Physics.getTaut(),
-      rope: ropeSegments, subs: Physics.getSubSteps(), hand: Physics.getHandMaxStep(),
+      rope: ropeSegments, subs: Physics.getSubSteps(), handcap: Physics.getHandCap(),
       segcap: Physics.getRopeConfig().maxSegStep, ccd: Physics.getRopeConfig().ccd,
     } : null,
   });
@@ -746,14 +748,14 @@ if (DEV) {
     setRopeSegments: n => { ropeSegments = n; },
     setRopeConfig: cfg => Physics.setRopeConfig(cfg),
     setSubSteps: n => Physics.setSubSteps(n),
-    setHandMaxStep: n => Physics.setHandMaxStep(n),
+    setHandCap: n => Physics.setHandCap(n),
     setHeft: n => Physics.setHeft(n),
     getHeft: () => Physics.getHeft(),
     setDrag: n => Physics.setDrag(n),
     getDrag: () => Physics.getDrag(),
     setTaut: n => Physics.setTaut(n),
     getTaut: () => Physics.getTaut(),
-    getHandMaxStep: () => Physics.getHandMaxStep(),
+    getHandCap: () => Physics.getHandCap(),
     getRopeSegments: () => ropeSegments,
     beginRun({ level, variant, source, seed, autoGrab = true }) {
       currentLevelId = level;

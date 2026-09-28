@@ -512,7 +512,7 @@ All default to shipped behaviour; they exist for tuning and A/B, not for play.
 | Param | Default | Effect |
 |---|---|---|
 | `rope=N` | 10 | Rope segment count; `0` restores the pre-rope single constraint |
-| `hand=N` | 0 | Max px the hand may travel per frame; `0` = uncapped |
+| `handcap=N` | 0 | Max px **per second** the hand may travel toward the pointer; `0` = none. Beyond it the hand glides after the pointer, so a flick becomes a sweep and off-canvas re-entry becomes a glide (2026-09-28, being tuned by feel — task 213). Replaced the per-frame `hand=N`, whose meaning changed with the screen: on a 165 Hz display it allowed a third of the speed it did at 60 Hz |
 | `subs=N` | 1 | Physics sub-steps per frame |
 | `segcap=N` | 0 | Max px a rope segment may move per sub-step; `0` = unclamped |
 | `ccd=0` | on | Disables the rope's swept collision |
@@ -521,9 +521,10 @@ All default to shipped behaviour; they exist for tuning and A/B, not for play.
 | `taut=N` | **1.25** | Maximum tail length: no rope link may exceed rest × N (`enforceTautRope` in `physics.js`). A taut last link tugs the rat along, giving it the tail's velocity. **Shipped on**; `taut=0` turns it off, for A/B only |
 | `calibrate` | off | Timed free-swing measurement in an empty arena |
 
-`hand`, `subs` and `segcap` were explored as fixes for rope tunneling and are
-**not** the fix — see the 2026-09-11 decision entry. They remain because they
-are useful tuning levers.
+`subs` and `segcap` (and the hand limit's per-frame predecessor) were explored as
+fixes for rope tunneling and are **not** the fix — see the 2026-09-11 decision entry.
+They remain because they are useful tuning levers. The hand limit came back on
+2026-09-28 for a different reason: the heavy feel's two snaps (see `handcap`).
 
 `heft` was built to answer "should the rat feel heavier?" by letting a player feel it
 before anything was recalibrated around it — and it did: heft 25 (with drag 1.5 and

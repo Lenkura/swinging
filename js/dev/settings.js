@@ -5,8 +5,11 @@
 
 /** Shipped value of every knob recorded in a run's `physics` block. */
 export const SHIPPED_PHYSICS = Object.freeze({
-  heft: 25, drag: 1, taut: 1.25, rope: 10, subs: 1, hand: 0, segcap: 0, ccd: true,
+  heft: 25, drag: 1, taut: 1.25, rope: 10, subs: 1, handcap: 0, segcap: 0, ccd: true,
 });
+// `hand` (px per FRAME) was replaced by `handcap` (px per second) on
+// 2026-09-28. A run that recorded `hand` has no `handcap` key and is labelled
+// as before; `hand` was 0 in every run ever recorded, so nothing is lost.
 
 /**
  * What "shipped" meant up to LAYOUT_VERSION 4. The heavy feel became the

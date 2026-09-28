@@ -127,9 +127,9 @@ export function initDev(injected) {
     setRopeConfig(cfg) { deps.setRopeConfig(cfg); },
     /** Physics sub-steps per frame - the anti-tunneling knob. */
     setSubSteps(n) { deps.setSubSteps(n); },
-    /** Max px the hand may travel per frame; 0 = uncapped (original). */
-    setHandMaxStep(n) { deps.setHandMaxStep(n); },
-    getHandMaxStep() { return deps.getHandMaxStep(); },
+    /** Max px per SECOND the hand may travel toward the pointer; 0 = none. */
+    setHandCap(n) { deps.setHandCap(n); },
+    getHandCap() { return deps.getHandCap(); },
 
     /** Start a level directly, bypassing the menus. */
     beginRun({ level = 1, variant = 'standard', seed = null, source = 'bot', autoGrab = true } = {}) {

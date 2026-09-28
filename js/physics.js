@@ -633,9 +633,8 @@ export function step(delta) {
   simClock += delta / 1000;
   stepCount++;
   const dt = subSteps === 1 ? delta : delta / subSteps;
-  const fraction = subSteps === 1 ? 1 : 1 / subSteps;
   for (let i = 0; i < subSteps; i++) {
-    advanceHand(fraction);
+    advanceHand(dt / 1000);   // elapsed time, so the limit is per second on any screen
     clampRopeSpeed();
     const prev = ropeConfig.ccd && ropeBodies.length
       ? ropeBodies.map(s => ({ x: s.position.x, y: s.position.y }))
@@ -1369,30 +1368,45 @@ function spawnRatFragments(yoyo, hitPoint, blastBonus = 1) {
 // pointer instead of snapping to it: the cursor may outrun the hand, and the
 // hand catches up.
 //
-// 0 = uncapped, i.e. exactly the original behaviour. Dev-tunable only for now.
-let handMaxStep = 0;
+// 0 = uncapped, i.e. exactly the original behaviour.
+//
+// PER SECOND since 2026-09-28 (handcap, px/s). It was per FRAME (handMaxStep),
+// which made it a different limit on every screen: on the player's 165 Hz
+// display a given setting allowed about a third of the hand speed it did at
+// 60 Hz. Brought back to fix two snaps the player reported - a lagging heavy rat
+// yanked into catching up by the taut tail, and the hand teleporting when the
+// pointer re-enters the canvas from another side. The player chose to limit
+// flicks so that speed comes from winding up (see the 2026-09-28 decision); the
+// 2026-09-10/11 rejection was about flicks being the main speed source, which
+// the heavy feel changed.
+let handCap = 0;
 let pivotTarget = null;
 let pivotActual = null;
 
-export function setHandMaxStep(px) { handMaxStep = Math.max(0, px || 0); }
-export function getHandMaxStep() { return handMaxStep; }
+export function setHandCap(pxPerSecond) {
+  const v = Number(pxPerSecond);
+  handCap = Number.isFinite(v) && v > 0 ? v : 0;
+}
+export function getHandCap() { return handCap; }
+/** Where the pointer is asking the hand to be (the hand may be behind it). */
+export function getPivotTarget() { return pivotTarget ? { ...pivotTarget } : null; }
 
 export function updatePivot(x, y) {
   pivotTarget = { x, y };
-  if (handMaxStep <= 0) {
+  if (handCap <= 0) {
     pivotActual = { x, y };
     if (stringConstraint) stringConstraint.pointA = { x, y };
   }
 }
 
-/** Move the hand toward the pointer, at most handMaxStep * fraction px. */
-function advanceHand(fraction) {
-  if (handMaxStep <= 0 || !pivotTarget || !stringConstraint) return;
+/** Move the hand toward the pointer, at most handCap x seconds px. */
+function advanceHand(seconds) {
+  if (handCap <= 0 || !pivotTarget || !stringConstraint) return;
   if (!pivotActual) pivotActual = { ...stringConstraint.pointA };
   const dx = pivotTarget.x - pivotActual.x;
   const dy = pivotTarget.y - pivotActual.y;
   const dist = Math.hypot(dx, dy);
-  const maxD = handMaxStep * fraction;
+  const maxD = handCap * seconds;
   pivotActual = dist <= maxD
     ? { ...pivotTarget }
     : { x: pivotActual.x + (dx / dist) * maxD, y: pivotActual.y + (dy / dist) * maxD };
