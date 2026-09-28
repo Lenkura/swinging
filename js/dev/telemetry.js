@@ -118,6 +118,11 @@ export function startRun({ level, levelName, variant, source = 'human', seed = n
     _bend: [],
     _stretch: [],
     _swing: [],   // { t, vx, speed } per swinging frame, for spin-up and recovery
+    _pointerSpeed: [],
+    _handSpeed: [],
+    _handHeld: 0,
+    _prevPointer: null,
+    _prevHand: null,
     ropeContacts: 0,
     yanks: 0,
     series: { t: [], speed: [], hp: [] },
@@ -134,8 +139,20 @@ export function startRun({ level, levelName, variant, source = 'human', seed = n
  * @param rawFrameMs true wall-clock delta (NOT the clamped dt) - clamping would
  *   hide exactly the long frames we want to find.
  */
-export function sampleFrame({ dt, rawFrameMs, state, speed, normalizedSpeed, hp, ropeBend = 0, ropeContacts = 0, yanks = 0, vx = 0, stretch = null }) {
+export function sampleFrame({ dt, rawFrameMs, state, speed, normalizedSpeed, hp, ropeBend = 0, ropeContacts = 0, yanks = 0, vx = 0, stretch = null, pointer = null, hand = null }) {
   if (!run) return;
+  // Hand speed (task 212): px per SECOND, so a 60 Hz and a 165 Hz run compare.
+  // Held back = the hand is more than 1px from where the pointer asks it to be,
+  // which only happens while handcap is limiting it.
+  if (state === 'SWINGING' && pointer && hand && dt > 0) {
+    if (run._prevPointer) {
+      run._pointerSpeed.push(Math.hypot(pointer.x - run._prevPointer.x, pointer.y - run._prevPointer.y) / dt);
+      run._handSpeed.push(Math.hypot(hand.x - run._prevHand.x, hand.y - run._prevHand.y) / dt);
+      if (Math.hypot(pointer.x - hand.x, pointer.y - hand.y) > 1) run._handHeld++;
+    }
+    run._prevPointer = { x: pointer.x, y: pointer.y };
+    run._prevHand = { x: hand.x, y: hand.y };
+  }
   // Rope metrics: bend is total turning along the rope in radians, which is
   // what separates a real wrap from the rope merely touching something.
   if (state === 'SWINGING') {
@@ -248,6 +265,11 @@ export function endRun({ outcome, score, hitCount, taut = null, send = true }) {
       cut: summarise(taut.tugs),
     } : null,
     spinUp: { reached: spin.reached, swings: spin.swings },
+    // Pointer and hand speed in px/s (task 212), and the share of swinging
+    // frames the hand was held back by handcap. null on runs with no samples.
+    pointerSpeed: run._pointerSpeed.length ? summarise(run._pointerSpeed) : null,
+    handSpeed: run._handSpeed.length ? summarise(run._handSpeed) : null,
+    handHeldPct: run._pointerSpeed.length ? round((run._handHeld / run._pointerSpeed.length) * 100) : null,
     // Seconds from each damaging hit back up to each speed; the killing hit is
     // excluded (`final`), a hit that never got back is counted, not dropped.
     recovery: {
@@ -260,6 +282,7 @@ export function endRun({ outcome, score, hitCount, taut = null, send = true }) {
 
   delete run._speeds; delete run._frameMs; delete run._bend; delete run._lastSampleT; delete run._t;
   delete run._stretch; delete run._swing;
+  delete run._pointerSpeed; delete run._handSpeed; delete run._handHeld; delete run._prevPointer; delete run._prevHand;
 
   const finished = run;
   run = null;
@@ -403,6 +426,7 @@ function logSummary(doc) {
     `\n  recovery       ${RECOVERY_SPEEDS.map(sp => { const r = s.recovery.to[sp]; return `to ${sp}: p50 ${r.p50 ?? '-'}s max ${r.max ?? '-'}s never ${r.never}/${s.recovery.hits}`; }).join('   ')}`,
     `\n  tail stretch   ${s.stretch ? `p50 ${s.stretch.p50}  p95 ${s.stretch.p95}  max ${s.stretch.max}  >1.5x ${s.stretch.over15Pct}%` : '-'}`,
     `\n  taut tugs      ${s.tugs ? `${s.tugs.count}/${s.tugs.checks} steps (${s.tugs.ratePct}%)  cut p50 ${s.tugs.cut.p50} max ${s.tugs.cut.max}` : 'off'}`,
+    `\n  hand px/s      ${s.pointerSpeed ? `pointer p50 ${Math.round(s.pointerSpeed.p50)} p90 ${Math.round(s.pointerSpeed.p90)}  hand p90 ${Math.round(s.handSpeed.p90)}  held back ${s.handHeldPct}% of frames` : '-'}`,
     `\n  frame ms       p50 ${s.frameMs.p50}  p95 ${s.frameMs.p95}  long ${s.longFrames} (${s.longFramePct}%)`,
     `\n  errors         ${s.errors}`,
     `\n  __ratsmashTelemetry.exportRuns() to download ${getRuns().length} stored run(s)`

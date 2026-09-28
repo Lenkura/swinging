@@ -668,6 +668,10 @@ function gameLoop(timestamp) {
     // After the step, before the draw - the stretch the player sees.
     // DEV-gated: without ?dev=1 telemetry is a no-op and players pay nothing.
     stretch: DEV && ropeSegments > 0 && gameState === 'SWINGING' ? Physics.getRopeStretch() : null,
+    // Where the pointer asks the hand to be, and where the hand is - they differ
+    // only while handcap is holding the hand back (task 212).
+    pointer: DEV && gameState === 'SWINGING' ? Physics.getPivotTarget() : null,
+    hand: DEV && gameState === 'SWINGING' ? Physics.getPivot() : null,
   });
 
   // Pass constraint anchor as pivot so string + hand draw at mouse position

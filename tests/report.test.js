@@ -76,6 +76,19 @@ describe('summariseGroup', () => {
     expect(s.recovery100).toBeCloseTo(0.3, 6)
   })
 
+  it('reports pointer speed and how often the hand was held back', () => {
+    const withHand = (p90, held) => { const r = run(); r.summary.pointerSpeed = { p90 }; r.summary.handHeldPct = held; return r }
+    const s = summariseGroup([withHand(1200, 10), withHand(1800, 30), withHand(3000, 20)])
+    expect(s.pointerP90).toBe(1800)
+    expect(s.handHeldPct).toBe(20)
+  })
+
+  it('shows hand columns as missing, not zero, for runs recorded before them', () => {
+    const s = summariseGroup([run(), run()])
+    expect(s.pointerP90).toBeNull()
+    expect(s.handHeldPct).toBeNull()
+  })
+
   it('does not read a run where no hit recovered as zero-cost', () => {
     // telemetry writes { never, n: 0 } with no p50 when nothing recovered
     const none = { hits: 3, final: 1, to: { 50: { never: 3, n: 0 }, 100: { never: 3, n: 0 } } }

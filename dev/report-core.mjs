@@ -57,6 +57,10 @@ export function summariseGroup(runs) {
     tugRatePct: tugged.length ? median(tugged.map(t => t.ratePct)) : null,
     spin50: median(runs.map(r => spinT(r, 50))),
     spin100: median(runs.map(r => spinT(r, 100))),
+    // Task 212: how fast the pointer moved (px/s, each run's p90) and how much
+    // of the time handcap held the hand back. null on runs recorded before it.
+    pointerP90: median(runs.map(r => r.summary?.pointerSpeed?.p90)),
+    handHeldPct: median(runs.map(r => r.summary?.handHeldPct)),
     recovery50: median(recTo(50).map(x => x.p50)),
     recovery100: median(recTo(100).map(x => x.p50)),
     recoveryNever100: recTo(100).reduce((a, x) => a + (x.never || 0), 0),
@@ -91,11 +95,12 @@ export function groupBy(runs, parts) {
 // PowerShell 5.1 (no BOM -> ANSI) rendered as mojibake.
 export const FEW_FLAG = ' (few)';
 
-const HEAD = '| runs | cleared | cut | peak | p50 speed | hits | clear s | stretch p95 | stretch max | tug % | spin-up to 50 s | to 100 s | recover to 50 s | to 100 s | never back to 100 |';
-const RULE = '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|';
+const HEAD = '| runs | cleared | cut | peak | p50 speed | hits | clear s | stretch p95 | stretch max | tug % | spin-up to 50 s | to 100 s | recover to 50 s | to 100 s | never back to 100 | pointer p90 px/s | hand held % |';
+const RULE = '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|';
 const cells = s => `| ${s.n}${s.n < MIN_RUNS ? FEW_FLAG : ''} | ${s.cleared} | ${s.cut} | ${fmt(s.peak)} | ${fmt(s.p50)} | ${fmt(s.hits)} | ${fmt(s.clearS, 2)} | `
   + `${fmt(s.stretchP95, 2)} | ${fmt(s.stretchMax, 2)} | ${fmt(s.tugRatePct)} | ${fmt(s.spin50, 2)} | ${fmt(s.spin100, 2)} | `
-  + `${fmt(s.recovery50, 2)} | ${fmt(s.recovery100, 2)} | ${s.recoveryHits ? `${s.recoveryNever100}/${s.recoveryHits}` : '-'} |`;
+  + `${fmt(s.recovery50, 2)} | ${fmt(s.recovery100, 2)} | ${s.recoveryHits ? `${s.recoveryNever100}/${s.recoveryHits}` : '-'} | `
+  + `${fmt(s.pointerP90, 0)} | ${fmt(s.handHeldPct)} |`;
 
 /**
  * @param {object[]} runs  run documents, any schema
@@ -112,7 +117,8 @@ export function buildReport(runs, { title = 'Playtest report', generatedAt = new
     + 'Speeds in px/step. Spin-up is from the grab. Recovery is seconds from a hit back up to 50 / 100 px/step '
     + 'after the speed it cost (0 = it cost none), excluding the killing hit; only runs from schema '
     + `${RECOVERY_MIN_SCHEMA} on, earlier recovery values are wrong. "settings unknown" = recorded before settings were `
-    + '(schema 1), never assumed shipped.',
+    + '(schema 1), never assumed shipped. Pointer p90 is how fast the pointer moved (px/s); hand held % is the share '
+    + 'of frames the handcap limit held the hand back from it (- = recorded before these existed).',
     '');
 
   // Section per source x layout: bot and human, or two layouts, never share a table.
