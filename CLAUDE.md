@@ -47,6 +47,7 @@ swinging/
 │   ├── particles.js        ← particle system
 │   ├── audio.js            ← Web Audio sound synthesis
 │   ├── scoring.js          ← calcPushScore + combo multiplier formulas
+│   ├── tug.js              ← partial-tug rule (pure), used by physics.js
 │   └── dev/                ← ?dev=1 only; never fetched by a normal player
 │       ├── telemetry.js    ← run recording and the summary schema
 │       ├── bot.js          ← swing policies + pointer dispatch
@@ -519,6 +520,7 @@ All default to shipped behaviour; they exist for tuning and A/B, not for play.
 | `heft=N` | **25** | The rat's mass multiplier against a tail that stays at 5% of base mass. **Absolute**: 25 is shipped (the heavy feel), `heft=1` is the pre-2026-09-27 light rat |
 | `drag=N` | 1 | Multiplies the rat's `frictionAir`, which already carries the heavy feel's ×1.5; `0` = no air drag |
 | `taut=N` | **1.25** | Maximum tail length: no rope link may exceed rest × N (`enforceTautRope` in `physics.js`). A taut last link tugs the rat along, giving it the tail's velocity. **Shipped on**; `taut=0` turns it off, for A/B only |
+| `tug=N` | 0 | Partial tug, in **ms**: a taut tail hands the hand's pull to the rat over about N ms instead of in one step (`js/tug.js`, task 217), so a jerk shorter than N transfers only part of its speed and sustained circling transfers all of it. Outward motion is still removed in full, so the tail stays at length — the rat visibly travels with a yank but carries less momentum, so a yank-drag hits softly (accepted, 2026-10-03). Per second, not per step, so it means the same at 60 and 165 Hz. `0` is proven frame-identical to the pre-knob build |
 | `calibrate` | off | Timed free-swing measurement in an empty arena |
 
 `subs` and `segcap` (and the hand limit's per-frame predecessor) were explored as
