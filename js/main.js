@@ -52,9 +52,6 @@ if (DEV) {
   if (q.has('drag')) Physics.setDrag(q.get('drag'));
   // taut caps tail stretch at rest length x N (0/absent = off, shipped).
   if (q.has('taut')) Physics.setTaut(q.get('taut'));
-  // tug: ms over which a taut tail hands the hand's pull to the rat
-  // (0/absent = at once, shipped). Task 217; see js/tug.js.
-  if (q.has('tug')) Physics.setTug(q.get('tug'));
 }
 
 
@@ -512,7 +509,6 @@ function beginSwinging() {
       heft: Physics.getHeft(), drag: Physics.getDrag(), taut: Physics.getTaut(),
       rope: ropeSegments, subs: Physics.getSubSteps(), handcap: Physics.getHandCap(),
       segcap: Physics.getRopeConfig().maxSegStep, ccd: Physics.getRopeConfig().ccd,
-      tug: Physics.getTug(),
     } : null,
   });
   startWhoosh();
@@ -763,8 +759,6 @@ if (DEV) {
     getDrag: () => Physics.getDrag(),
     setTaut: n => Physics.setTaut(n),
     getTaut: () => Physics.getTaut(),
-    setTug: n => Physics.setTug(n),
-    getTug: () => Physics.getTug(),
     getHandCap: () => Physics.getHandCap(),
     getRopeSegments: () => ropeSegments,
     beginRun({ level, variant, source, seed, autoGrab = true }) {

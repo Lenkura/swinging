@@ -1,6 +1,5 @@
 import { MATERIALS, generateCrackPattern, resolveShieldTier, wedgeVerts } from './target.js';
 import { RAT_VARIANTS } from './rat.js';
-import { tugShare, tuggedRadial } from './tug.js';
 
 const { Engine, Bodies, Body, Composite, Constraint, Events, World, Query } = Matter;
 
@@ -557,10 +556,9 @@ function sweepRat(prev) {
  *    from the tail is replaced by the tail's own: the taut-rope tug. The hand
  *    is infinitely strong, so a yanked rat comes along at once (the player's
  *    choice, 2026-09-25); momentum across the tail - the swing, where heft's
- *    heaviness lives - is left alone. With ?dev=1&tug=tau the pull is handed
- *    over over ~tau ms instead (js/tug.js, task 217); tug 0 is the above.
+ *    heaviness lives - is left alone.
  */
-function enforceTautRope(dtMs) {
+function enforceTautRope() {
   if (!stringConstraint || !ratBody || ropeBodies.length === 0 || ratBody.isStatic) return;
   tautChecks++;
   const segLen = ropeRestLength / ropeBodies.length;
@@ -601,7 +599,7 @@ function enforceTautRope(dtMs) {
   const v = ratBody.velocity, lv = last.velocity;
   const away = v.x * nx + v.y * ny;
   const tailAway = lv.x * nx + lv.y * ny;
-  const cut = away - tuggedRadial(away, tailAway, tugShare(dtMs, tugTau));
+  const cut = away > tailAway ? away - tailAway : 0;
   if (cut > 0) Body.setVelocity(ratBody, { x: v.x - nx * cut, y: v.y - ny * cut });
   tautTugs.push(Math.round(cut * 100) / 100);
 }
@@ -653,7 +651,7 @@ export function step(delta) {
     Engine.update(engine, dt);
     // Before the sweeps, so a segment or rat pulled through a shield or blade by
     // a tug is swept along the path it actually took.
-    if (taut > 0) enforceTautRope(dt);
+    if (taut > 0) enforceTautRope();
     if (prev) { sweepRopeSegments(prev); resolveRopeLinks(prev); detectBladeCuts(prev); }
     if (prevRat) sweepRat(prevRat);
   }
@@ -727,18 +725,6 @@ export function setTaut(n) {
   taut = Number.isFinite(v) && v >= 1 ? v : 0;
 }
 export function getTaut() { return taut; }
-
-/**
- * Partial tug time constant, ms (task 217): how long a taut tail takes to hand
- * the hand's pull to the rat. 0 = at once, the shipped behaviour. See js/tug.js.
- * ?dev=1&tug=N sets it.
- */
-let tugTau = 0;
-export function setTug(ms) {
-  const v = Number(ms);
-  tugTau = Number.isFinite(v) && v > 0 ? v : 0;
-}
-export function getTug() { return tugTau; }
 
 // Telemetry for the pass (task 198) - counted, never acted on. Every step the
 // pass examines is a check; a tug is a step that pulled the rat in, with the
