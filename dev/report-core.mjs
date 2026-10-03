@@ -68,6 +68,53 @@ export function summariseGroup(runs) {
   };
 }
 
+/**
+ * A blade crossing is logged once per physics step while the tail touches the
+ * blade, so one pass over it leaves a burst of 2-4 records a few ms apart.
+ * Records on the same blade closer than this are the same pass.
+ */
+export const PASS_GAP_S = 0.1;
+
+/**
+ * Blade passes in one run: each is { blade, peakPct, cut }, where peakPct is
+ * the pass's fastest touching speed as a percentage of that blade's cutSpeed.
+ * Exported for tests.
+ */
+export function bladePasses(run) {
+  const events = (run.hits || []).filter(h => h.kind === 'blade-graze' || h.kind === 'rope-cut');
+  const open = new Map();   // blade -> the pass still being added to
+  const passes = [];
+  for (const h of events) {
+    const pct = h.cutSpeed > 0 ? (h.speed / h.cutSpeed) * 100 : null;
+    const cur = open.get(h.bladeIndex);
+    if (cur && h.t - cur.lastT <= PASS_GAP_S) {
+      cur.lastT = h.t;
+      if (pct != null && (cur.peakPct == null || pct > cur.peakPct)) cur.peakPct = pct;
+      cur.cut = cur.cut || h.kind === 'rope-cut';
+    } else {
+      const pass = { blade: h.bladeIndex, peakPct: pct, cut: h.kind === 'rope-cut', lastT: h.t };
+      open.set(h.bladeIndex, pass);
+      passes.push(pass);
+    }
+  }
+  return passes.map(({ blade, peakPct, cut }) => ({ blade, peakPct, cut }));
+}
+
+/** One blade-table row from a set of runs. Exported for tests. */
+export function summariseBlades(runs) {
+  const perRun = runs.map(bladePasses);
+  const grazes = perRun.flat().filter(p => !p.cut);
+  const maxPct = grazes.reduce((m, p) => (p.peakPct != null && (m == null || p.peakPct > m) ? p.peakPct : m), null);
+  return {
+    n: runs.length,
+    passesPerRun: median(perRun.map(p => p.length)),
+    grazes: grazes.length,
+    cuts: perRun.flat().filter(p => p.cut).length,
+    grazeP50Pct: median(grazes.map(p => p.peakPct)),
+    grazeMaxPct: maxPct,
+  };
+}
+
 /** Group key parts for one run. Exported for tests. */
 export function groupOf(run) {
   return {
@@ -139,6 +186,23 @@ export function buildReport(runs, { title = 'Playtest report', generatedAt = new
       out.push(`| ${g.key.variant} | ${g.key.settings} | L${g.key.level} ${cells(summariseGroup(g.runs))}`);
     }
     out.push('');
+
+    // Only levels where the tail has met a blade: every run of such a level
+    // counts, including runs that never crossed it.
+    const bladeRows = rows.filter(g => g.runs.some(r => bladePasses(r).length));
+    if (bladeRows.length) {
+      out.push('### Blade passes', '',
+        'A pass is one crossing of a blade by the tail; a graze is a pass too slow to cut. '
+        + 'Speeds are the fastest touching segment in the pass, as % of that blade\'s cut speed (100 = cuts).', '',
+        '| variant | settings | level | runs | passes / run | grazes | cuts | graze p50 % of cut | closest graze % of cut |',
+        '|---|---|---|---:|---:|---:|---:|---:|---:|');
+      for (const g of bladeRows) {
+        const b = summariseBlades(g.runs);
+        out.push(`| ${g.key.variant} | ${g.key.settings} | L${g.key.level} | ${b.n}${b.n < MIN_RUNS ? FEW_FLAG : ''} | `
+          + `${fmt(b.passesPerRun)} | ${b.grazes} | ${b.cuts} | ${fmt(b.grazeP50Pct, 0)} | ${fmt(b.grazeMaxPct, 0)} |`);
+      }
+      out.push('');
+    }
   }
   return out.join('\n');
 }

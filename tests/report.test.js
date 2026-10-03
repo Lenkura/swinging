@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildReport, groupBy, groupOf, summariseGroup, parseRuns, MIN_RUNS, FEW_FLAG } from '../dev/report-core.mjs'
+import { buildReport, groupBy, groupOf, summariseGroup, parseRuns, bladePasses, summariseBlades, MIN_RUNS, FEW_FLAG } from '../dev/report-core.mjs'
 import { describePhysics, SHIPPED_PHYSICS } from '../js/dev/settings.js'
 
 // -------------------------------------------------------------------
@@ -106,6 +106,39 @@ describe('summariseGroup', () => {
   it('reports a spin-up nobody reached as missing, not zero', () => {
     const s = summariseGroup([run({ spin50: null }), run({ spin50: null })])
     expect(s.spin50).toBeNull()
+  })
+})
+
+describe('blade passes', () => {
+  const graze = (t, speed, bladeIndex = 0, cutSpeed = 100) => ({ t, kind: 'blade-graze', speed, cutSpeed, bladeIndex, cut: false })
+  const cutAt = (t, speed, bladeIndex = 0, cutSpeed = 100) => ({ t, kind: 'rope-cut', speed, cutSpeed, bladeIndex, cut: true })
+  const withHits = (hits, opts) => ({ ...run({ level: 12, ...opts }), hits })
+
+  it('merges a burst of per-step records into one pass, at its fastest', () => {
+    const p = bladePasses(withHits([graze(0.43, 16), graze(0.44, 72), graze(0.63, 32), graze(0.64, 98)]))
+    expect(p).toEqual([{ blade: 0, peakPct: 72, cut: false }, { blade: 0, peakPct: 98, cut: false }])
+  })
+
+  it('keeps simultaneous passes over different blades apart, each against its own cut speed', () => {
+    const p = bladePasses(withHits([graze(1, 40, 0, 150), graze(1, 40, 1, 50)]))
+    expect(p.map(x => Math.round(x.peakPct))).toEqual([27, 80])
+  })
+
+  it('counts a pass that ends in a cut as a cut, not a graze', () => {
+    const s = summariseBlades([withHits([graze(0.6, 90), cutAt(0.62, 120)], { outcome: 'FAILED' })])
+    expect(s).toMatchObject({ passesPerRun: 1, grazes: 0, cuts: 1, grazeMaxPct: null })
+  })
+
+  it('counts runs that never touched a blade in passes per run', () => {
+    const s = summariseBlades([withHits([graze(1, 50)]), withHits([graze(1, 60), graze(2, 70)]), withHits([])])
+    expect(s).toMatchObject({ n: 3, passesPerRun: 1, grazes: 3, grazeP50Pct: 60, grazeMaxPct: 70 })
+  })
+
+  it('reports a blade table only for levels where the tail met a blade', () => {
+    const md = buildReport([withHits([graze(1, 50)]), run({ level: 1 })], { generatedAt: 'T' })
+    expect(md).toContain('### Blade passes')
+    expect(md).toContain('| standard | shipped | L12 | 1 (few) | 1 | 1 | 0 | 50 | 50 |')
+    expect(md).not.toMatch(/Blade passes[\s\S]*\| L1 \|/)
   })
 })
 
