@@ -324,41 +324,84 @@ function drawTrail(yoyo, level) {
 }
 
 /**
- * Blades. Drawn as a bright, hard-edged blade with a serrated edge, because this
- * is the only thing in the game that can make you lose and it must be read as
- * dangerous at a glance rather than mistaken for a thin shield.
+ * Blades - the only thing in the game that can make you lose, drawn by TIER
+ * (bladeTier, see BLADE_TIERS in target.js) so a blade's danger reads before
+ * it is met (rule 9). The player's rule (2026-10-05): different thresholds must
+ * look different, and the more dangerous must LOOK it. Danger is inverse to the
+ * threshold - 'sharp' cuts at a far lower speed than 'dull'.
+ *
+ *  - dull:  matte grey bar, low rounded scallops, dark outline, no red. Reads
+ *           as a hazard you can brush past if the tail is not whipping.
+ *  - sharp: bright polished steel, long jagged teeth on both edges and a red
+ *           edge that pulses. Reads as "never let the tail touch this".
+ *
+ * Both are drawn along the blade's long axis whatever its w/h orientation.
  */
 function drawBlades(blades) {
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 1000 * 5);
   for (const b of blades) {
-    const { w, h } = b.plugin;
+    const { w, h, tier } = b.plugin;
+    const len = Math.max(w, h), thick = Math.min(w, h);
     ctx.save();
     ctx.translate(b.position.x, b.position.y);
-    ctx.rotate(b.angle);
-
-    ctx.fillStyle = '#c9d6e2';
-    ctx.strokeStyle = '#ff5d5d';
-    ctx.lineWidth = 2;
-    ctx.fillRect(-w / 2, -h / 2, w, h);
-    ctx.strokeRect(-w / 2, -h / 2, w, h);
-
-    // Teeth down the long axis, so it reads as a saw rather than a bar.
-    const along = h >= w;
-    const span = along ? h : w;
-    const teeth = Math.max(3, Math.floor(span / 12));
-    ctx.beginPath();
-    for (let i = 0; i < teeth; i++) {
-      const t = -span / 2 + (i + 0.5) * (span / teeth);
-      if (along) {
-        ctx.moveTo(-w / 2, t); ctx.lineTo(w / 2, t + span / teeth / 2);
-      } else {
-        ctx.moveTo(t, -h / 2); ctx.lineTo(t + span / teeth / 2, h / 2);
-      }
-    }
-    ctx.strokeStyle = 'rgba(40,50,60,0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    ctx.rotate(b.angle + (h > w ? Math.PI / 2 : 0));
+    if (tier === 'sharp') drawSharpBlade(len, thick, pulse);
+    else drawDullBlade(len, thick);
     ctx.restore();
   }
+}
+
+function drawDullBlade(len, thick) {
+  const x0 = -len / 2, y0 = -thick / 2;
+  // Blunt scallops on both edges, inside the body's silhouette plus a little,
+  // so the outline stays soft and nothing points outward.
+  const n = Math.max(3, Math.floor(len / 18));
+  const r = thick * 0.35;
+  ctx.fillStyle = '#6f767d';
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const cx = x0 + (i + 0.5) * (len / n);
+    ctx.moveTo(cx + r, y0); ctx.arc(cx, y0, r, 0, Math.PI, true);
+    ctx.moveTo(cx + r, -y0); ctx.arc(cx, -y0, r, 0, Math.PI);
+  }
+  ctx.fill();
+  ctx.fillStyle = '#8a9198';
+  ctx.fillRect(x0, y0, len, thick);
+  ctx.strokeStyle = '#3c4248';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x0, y0, len, thick);
+}
+
+function drawSharpBlade(len, thick, pulse) {
+  const x0 = -len / 2, y0 = -thick / 2;
+  const n = Math.max(4, Math.floor(len / 11));
+  const step = len / n, tooth = thick * 0.8;
+  // Long jagged teeth on both edges - the silhouette itself says "cuts".
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  for (let i = 0; i < n; i++) {
+    ctx.lineTo(x0 + (i + 0.3) * step, y0 - tooth);
+    ctx.lineTo(x0 + (i + 1) * step, y0);
+  }
+  ctx.lineTo(-x0, -y0);
+  for (let i = n - 1; i >= 0; i--) {
+    ctx.lineTo(x0 + (i + 0.7) * step, -y0 + tooth);
+    ctx.lineTo(x0 + i * step, -y0);
+  }
+  ctx.closePath();
+  // Pulsing red edge: a wide translucent stroke under a thin solid one. No
+  // shadowBlur - it is per-frame cost the perf pass (task 86) is removing.
+  ctx.strokeStyle = `rgba(255,60,60,${0.25 + 0.35 * pulse})`;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.fillStyle = '#eef4fa';
+  ctx.fill();
+  ctx.strokeStyle = '#ff3c3c';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  // A polished highlight down the spine.
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillRect(x0 + 2, -1, len - 4, 2);
 }
 
 /**
