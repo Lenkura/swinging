@@ -1379,7 +1379,11 @@ function spawnRatFragments(yoyo, hitPoint, blastBonus = 1) {
 // flicks so that speed comes from winding up (see the 2026-09-28 decision); the
 // 2026-09-10/11 rejection was about flicks being the main speed source, which
 // the heavy feel changed.
-let handCap = 0;
+//
+// SHIPPED at 6000 px/s since 2026-10-05 (LAYOUT_VERSION 6) - the player's pick
+// by feel over 4000 and 2500 (2026-10-03). It roughly matches a typical hand's
+// p50-p75 (pointer p50 ~4400, p90 ~9000 px/s). ?dev=1&handcap=0 lifts it.
+let handCap = 6000;
 let pivotTarget = null;
 let pivotActual = null;
 

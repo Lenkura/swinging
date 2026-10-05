@@ -5,7 +5,7 @@
 
 /** Shipped value of every knob recorded in a run's `physics` block. */
 export const SHIPPED_PHYSICS = Object.freeze({
-  heft: 25, drag: 1, taut: 1.25, rope: 10, subs: 1, handcap: 0, segcap: 0, ccd: true, tug: 0,
+  heft: 25, drag: 1, taut: 1.25, rope: 10, subs: 1, handcap: 6000, segcap: 0, ccd: true, tug: 0,
 });
 // `tug` (task 217, 2026-10-03) was a partial-tug knob, rejected and removed the
 // same day. It stays here only so runs recorded with it are labelled "tug N"
@@ -23,7 +23,14 @@ export const SHIPPED_PHYSICS = Object.freeze({
  * taut 1.25" - the very setting that was adopted - would be mislabelled, and a
  * shipped layout-4 run would read as "heft 1 taut 0".
  */
-export const SHIPPED_PHYSICS_BEFORE_5 = Object.freeze({ ...SHIPPED_PHYSICS, heft: 1, taut: 0 });
+export const SHIPPED_PHYSICS_BEFORE_5 = Object.freeze({ ...SHIPPED_PHYSICS, heft: 1, taut: 0, handcap: 0 });
+
+/**
+ * What "shipped" meant on LAYOUT_VERSION 5: the heavy feel with no hand speed
+ * limit. handcap 6000 became the default in 6 (2026-10-05), so a layout-5 run
+ * played at handcap 6000 reads "handcap 6000" and a shipped one stays "shipped".
+ */
+export const SHIPPED_PHYSICS_LAYOUT_5 = Object.freeze({ ...SHIPPED_PHYSICS, handcap: 0 });
 
 /**
  * "heft 25 drag 1.5 taut 1.25" - only the knobs off their shipped value FOR
@@ -35,7 +42,9 @@ export const SHIPPED_PHYSICS_BEFORE_5 = Object.freeze({ ...SHIPPED_PHYSICS, heft
  */
 export function describePhysics(p, layoutVersion = Infinity) {
   if (!p) return 'settings unknown';
-  const shipped = layoutVersion < 5 ? SHIPPED_PHYSICS_BEFORE_5 : SHIPPED_PHYSICS;
+  const shipped = layoutVersion < 5 ? SHIPPED_PHYSICS_BEFORE_5
+    : layoutVersion === 5 ? SHIPPED_PHYSICS_LAYOUT_5
+    : SHIPPED_PHYSICS;
   const parts = Object.keys(shipped)
     .filter(k => p[k] !== undefined && p[k] !== shipped[k])
     .map(k => `${k} ${p[k]}`);

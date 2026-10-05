@@ -25,8 +25,10 @@ export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab' };
  *     speed did, so scores and run data from 4 are not comparable - the same
  *     rule, applied to physics: bump this whenever a level stops PLAYING the
  *     same, not only when its id stops meaning the same level.
+ * 6 = the hand speed limit became the default (handcap 6000 px/s, 2026-10-05):
+ *     the hand can no longer jump, and peaks fell (~286 -> ~178 on levels).
  */
-export const LAYOUT_VERSION = 5;
+export const LAYOUT_VERSION = 6;
 
 export const LEVELS = [
   // ─────────────────────────────────────────────

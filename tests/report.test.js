@@ -8,7 +8,7 @@ import { describePhysics, SHIPPED_PHYSICS } from '../js/dev/settings.js'
 
 const rec = (hits, never100, p50to100, p50to50 = 0.1) => ({ hits, final: 1, to: { 50: { never: 0, p50: p50to50 }, 100: { never: never100, p50: p50to100 } } })
 
-const run = ({ level = 1, variant = 'standard', source = 'human', layout = 5, schema = 3, physics = { ...SHIPPED_PHYSICS },
+const run = ({ level = 1, variant = 'standard', source = 'human', layout = 6, schema = 3, physics = { ...SHIPPED_PHYSICS },
   outcome = 'SHATTER', peak = 100, hits = 4, clearS = 3, stretchP95 = 1.2, spin50 = 0.5, recovery = rec(3, 0, 0.2) } = {}) => ({
   schemaVersion: schema, source, layoutVersion: layout, variant, level,
   ...(schema >= 2 ? { physics } : {}),
@@ -31,15 +31,27 @@ describe('describePhysics', () => {
     expect(describePhysics(heavy)).toBe('heft 2 drag 0.5 taut 0')
   })
   it('labels a layout-4 run against what shipped THEN', () => {
+    // Layout-4 runs never had a hand limit on.
+    const l4 = { ...SHIPPED_PHYSICS, handcap: 0 }
     // The adopted setting, played before it became the default...
-    expect(describePhysics({ ...SHIPPED_PHYSICS, heft: 25, drag: 1.5, taut: 1.25 }, 4)).toBe('heft 25 drag 1.5 taut 1.25')
+    expect(describePhysics({ ...l4, heft: 25, drag: 1.5, taut: 1.25 }, 4)).toBe('heft 25 drag 1.5 taut 1.25')
     // ...and the old shipped game: light rat, length limit off.
-    expect(describePhysics({ ...SHIPPED_PHYSICS, heft: 1, taut: 0 }, 4)).toBe('shipped')
+    expect(describePhysics({ ...l4, heft: 1, taut: 0 }, 4)).toBe('shipped')
   })
   it('labels a current-layout run against the current default', () => {
-    expect(describePhysics({ ...SHIPPED_PHYSICS }, 5)).toBe('shipped')
-    expect(describePhysics({ ...SHIPPED_PHYSICS, taut: 0 }, 5)).toBe('taut 0')
-    expect(describePhysics({ ...SHIPPED_PHYSICS, heft: 1, taut: 0 }, 5)).toBe('heft 1 taut 0')
+    expect(describePhysics({ ...SHIPPED_PHYSICS }, 6)).toBe('shipped')
+    expect(describePhysics({ ...SHIPPED_PHYSICS, taut: 0 }, 6)).toBe('taut 0')
+    expect(describePhysics({ ...SHIPPED_PHYSICS, heft: 1, taut: 0 }, 6)).toBe('heft 1 taut 0')
+    expect(describePhysics({ ...SHIPPED_PHYSICS, handcap: 0 }, 6)).toBe('handcap 0')
+  })
+  it('labels a layout-5 run against what shipped THEN: the heavy feel with no hand limit', () => {
+    // The adopted limit, played before it became the default...
+    expect(describePhysics({ ...SHIPPED_PHYSICS }, 5)).toBe('handcap 6000')
+    // ...and the layout-5 game as shipped.
+    expect(describePhysics({ ...SHIPPED_PHYSICS, handcap: 0 }, 5)).toBe('shipped')
+    // A run from before handcap existed has no key, and was shipped.
+    const { handcap, ...noKey } = SHIPPED_PHYSICS
+    expect(describePhysics(noKey, 5)).toBe('shipped')
   })
   it('says shipped when nothing is changed', () => {
     expect(describePhysics({ ...SHIPPED_PHYSICS })).toBe('shipped')
@@ -155,8 +167,8 @@ describe('buildReport', () => {
 
   it('gives bot and human runs separate sections', () => {
     const md = buildReport([run(), run({ source: 'bot' })], { generatedAt: 'T' })
-    expect(md).toContain('## human runs - layout 5')
-    expect(md).toContain('## bot runs - layout 5')
+    expect(md).toContain('## human runs - layout 6')
+    expect(md).toContain('## bot runs - layout 6')
   })
 
   it('is plain ASCII, so it reads correctly in any viewer', () => {
