@@ -3,6 +3,7 @@ import {
   getFragmentVerts, generateCrackPattern, MATERIALS,
   applyDamageCap, MAX_HIT_DAMAGE_FRACTION,
   SHIELD_TIERS, resolveShieldTier, MAX_OBSERVED_CONTACT_SPEED,
+  BLADE_TIERS, resolveBladeTier,
   SPIKE_CAP_FRACTION, SPIKE_WINDOW, SPIKE_DIRECTIONS, wedgeVerts, isSpikeHit,
 } from '../js/target.js'
 
@@ -200,6 +201,24 @@ describe('SHIELD_TIERS', () => {
   it('tiers are visually distinct, or the tier cannot guide anyone', () => {
     const materials = names.map(n => SHIELD_TIERS[n].material)
     expect(new Set(materials).size).toBe(names.length)
+  })
+})
+
+describe('resolveBladeTier', () => {
+  it('fills in the tier cut speed and keeps the geometry', () => {
+    const out = resolveBladeTier({ x: 0.5, y: 0.2, w: 340, h: 10, bladeTier: 'sharp' })
+    expect(out).toEqual({ x: 0.5, y: 0.2, w: 340, h: 10, bladeTier: 'sharp', cutSpeed: BLADE_TIERS.sharp.cutSpeed })
+  })
+
+  it('does not mutate the level data', () => {
+    const bd = { w: 10, h: 10, bladeTier: 'dull' }
+    resolveBladeTier(bd)
+    expect(bd.cutSpeed).toBeUndefined()
+  })
+
+  it('throws on a missing or unknown tier rather than defaulting', () => {
+    expect(() => resolveBladeTier({ w: 10, h: 10 })).toThrow(/bladeTier/)
+    expect(() => resolveBladeTier({ w: 10, h: 10, bladeTier: 'serrated' })).toThrow(/serrated/)
   })
 })
 

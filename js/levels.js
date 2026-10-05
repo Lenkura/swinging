@@ -27,8 +27,10 @@ export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab' };
  *     same, not only when its id stops meaning the same level.
  * 6 = the hand speed limit became the default (handcap 6000 px/s, 2026-10-05):
  *     the hand can no longer jump, and peaks fell (~286 -> ~178 on levels).
+ * 7 = blade tiers (2026-10-05): L12's blade 165 -> 140 and L13's overhead
+ *     150 -> 140 ('dull'), and L10's hand zone widened 0.12 -> 0.18.
  */
-export const LAYOUT_VERSION = 6;
+export const LAYOUT_VERSION = 7;
 
 export const LEVELS = [
   // ─────────────────────────────────────────────
@@ -292,6 +294,13 @@ export const LEVELS = [
     // pumping up and down, and the two targets sit behind different tiers -
     // the player picks which to earn. Working if: slowest clears in Act 2
     // (the old Narrow Column measured 4.1 s median).
+    //
+    // Zone widened 0.12 -> 0.18 (2026-10-05), to the LEFT only, so the column's
+    // distance from the shields is unchanged. With the hand speed limit (layout
+    // 6) the 132px column became awkward: 4 runs took 6-11 hits and 12-43 s
+    // (3.5-25 s before), and the medium shield took 28 blocks for 3 breaks,
+    // contacts topping out at 40 against 36.75. Working if: still the slowest
+    // clears in Act 2, but no longer 3-10x slower - median clear under ~10 s.
     id: 10,
     kind: 'mixed',
     act: 2,
@@ -299,7 +308,7 @@ export const LEVELS = [
     background: ['#2a2018', '#181408'],
     groundColor: '#100e06',
     pivot: { x: 0.28, y: 0.38 },
-    handZone: { x: 0.38, y: 0.26, w: 0.12, h: 0.67 },
+    handZone: { x: 0.32, y: 0.26, w: 0.18, h: 0.67 },
     shieldSpeedScale: 0.75,   // zones halve arrival speed; see resolveShieldTier
     stringLength: 140,
     pushStringLength: 170,
@@ -373,6 +382,9 @@ export const LEVELS = [
     // A blade that cannot cut teaches nothing. 165 would have cut 3 of those 11
     // runs (27%); some were deliberate attempts, so ordinary play should sit
     // near the ~20% ceiling - and a cut can now be caused on purpose.
+    //
+    // 165 -> 140 (bladeTier 'dull', 2026-10-05). With the hand speed limit 165
+    // could not fire again: 6 runs, crossings p90 128, MAX 152, 0 cut.
     id: 12,
     kind: 'teaching', teaches: 'blade',
     act: 3,
@@ -386,7 +398,7 @@ export const LEVELS = [
       { shape: 'circle', r: 40, x: 0.70, y: 0.58, material: 'glass' },
     ],
     blades: [
-      { x: 0.605, y: 0.398, w: 237, h: 10, angle: -41, cutSpeed: 165 },
+      { x: 0.605, y: 0.398, w: 237, h: 10, angle: -41, bladeTier: 'dull' },
     ],
     parScore: 1800,
     pushParScore: 3000,
@@ -410,7 +422,10 @@ export const LEVELS = [
     // 1 of 6 runs at tail speed 94 on 2026-09-19, and 0 of 6 on 2026-09-20). At
     // the heavy feel its only human cut came at 149; eased to err easy (rule 8)
     // until the task-205 playtest measures it. The overhead blade was never the
-    // deliberately harsh one - see the floor blade below.
+    // deliberately harsh one - see the floor blade below. 150 -> 140 on
+    // 2026-10-05 as bladeTier 'dull' (never crossed in 12 runs at the hand
+    // limit); the floor blade is 'sharp', so the two now LOOK different -
+    // the player's rule: different thresholds must read differently.
     //
     // THE FLOOR BLADE IS DELIBERATELY BRUTAL, and this is a design decision the
     // player took on 2026-09-20 with the measurement in front of them, not an
@@ -437,7 +452,7 @@ export const LEVELS = [
     stringLength: 150,
     pushStringLength: 170,
     blades: [
-      { x: 0.50, y: 0.20, w: 340, h: 10, cutSpeed: 150 },
+      { x: 0.50, y: 0.20, w: 340, h: 10, bladeTier: 'dull' },
       // The floor blade. Every run starts under it - the rat is picked up off
       // the ground below - so it is crossed at least once at near-zero speed,
       // which is exactly what a speed gate is for.
@@ -457,7 +472,7 @@ export const LEVELS = [
       // when the recalibration proposed easing it to 90: the finale still means
       // "never let the tail drop". Judged in the task-205 playtest by whether
       // the cut rate FALLS across attempts, not by the rate itself.
-      { x: 0.527, y: 0.771, w: 412, h: 10, cutSpeed: 50 },
+      { x: 0.527, y: 0.771, w: 412, h: 10, bladeTier: 'sharp' },
     ],
     targets: [
       { shape: 'rectangle', w: 60, h: 86, x: 0.86, y: 0.56, material: 'steel', movement: { axis: 'x', range: 0.03, period: 2.0 } },

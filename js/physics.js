@@ -1,4 +1,4 @@
-import { MATERIALS, generateCrackPattern, resolveShieldTier, wedgeVerts } from './target.js';
+import { MATERIALS, generateCrackPattern, resolveShieldTier, resolveBladeTier, wedgeVerts } from './target.js';
 import { RAT_VARIANTS } from './rat.js';
 
 const { Engine, Bodies, Body, Composite, Constraint, Events, World, Query } = Matter;
@@ -377,7 +377,7 @@ function maxTailSpeed() {
 }
 
 function fastEnoughToCut(blade, segment) {
-  const threshold = blade.plugin.cutSpeed ?? DEFAULT_CUT_SPEED;
+  const threshold = blade.plugin.cutSpeed;
   return Math.hypot(segment.velocity.x, segment.velocity.y) >= threshold;
 }
 
@@ -1132,19 +1132,14 @@ export function updateMovingTargets(elapsed) {
  * rather than assumed - the rope is the least directly controlled thing in the
  * game.
  */
-/**
- * Default tail speed a blade needs to cut. Rope segments whip far faster than
- * the rat - measured up to 432 px/step against the rat's 250-460 - so this sits
- * high enough that drifting into a blade is survivable and driving into one is
- * not. Per-blade override via `cutSpeed`.
- */
-export const DEFAULT_CUT_SPEED = 120;
-
 export function spawnBlades(levelBlades = []) {
   bladeBodies.forEach(b => Composite.remove(world, b));
   bladeBodies = [];
 
-  for (const bd of levelBlades) {
+  for (const raw of levelBlades) {
+    // The tier supplies the cut speed and, through plugin.tier, the look
+    // (resolveBladeTier in target.js). There is no default: it throws.
+    const bd = resolveBladeTier(raw);
     const body = Bodies.rectangle(bd.x * canvasW, bd.y * canvasH, bd.w, bd.h, {
       isStatic: true,
       label: 'blade',
@@ -1153,7 +1148,7 @@ export function spawnBlades(levelBlades = []) {
       collisionFilter: { category: CAT.BLADE, mask: MASK.BLADE },
       // `index` so a record says WHICH blade: a level can carry two, and
       // telling them apart by threshold alone fails the moment two match.
-      plugin: { w: bd.w, h: bd.h, cutSpeed: bd.cutSpeed ?? DEFAULT_CUT_SPEED, index: bladeBodies.length },
+      plugin: { w: bd.w, h: bd.h, cutSpeed: bd.cutSpeed, tier: bd.bladeTier, index: bladeBodies.length },
     });
     Composite.add(world, body);
     bladeBodies.push(body);

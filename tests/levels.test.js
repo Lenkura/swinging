@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { getLevel, saveProgress, loadProgress, LEVELS, MECHANICS, levelMechanics, LAYOUT_VERSION } from '../js/levels.js'
-import { SHIELD_TIERS, MAX_OBSERVED_CONTACT_SPEED, MAX_OBSERVED_ZONED_CONTACT_SPEED } from '../js/target.js'
+import { SHIELD_TIERS, BLADE_TIERS, MAX_OBSERVED_CONTACT_SPEED, MAX_OBSERVED_ZONED_CONTACT_SPEED } from '../js/target.js'
 import { RAT_VARIANTS } from '../js/rat.js'
 
 const SAVE_KEY = 'yoyo_progress'
@@ -222,6 +222,33 @@ describe('saveProgress', () => {
 // Shields are authored by tier, never by a raw speed. The point is that
 // a level cannot reintroduce an unreachable threshold by hand.
 // -------------------------------------------------------------------
+describe('level blade authoring', () => {
+  const blades = LEVELS.flatMap(l => (l.blades || []).map(b => ({ level: l.id, b })))
+
+  it('there are blades to check', () => {
+    expect(blades.length).toBeGreaterThan(0)
+  })
+
+  it('every blade names a known tier', () => {
+    for (const { level, b } of blades) {
+      expect(Object.keys(BLADE_TIERS), `L${level} bladeTier`).toContain(b.bladeTier)
+    }
+  })
+
+  it('no blade carries a hand-written cutSpeed', () => {
+    // The tier is the single dial AND decides the look; a raw cutSpeed would
+    // let a blade cut at one speed while being drawn as another.
+    for (const { level, b } of blades) {
+      expect(b.cutSpeed, `L${level} should use bladeTier, not cutSpeed`).toBeUndefined()
+    }
+  })
+
+  it('a dull blade lets more speed through than a sharp one', () => {
+    // The look is the promise: whatever looks duller must never cut sooner.
+    expect(BLADE_TIERS.dull.cutSpeed).toBeGreaterThan(BLADE_TIERS.sharp.cutSpeed)
+  })
+})
+
 describe('level shield authoring', () => {
   const shields = LEVELS.flatMap(l =>
     (l.targets || []).filter(t => t.isShield).map(t => ({ level: l.id, t })))

@@ -213,6 +213,37 @@ export function resolveShieldTier(td, shieldSpeedScale = 1) {
   };
 }
 
+/**
+ * Blade tiers (2026-10-05): a level writes `bladeTier`, never a raw cutSpeed -
+ * one dial, and the tier also decides how the blade is DRAWN, so its danger can
+ * be read before it is met (rule 9; shield tiers were pointless until they were
+ * tinted). Danger is inverse to the threshold: a SHARP blade cuts at a lower
+ * speed and must look the more dangerous; a DULL one lets the tail through
+ * unless it is whipped.
+ *
+ * dull 140: L12 was 165 at the heavy feel but could not fire with the hand
+ * limit (layout 6: 6 runs, max crossing 152, p90 128, 0 cut); 140 sits just
+ * above p90. L13's overhead blade (150, never crossed at the hand limit) joins
+ * it. sharp 50: L13's floor blade, deliberately brutal by the player's choice.
+ */
+export const BLADE_TIERS = {
+  dull:  { cutSpeed: 140 },
+  sharp: { cutSpeed: 50 },
+};
+
+/**
+ * Fill in a blade's cutSpeed from its tier. Returns a shallow copy. Throws on a
+ * missing or unknown tier rather than defaulting: a silent default would draw
+ * a blade whose look says nothing about what it does.
+ */
+export function resolveBladeTier(bd) {
+  const tier = BLADE_TIERS[bd?.bladeTier];
+  if (!tier) {
+    throw new Error(`Unknown bladeTier "${bd?.bladeTier}" - expected one of ${Object.keys(BLADE_TIERS).join(', ')}`);
+  }
+  return { ...bd, cutSpeed: tier.cutSpeed };
+}
+
 /** Clamp a raw damage value to the per-hit ceiling. Pure; maxHp is passed in.
  *  `fraction` defaults to the ordinary cap, so every existing call is
  *  unchanged; a spike hit passes SPIKE_CAP_FRACTION instead. */
