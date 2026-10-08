@@ -221,13 +221,17 @@ export function resolveShieldTier(td, shieldSpeedScale = 1) {
  * speed and must look the more dangerous; a DULL one lets the tail through
  * unless it is whipped.
  *
- * dull 140: L12 was 165 at the heavy feel but could not fire with the hand
- * limit (layout 6: 6 runs, max crossing 152, p90 128, 0 cut); 140 sits just
- * above p90. L13's overhead blade (150, never crossed at the hand limit) joins
- * it. sharp 50: L13's floor blade, deliberately brutal by the player's choice.
+ * dull 130: L12 was 165 at the heavy feel but could not fire with the hand
+ * limit (layout 6: 6 runs, max crossing 152, p90 128, 0 cut). 140 then cut 1
+ * of 5 runs (layout 7), every run's fastest crossing falling in 120-142, and
+ * the player judged it still too generous; 130 would have cut 3 of those 5,
+ * and rule 7 was rewritten to match (a teaching blade bites; the cut rate
+ * falls as the player learns). L13's overhead blade (never crossed at the hand
+ * limit) shares the tier. sharp 50: L13's floor blade, deliberately brutal by
+ * the player's choice.
  */
 export const BLADE_TIERS = {
-  dull:  { cutSpeed: 140 },
+  dull:  { cutSpeed: 130 },
   sharp: { cutSpeed: 50 },
 };
 

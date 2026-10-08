@@ -18,7 +18,11 @@ export const RAT_VARIANTS = {
     parHits: 5,
     blastBonus: 1.0,
     maxSpeed: 1800,
-    pushMaxSpeed: 750,   // measured human free-swing peak 720 (96%), 2026-09-12
+    // 140 for the heavy feel with the hand limit (2026-10-08, was 750 - measured
+    // peak 720 at the old physics). Human free-swing calibration, layout 7: peaks
+    // 134 and 134, so the peak sits at 96% of the meter as before. At 750 the
+    // meter and the whoosh topped out at ~18%.
+    pushMaxSpeed: 140,
     color: '#8B5E3C',
     trimColor: '#C8A882',
     outlineColor: '#4A2C14',
@@ -47,7 +51,11 @@ export const RAT_VARIANTS = {
     parHits: 4,
     blastBonus: 1.4,
     maxSpeed: 1200,
-    pushMaxSpeed: 785,   // measured human free-swing peak, 2026-09-12
+    // 165 for the heavy feel with the hand limit (2026-10-08, was 785 - the
+    // measured peak at the old physics). Calibration peaks 165 and 164 (layout 5,
+    // handcap 6000) and 139 and 154 (layout 7, the same physics): median 159,
+    // which sits at 96% of 165, the same ratio as standard.
+    pushMaxSpeed: 165,
     color: '#4A5240',
     trimColor: '#7A8A6A',
     outlineColor: '#1E221A',

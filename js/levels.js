@@ -29,8 +29,9 @@ export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab' };
  *     the hand can no longer jump, and peaks fell (~286 -> ~178 on levels).
  * 7 = blade tiers (2026-10-05): L12's blade 165 -> 140 and L13's overhead
  *     150 -> 140 ('dull'), and L10's hand zone widened 0.12 -> 0.18.
+ * 8 = the dull blade tier 140 -> 130 (2026-10-08): L12 and L13's overhead blade.
  */
-export const LAYOUT_VERSION = 7;
+export const LAYOUT_VERSION = 8;
 
 export const LEVELS = [
   // ─────────────────────────────────────────────
@@ -301,6 +302,8 @@ export const LEVELS = [
     // (3.5-25 s before), and the medium shield took 28 blocks for 3 breaks,
     // contacts topping out at 40 against 36.75. Working if: still the slowest
     // clears in Act 2, but no longer 3-10x slower - median clear under ~10 s.
+    // Measured 2026-10-08 (5 runs): median 14.5 s, 9 hits - over that line, and
+    // ACCEPTED by the player as "hard, which is okay". It is Act 2's closer.
     id: 10,
     kind: 'mixed',
     act: 2,
@@ -385,6 +388,11 @@ export const LEVELS = [
     //
     // 165 -> 140 (bladeTier 'dull', 2026-10-05). With the hand speed limit 165
     // could not fire again: 6 runs, crossings p90 128, MAX 152, 0 cut.
+    //
+    // 140 -> 130 (2026-10-08): 140 cut 1 of 5 runs and the player found it
+    // still too generous - every run's fastest crossing was 120-142. Rule 7 was
+    // rewritten with it. Working if (the new rule): about a third to half of
+    // first attempts are cut, and the cut rate FALLS across a player's attempts.
     id: 12,
     kind: 'teaching', teaches: 'blade',
     act: 3,
