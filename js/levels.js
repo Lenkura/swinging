@@ -480,7 +480,17 @@ export const LEVELS = [
       // when the recalibration proposed easing it to 90: the finale still means
       // "never let the tail drop". Judged in the task-205 playtest by whether
       // the cut rate FALLS across attempts, not by the rate itself.
-      { x: 0.527, y: 0.771, w: 412, h: 10, bladeTier: 'sharp' },
+      //
+      // SHORTENED FROM THE LEFT 2026-10-11 (was x 0.527 w 412, spanning 374-786;
+      // now 430-786, right end unchanged). Its left end sat over the tail tip at
+      // 390, so the pick-up itself dragged the tail up through it: 9 of 19 floor
+      // cuts came before any hit, 0.4-1.6 s after the grab, and the cut rate did
+      // not fall across sessions (10/18, 5/12, 4/6) - by this blade's own test,
+      // unlearnable. That was a start trap, not "keep the tail up". Still sharp;
+      // the suite now forbids any blade over the starting tail. Working if: the
+      // floor cuts that remain come after play has started, and fall across
+      // attempts.
+      { x: 0.553, y: 0.771, w: 356, h: 10, bladeTier: 'sharp' },
     ],
     targets: [
       { shape: 'rectangle', w: 60, h: 86, x: 0.86, y: 0.56, material: 'steel', movement: { axis: 'x', range: 0.03, period: 2.0 } },

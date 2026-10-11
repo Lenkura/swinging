@@ -243,6 +243,35 @@ describe('level blade authoring', () => {
     }
   })
 
+  // Every run starts with the tail lying on the floor and the pick-up lifting
+  // it, so a blade over that ground cuts runs before the player has done
+  // anything - L13's floor blade did exactly that (2026-10-11: 9 of 19 floor
+  // cuts came before any hit, 0.4-1.6 s after the grab, flat across sessions).
+  // The danger zone is the tail's resting span (both rats, plus a margin) up to
+  // one tail length above the floor - everything the tail can sweep while the
+  // rat is still on the ground. Canvas and ground values duplicate main.js and
+  // physics.js for the same reason as the movement-zone block below.
+  it('no blade lies over the tail where a run starts', () => {
+    const W = 1100, H = 620, GROUND_TOP = H - 40, MARGIN = 15
+    const radii = [18, 22]   // standard, heavy
+    for (const l of LEVELS) {
+      if (!l.blades) continue
+      const psl = l.pushStringLength || l.stringLength
+      const ratX = l.pivot.x * W
+      const left = Math.min(...radii.map(r => ratX - r * 0.85)) - MARGIN
+      const right = Math.max(...radii.map(r => ratX - r * 0.85 + psl)) + MARGIN
+      const top = GROUND_TOP - psl
+      for (const b of l.blades) {
+        const a = (b.angle || 0) * Math.PI / 180
+        const hw = (Math.abs(b.w * Math.cos(a)) + Math.abs(b.h * Math.sin(a))) / 2
+        const hh = (Math.abs(b.w * Math.sin(a)) + Math.abs(b.h * Math.cos(a))) / 2
+        const cx = b.x * W, cy = b.y * H
+        const overlaps = cx - hw < right && cx + hw > left && cy - hh < GROUND_TOP && cy + hh > top
+        expect(overlaps, `L${l.id} blade at x ${Math.round(cx - hw)}-${Math.round(cx + hw)} lies over the starting tail (${Math.round(left)}-${Math.round(right)})`).toBe(false)
+      }
+    }
+  })
+
   it('a dull blade lets more speed through than a sharp one', () => {
     // The look is the promise: whatever looks duller must never cut sooner.
     expect(BLADE_TIERS.dull.cutSpeed).toBeGreaterThan(BLADE_TIERS.sharp.cutSpeed)
