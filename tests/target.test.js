@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   getFragmentVerts, generateCrackPattern, MATERIALS,
-  applyDamageCap, MAX_HIT_DAMAGE_FRACTION,
+  applyDamageCap, MAX_HIT_DAMAGE_FRACTION, hitDamage, DAMAGE_EXPONENT,
   SHIELD_TIERS, resolveShieldTier, MAX_OBSERVED_CONTACT_SPEED,
   BLADE_TIERS, resolveBladeTier,
   SPIKE_CAP_FRACTION, SPIKE_WINDOW, SPIKE_DIRECTIONS, wedgeVerts, isSpikeHit,
@@ -109,6 +109,44 @@ describe('generateCrackPattern', () => {
 // outright. Asserted against MAX_HIT_DAMAGE_FRACTION rather than the
 // literal 40, so retuning the fraction stays legal (L0352).
 // -------------------------------------------------------------------
+// -------------------------------------------------------------------
+// hitDamage — fewer, bigger hits (2026-10-11). Anchors are the design's
+// promises in HP before angle/material/rat factors: a typical tap does a
+// little, a built-up swing reaches the cap.
+// -------------------------------------------------------------------
+describe('hitDamage', () => {
+  const HP = 100
+
+  it('a typical tap (36 px/step, the median human contact) does about 11 HP', () => {
+    expect(hitDamage(36)).toBeGreaterThan(9)
+    expect(hitDamage(36)).toBeLessThan(13)
+  })
+
+  it('a built-up 60 px/step contact reaches the ordinary cap', () => {
+    expect(applyDamageCap(hitDamage(60), HP)).toBe(HP * MAX_HIT_DAMAGE_FRACTION)
+  })
+
+  it('goes as the cube of speed - doubling speed is worth 8x', () => {
+    expect(DAMAGE_EXPONENT).toBe(3)
+    expect(hitDamage(40) / hitDamage(20)).toBeCloseTo(8, 10)
+  })
+
+  it('scales linearly with angle, material and rat', () => {
+    const base = hitDamage(40)
+    expect(hitDamage(40, 0.5)).toBeCloseTo(base * 0.5, 10)
+    expect(hitDamage(40, 1, 1.15)).toBeCloseTo(base * 1.15, 10)
+    expect(hitDamage(40, 1, 1, 1.4)).toBeCloseTo(base * 1.4, 10)
+  })
+
+  it('does nothing at zero speed', () => {
+    expect(hitDamage(0)).toBe(0)
+  })
+
+  it('a big hit is worth half the rat: two capped hits clear a level', () => {
+    expect(MAX_HIT_DAMAGE_FRACTION).toBe(0.5)
+  })
+})
+
 describe('applyDamageCap', () => {
   const HP = 100
   const ceiling = HP * MAX_HIT_DAMAGE_FRACTION

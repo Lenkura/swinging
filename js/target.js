@@ -14,8 +14,12 @@
  * particle burst all read the raw uncapped value, so a monster hit still feels
  * enormous while removing 40 HP - and the feedback constants in main.js stay
  * tuned against raw damage, exactly as they were.
+ *
+ * 0.40 -> 0.50 on 2026-10-11 with the speed-cubed curve (hitDamage): the game
+ * now asks for fewer, bigger hits, so a big hit is worth half the rat and two
+ * clear a level. The bound is still needed - cubing lengthens the tail.
  */
-export const MAX_HIT_DAMAGE_FRACTION = 0.40;
+export const MAX_HIT_DAMAGE_FRACTION = 0.50;
 
 /**
  * The per-hit ceiling for a hit that lands on a wedge's SPIKE.
@@ -246,6 +250,27 @@ export function resolveBladeTier(bd) {
     throw new Error(`Unknown bladeTier "${bd?.bladeTier}" - expected one of ${Object.keys(BLADE_TIERS).join(', ')}`);
   }
   return { ...bd, cutSpeed: tier.cutSpeed };
+}
+
+/**
+ * The damage curve (2026-10-11, task 227): fewer, bigger hits. Damage goes as
+ * speed CUBED, so a tap does little and a built-up swing does a lot, and there
+ * is no longer a combo multiplier - it paid ~3x for rapid taps at the same
+ * speed (332 human hits, layouts 6-8), and with the 40% cap a 40 px/step tap
+ * at x2 combo reached the ceiling, so building speed bought nothing.
+ *
+ * DAMAGE_EXPONENT and DAMAGE_SCALE are ONE dial: change one, re-derive the
+ * other. 4320 anchors a 36 px/step contact (the median human contact) at ~11 HP
+ * and 60 px/step at the 50 HP cap, before angle, material and rat factors.
+ * The feedback constants in main.js (SHAKE_GATE, damageIntensity's divisor,
+ * the shake divisor) are in raw-damage units and are derived from this curve.
+ */
+export const DAMAGE_EXPONENT = 3;
+export const DAMAGE_SCALE = 4320;
+
+/** Raw (uncapped) damage for one hit. Pure. */
+export function hitDamage(speed, angleFactor = 1, yoyoDamage = 1, impactMultiplier = 1) {
+  return Math.pow(speed, DAMAGE_EXPONENT) * angleFactor * yoyoDamage * impactMultiplier / DAMAGE_SCALE;
 }
 
 /** Clamp a raw damage value to the per-hit ceiling. Pure; maxHp is passed in.

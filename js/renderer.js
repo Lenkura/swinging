@@ -80,7 +80,6 @@ export function draw({
   angularSpeed,
   hpFraction = 1.0,
   hitCount = 0,
-  comboCount = 0,
   hitLabel = null,
   shake = 0,
   flash = false,
@@ -142,7 +141,6 @@ export function draw({
   if (state === 'READY' && grabTip) drawGrabHint(grabTip);
   drawHpBar(hpFraction);
   drawHitCounter(hitCount);
-  drawCombo(comboCount);
   if (hitLabel && hitLabel.alpha > 0) drawHitLabel(hitLabel);
   ctx.restore();
 }
@@ -1109,15 +1107,4 @@ function drawHitLabel({ text, x, y, alpha, color }) {
   ctx.fillText(text, x, y - 30);
   ctx.textAlign = 'left';
   ctx.globalAlpha = 1;
-}
-
-function drawCombo(combo) {
-  if (combo < 2) return;
-  const mult = Math.min(1 + (combo - 1) * 0.5, 3.0).toFixed(1);
-  const hue = Math.max(0, 60 - (combo - 2) * 15); // yellow → orange → red
-  ctx.fillStyle = `hsl(${hue}, 100%, 60%)`;
-  ctx.font = `bold ${14 + Math.min(combo, 5) * 2}px system-ui`;
-  ctx.textAlign = 'right';
-  ctx.fillText(`${combo}× COMBO  ${mult}x`, canvasW - 20, canvasH - 96);
-  ctx.textAlign = 'left';
 }

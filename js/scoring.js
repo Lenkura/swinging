@@ -5,6 +5,5 @@ export function calcPushScore(hits, parHits = 1) {
   return Math.max(200, 3000 - (hits - parHits) * 500);
 }
 
-export function comboMultiplier(comboCount) {
-  return Math.min(1 + comboCount * 0.5, 3.0);
-}
+// comboMultiplier was removed on 2026-10-11: it paid ~3x for rapid taps, and
+// the game now rewards fewer, bigger hits (hitDamage in target.js).

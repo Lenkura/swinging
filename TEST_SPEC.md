@@ -116,28 +116,28 @@ See CLAUDE.md → **Materials** for what a campaign material does now.
 
 ---
 
-## Combo System (Push Mode)
+## Damage Curve
 
-**Source:** `js/main.js` — `comboCount`, `comboTimer`, `COMBO_WINDOW`
+**Source:** `js/target.js` — `hitDamage`, `DAMAGE_EXPONENT`, `DAMAGE_SCALE`, `MAX_HIT_DAMAGE_FRACTION`
 **Priority:** High
+
+The combo system was removed on 2026-10-11: it paid ~3× for rapid taps at the same speed.
+Damage now goes as speed cubed, so the game rewards fewer, bigger hits.
 
 ### Expected behaviours
 
 | # | Behaviour | Test type | Priority |
 |---|---|---|---|
-| 1 | First hit has multiplier 1.0× (comboCount = 0 pre-hit) | Happy path | High |
-| 2 | Second hit within window has multiplier 1.5× | Happy path | High |
-| 3 | Third hit within window has multiplier 2.0× | Happy path | High |
-| 4 | Multiplier caps at 3.0× (hit 5+) | Boundary | High |
-| 5 | comboCount resets to 0 after COMBO_WINDOW elapses with no hit | Unhappy path | High |
-| 6 | comboTimer resets to COMBO_WINDOW on each registered hit | Happy path | High |
-| 7 | Combo does not advance when hitCooldown is active (hit ignored) | Unhappy path | High |
-| 8 | comboCount resets on `startLevel()` | Boundary | Medium |
+| 1 | A 36 px/step contact (the median human contact) does ~11 HP before angle, material and rat factors | Happy path | High |
+| 2 | A 60 px/step contact reaches the 50 HP ordinary cap | Boundary | High |
+| 3 | Damage rises with the cube of speed: doubling speed multiplies it by 8 | Happy path | High |
+| 4 | angleFactor, yoyoDamage and impactMultiplier each scale damage linearly | Happy path | Medium |
+| 5 | The cap clamps the HP taken, not the raw value (feedback reads raw) | Boundary | High |
 
 ### Edge cases and unhappy paths
 
-- Two hits at exact COMBO_WINDOW boundary — combo should reset (timer ≤ 0 before second hit)
-- Combo multiplier formula: `Math.min(1 + comboCount * 0.5, 3.0)` where `comboCount` is pre-increment
+- A zero-speed contact does no damage
+- A spike hit uses `SPIKE_CAP_FRACTION` (0.65) instead of the ordinary 0.50 cap
 
 ---
 
@@ -187,7 +187,7 @@ Push mode is the only input mode. The pivot follows the pointer at all times (mo
 ### Notes
 
 - `calcPushScore` is a pure function: `Math.max(200, 3000 - (hits - 1) * 500)`
-- Damage formula (integration, deferred): `speed × angleFactor × material.yoyoDamage × impactMultiplier × comboMultiplier / 15`; HP floor is 0
+- Damage formula: `hitDamage` in `target.js` — `speed³ × angleFactor × material.yoyoDamage × impactMultiplier / DAMAGE_SCALE`, then capped; HP floor is 0 (see **Damage Curve**)
 - Hit cooldown (integration, deferred): 0.35s; a second collision within the window must not decrement `yoyoHp` or increment `hitCount`
 
 ---

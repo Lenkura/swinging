@@ -5,9 +5,9 @@ import * as Particles from './particles.js';
 import * as UI from './ui.js';
 import { RAT_VARIANTS } from './rat.js';
 import { LEVELS, getLevel, saveProgress, loadProgress } from './levels.js';
-import { generateCrackPattern, applyDamageCap, isSpikeHit, SPIKE_CAP_FRACTION, MAX_HIT_DAMAGE_FRACTION } from './target.js';
-import { playHit, playShatter, playComboTone, playShieldBlock, playShieldBreak, playBladeGraze, startWhoosh, updateWhoosh, stopWhoosh } from './audio.js';
-import { calcPushScore, comboMultiplier } from './scoring.js';
+import { generateCrackPattern, applyDamageCap, hitDamage, isSpikeHit, SPIKE_CAP_FRACTION, MAX_HIT_DAMAGE_FRACTION } from './target.js';
+import { playHit, playShatter, playShieldBlock, playShieldBreak, playBladeGraze, startWhoosh, updateWhoosh, stopWhoosh } from './audio.js';
+import { calcPushScore } from './scoring.js';
 
 // --- Dev instrumentation (?dev=1) ---------------------------------------
 // Dynamically imported so a normal player never fetches js/dev/*. Every call
@@ -79,20 +79,24 @@ fitToViewport();
 // there is no jump left to make.
 const GRAB_RADIUS = 44;   // the tail tip is a 5px body; this is a touch target
 const RAT_MAX_HP = 100;
-// px²·step⁻² per HP — raise to nerf damage, lower to buff.
-// TUNING GROUP: three feedback constants below are expressed in raw damage units and so
-// are derived from this value — damageIntensity's 600, SHAKE_GATE (180) and the /120 shake
-// divisor. Lowering DAMAGE_SCALE raises damage, so those three scale in the SAME direction
-// by the SAME factor, in the same commit. At DAMAGE_SCALE 200 they were 240, 120 and 80.
-// Those three read rawDamage, NOT the capped value (see applyDamageCap in target.js), so
-// the per-hit cap does not silently mute them - it bounds play, not feel.
-const DAMAGE_SCALE = 80;
-// Screen shake and hit-stop fire above this raw damage. Set at the measured p90 of human
-// hits (182 over 880 hits, 2026-09-19), so roughly one hit in ten shakes: an event, not a
-// constant. It was 300, which fired on 3.9% of hits - while 54.5% of hits were taking the
-// full capped 40 HP, so the hits doing the most visible damage to the HP bar mostly got no
-// shake at all. See task 136.
-const SHAKE_GATE = 180;
+// TUNING GROUP: the damage curve lives in target.js (hitDamage: DAMAGE_EXPONENT and
+// DAMAGE_SCALE). Three feedback constants here are in raw-damage units and are derived
+// from that curve: damageIntensity's divisor (DAMAGE_INTENSITY_SCALE), SHAKE_GATE and
+// SHAKE_DIVISOR. Change the curve and re-derive all three in the same commit. They read
+// rawDamage, NOT the capped value (see applyDamageCap), so the cap bounds play, not feel.
+//
+// Re-derived 2026-10-11 for the speed-cubed curve by replaying 332 human hits (layouts
+// 6-8) through it: raw p50 9.5, p90 23.3, max 75. The old values (600 / 180 / 120) were
+// set at the pre-heavy-feel physics, where raw p90 was 182; at the heavy feel raw damage
+// peaked near 70, so shake and hit-stop had stopped firing on any hit at all.
+//
+// Shake and hit-stop fire above SHAKE_GATE: the p90, so about one hit in ten shakes - an
+// event, not a constant (task 136).
+const SHAKE_GATE = 23;
+// p90 -> intensity 0.55, as before: the root spreads the common range and big hits saturate.
+const DAMAGE_INTENSITY_SCALE = 77;
+// 1.5px of shake at the gate, as the old /120 gave at its gate.
+const SHAKE_DIVISOR = 15.5;
 
 let gameState = 'PICKER';
 let currentLevelId = 1;
@@ -100,9 +104,6 @@ let selectedVariant = 'standard';
 let ratHp = RAT_MAX_HP;
 let hitCount = 0;
 let hitCooldown = 0;
-let comboCount = 0;
-let comboTimer = 0;
-const COMBO_WINDOW = 1.0;
 let hitLabel = { text: '', x: 0, y: 0, timer: 0, color: '#fff' };
 const HIT_LABEL_DURATION = 0.7;
 let shakeTimer = 0;
@@ -141,12 +142,12 @@ function computePivot(level) {
   };
 }
 
-// Square root, not linear. Raw damage is heavily right-skewed (880 human hits: p25 21,
-// p50 46, p90 182, max 1015), and a linear raw/600 left the median hit at 0.08 intensity
-// with 59% of hits below 0.10 - the burst scaling was effectively dead. The root spreads
-// the common range (p50 0.28, p90 0.55) while monster hits still saturate on top.
+// Square root, not linear. Raw damage is heavily right-skewed, and a linear scale left the
+// median hit near 0.08 intensity with most hits below 0.10 - the burst scaling was
+// effectively dead (880 hits, 2026-09-19). The root spreads the common range while big
+// hits still saturate on top; the divisor is in the tuning group above.
 function damageIntensity(damage) {
-  return Math.min(Math.sqrt(Math.max(damage, 0) / 600), 1); // 600 is in the tuning group
+  return Math.min(Math.sqrt(Math.max(damage, 0) / DAMAGE_INTENSITY_SCALE), 1);
 }
 
 // Three-part impact burst: red blood splash (rat), material-colored chunk
@@ -245,14 +246,11 @@ Physics.on('yoyo-hit-target', ({ target, yoyo, speed, hitPoint, material, angleF
       return;
     }
 
-    const cm = comboMultiplier(comboCount);
-    comboCount++;
-    comboTimer = COMBO_WINDOW;
-
     // rawDamage drives how the hit FEELS - shake, hit-stop, particle burst - and
     // is deliberately unbounded, so a monster swing still reads as one. Only the
     // HP subtraction is capped, which is what stops a single hit ending a level.
-    const rawDamage = speed * speed * af * (material.yoyoDamage || 1.0) * (yoyo.plugin.impactMultiplier || 1.0) * cm / DAMAGE_SCALE;
+    // No combo multiplier since 2026-10-11: it paid for rapid taps (hitDamage).
+    const rawDamage = hitDamage(speed, af, material.yoyoDamage || 1.0, yoyo.plugin.impactMultiplier || 1.0);
     // A wedge rewards being run onto its SPIKE by raising THIS hit's
     // ceiling, not by multiplying damage: over half of all hits already clamp
     // at the ordinary cap, so a multiplier would be invisible exactly on the
@@ -264,14 +262,15 @@ Physics.on('yoyo-hit-target', ({ target, yoyo, speed, hitPoint, material, angleF
     ratHp = Math.max(0, ratHp - damage);
     hitCount++;
     hitCooldown = 0.35;
-    playHit(target.plugin.materialKey, Math.min(rawDamage / RAT_MAX_HP, 1), comboCount);
-    playComboTone(comboCount);
+    playHit(target.plugin.materialKey, Math.min(rawDamage / RAT_MAX_HP, 1), rawDamage > SHAKE_GATE);
 
     Telemetry.recordHit({
       kind: 'damage', speed, angleFactor: af, material: target.plugin.materialKey,
       // Both, on purpose: once damage is capped it reads as a flat ceiling, and
       // the tail that justified the cap would be invisible to the next analysis.
-      damage, rawDamage, combo: comboCount, multiplier: cm, hpAfter: ratHp, hitIndex: hitCount,
+      // combo/multiplier stay in the schema (always 0 and 1 since the combo was
+      // removed, 2026-10-11) so older run documents and the report still line up.
+      damage, rawDamage, combo: 0, multiplier: 1, hpAfter: ratHp, hitIndex: hitCount,
       // Recorded on every hit at a wedge, hit or miss of the face, so the
       // window and the raised cap can be tuned from the distribution rather
       // than from anecdote - and so "did players find the spike?" is answerable.
@@ -294,9 +293,9 @@ Physics.on('yoyo-hit-target', ({ target, yoyo, speed, hitPoint, material, angleF
     squashTimer = SQUASH_DURATION;
 
     if (rawDamage > SHAKE_GATE) {
-      // /120 keeps the shake at the gate at 1.5px, as /200 did at the old gate of
-      // 300. Left at /200 the new gate would open on a 0.9px shake nobody can see.
-      shakeIntensity = Math.min(rawDamage / 120, 10);
+      // 1.5px at the gate; a divisor left over from a different gate would open
+      // on a shake too small to see (task 136).
+      shakeIntensity = Math.min(rawDamage / SHAKE_DIVISOR, 10);
       shakeTimer = SHAKE_DURATION;
       hitStopTimer = 0.04 + 0.04 * intensity; // 40-80ms, same threshold as shake
     }
@@ -435,8 +434,6 @@ function startLevel() {
   stuckTimer = 0;
   snagHintShown = false;
   hitCooldown = 0;
-  comboCount = 0;
-  comboTimer = 0;
   hitLabel = { text: '', x: 0, y: 0, timer: 0, color: '#fff' };
   shakeTimer = 0;
   shakeIntensity = 0;
@@ -501,7 +498,7 @@ function startLevel() {
 /** Hand control to the player: telemetry starts here, not at spawn. */
 function beginSwinging() {
   const level = currentLevel();
-  UI.setHint(level.hint || 'Move the mouse to swing the rat! Chain hits for a combo bonus.');
+  UI.setHint(level.hint || 'Move the mouse to swing the rat! Build up speed before you hit.');
   Telemetry.startRun({
     level: level.id, levelName: level.name, variant: selectedVariant,
     source: devSource, seed: devSeed,
@@ -556,10 +553,6 @@ function gameLoop(timestamp) {
       Physics.step(dt * 1000);
       if (hitCooldown > 0) hitCooldown -= dt;
       if (yankCooldown > 0) yankCooldown -= dt;
-      if (comboTimer > 0) {
-        comboTimer -= dt;
-        if (comboTimer <= 0) comboCount = 0;
-      }
     }
     Particles.update(dt);
     // Airborne giblets shed blood drips on their spawn-time cadence
@@ -653,7 +646,7 @@ function gameLoop(timestamp) {
       UI.setHint('Rope snagged? Click to yank it free.');
       snagHintShown = true;
     } else if (stuckTimer === 0 && snagHintShown) {
-      UI.setHint(currentLevel().hint || 'Move the mouse to swing the rat! Chain hits for a combo bonus.');
+      UI.setHint(currentLevel().hint || 'Move the mouse to swing the rat! Build up speed before you hit.');
       snagHintShown = false;
     }
   }
@@ -694,7 +687,6 @@ function gameLoop(timestamp) {
     angularSpeed,
     hpFraction: ratHp / RAT_MAX_HP,
     hitCount,
-    comboCount,
     hitLabel: { ...hitLabel, alpha: hitLabel.timer / HIT_LABEL_DURATION },
     shake: shakeTimer > 0 ? shakeIntensity * (shakeTimer / SHAKE_DURATION) : 0,
     flash: flashTimer > 0,
@@ -745,7 +737,7 @@ if (DEV) {
     canvas,
     getState: () => ({
       gameState, level: currentLevelId, variant: selectedVariant,
-      hp: ratHp, maxHp: RAT_MAX_HP, hitCount, comboCount,
+      hp: ratHp, maxHp: RAT_MAX_HP, hitCount,
       stringLength, pivot: { ...pivot },
     }),
     setFixedDt: s => { devFixedDt = s; },
