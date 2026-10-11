@@ -30,8 +30,11 @@ export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab' };
  * 7 = blade tiers (2026-10-05): L12's blade 165 -> 140 and L13's overhead
  *     150 -> 140 ('dull'), and L10's hand zone widened 0.12 -> 0.18.
  * 8 = the dull blade tier 140 -> 130 (2026-10-08): L12 and L13's overhead blade.
+ * 9 = fewer, bigger hits (2026-10-11): damage goes as speed cubed with no
+ *     combo and a 50% cap, so every hit means something different; L6 re-laid
+ *     as 'Wind-Up'; L13's floor blade shortened off the starting tail.
  */
-export const LAYOUT_VERSION = 8;
+export const LAYOUT_VERSION = 9;
 
 export const LEVELS = [
   // ─────────────────────────────────────────────
@@ -168,26 +171,42 @@ export const LEVELS = [
     hint: 'That spike is the dangerous end. Swing PAST it and run the rat onto the point for a much deeper hit.',
   },
   {
-    // MIXED closer for Act 1: the first level with two targets, one on each side
-    // of a central start, and the right one drifting. The swing has to be
-    // reversed rather than repeated - built only from what L1-L4 taught.
-    // Working if: clears stay >= 90% but take longer than any teaching level.
+    // MIXED closer for Act 1: THE WIND-UP (re-laid 2026-10-11, task 229; was
+    // 'Both Ways'). Act 1 asks "can you build and aim speed?", and since damage
+    // went to speed cubed with no combo (task 227) that is the whole game: a
+    // tap does ~11 HP, a built-up swing up to the cap.
+    //
+    // Why the old layout went: two targets either side of a central start made
+    // a ping-pong level - 91% of its hit gaps were under 0.6 s, the highest of
+    // any level, rewarded by the combo that no longer exists.
+    //
+    // The layout: ONE steel spike low on the right, its point facing WEST - into
+    // the open space - so the hit that pays is a big downswing arriving at the
+    // bottom of its arc (where a swing is fastest) travelling east onto the
+    // point, taking the spike's 65 HP cap. Everything left of it is open room to
+    // wind up, and the tail starts there. It bobs slowly (moving, taught in L4),
+    // so the release is timed as well as built. A longer tail (170) for a
+    // bigger arc. An open level cannot STOP a tap - the pointer is the hand -
+    // so the layout's job is to make the wind-up pay and give it room.
+    //
+    // Working if (stated before measuring): L6's median contact speed is the
+    // highest in Act 1, at least a third of its hits are spike hits, and
+    // runs clear in about 3 hits - against ~9 for tapping (the 2026-10-11 replay).
     id: 6,
     kind: 'mixed',
     act: 1,
-    name: 'Both Ways',
+    name: 'Wind-Up',
     background: ['#2e2a14', '#1a1608'],
     groundColor: '#100e04',
-    pivot: { x: 0.50, y: 0.36 },
-    stringLength: 130,
-    pushStringLength: 150,
+    pivot: { x: 0.18, y: 0.40 },
+    stringLength: 150,
+    pushStringLength: 170,
     targets: [
-      { shape: 'rectangle', w: 60, h: 80, x: 0.20, y: 0.62, material: 'wood' },
-      { shape: 'circle', r: 30, x: 0.80, y: 0.58, material: 'glass', movement: { axis: 'y', range: 0.05, period: 2.8 } },
+      { shape: 'wedge', size: 92, x: 0.78, y: 0.82, spikeDir: 'w', material: 'steel', movement: { axis: 'y', range: 0.04, period: 3.0 } },
     ],
     parScore: 2000,
     pushParScore: 3000,
-    hint: 'Targets on both sides. Reverse the swing - do not just keep going one way.',
+    hint: 'Wind the rat up in the open, then bring it down onto the spike. One big swing beats five small taps.',
   },
 
   // ─────────────────────────────────────────────
