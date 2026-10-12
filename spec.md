@@ -62,5 +62,5 @@ with zero build step keeps it instantly playable via any static file server.
 ## Key Users
 
 - Player — single user playing through the 9-level campaign in a browser
-- Developer — extends levels/rat variants/materials per the "Adding Content"
-  guidance in CLAUDE.md
+- Developer — extends levels/rat variants/materials per the guidance in
+  `docs/adding-content.md`

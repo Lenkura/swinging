@@ -43,7 +43,7 @@ export const LEVELS = [
   // then a mixed closer. There is no zone in this act, so once the tail is
   // grabbed the hand goes anywhere - `pivot` only sets where the rat starts.
   // The real levers here are rope length and where the target sits.
-  // Materials are flavour (CLAUDE.md > Level Design): each level teaches a
+  // Materials are flavour (docs/level-design.md): each level teaches a
   // swing, not a material.
   // ─────────────────────────────────────────────
   {
