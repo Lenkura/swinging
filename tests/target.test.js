@@ -117,13 +117,19 @@ describe('generateCrackPattern', () => {
 describe('hitDamage', () => {
   const HP = 100
 
-  it('a typical tap (36 px/step, the median human contact) does about 11 HP', () => {
-    expect(hitDamage(36)).toBeGreaterThan(9)
-    expect(hitDamage(36)).toBeLessThan(13)
+  it('a slow 25 px/step tap does a little damage (under 10 HP)', () => {
+    expect(hitDamage(25)).toBeGreaterThan(5)
+    expect(hitDamage(25)).toBeLessThan(10)
   })
 
-  it('a built-up 60 px/step contact reaches the ordinary cap', () => {
-    expect(applyDamageCap(hitDamage(60), HP)).toBe(HP * MAX_HIT_DAMAGE_FRACTION)
+  it('a 36 px/step contact does about 22 HP', () => {
+    expect(hitDamage(36)).toBeGreaterThan(19)
+    expect(hitDamage(36)).toBeLessThan(25)
+  })
+
+  it('a built-up 48 px/step contact (the top tenth of human hits) reaches the ordinary cap', () => {
+    expect(applyDamageCap(hitDamage(48), HP)).toBe(HP * MAX_HIT_DAMAGE_FRACTION)
+    expect(hitDamage(44)).toBeLessThan(HP * MAX_HIT_DAMAGE_FRACTION)
   })
 
   it('goes as the cube of speed - doubling speed is worth 8x', () => {

@@ -128,8 +128,8 @@ Damage now goes as speed cubed, so the game rewards fewer, bigger hits.
 
 | # | Behaviour | Test type | Priority |
 |---|---|---|---|
-| 1 | A 36 px/step contact (the median human contact) does ~11 HP before angle, material and rat factors | Happy path | High |
-| 2 | A 60 px/step contact reaches the 50 HP ordinary cap | Boundary | High |
+| 1 | A slow 25 px/step tap does a little damage (5–10 HP); a 36 px/step contact does ~22 HP — before angle, material and rat factors | Happy path | High |
+| 2 | A 48 px/step contact (the top tenth of human contacts) reaches the 50 HP ordinary cap; 44 does not | Boundary | High |
 | 3 | Damage rises with the cube of speed: doubling speed multiplies it by 8 | Happy path | High |
 | 4 | angleFactor, yoyoDamage and impactMultiplier each scale damage linearly | Happy path | Medium |
 | 5 | The cap clamps the HP taken, not the raw value (feedback reads raw) | Boundary | High |

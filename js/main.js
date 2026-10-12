@@ -90,13 +90,17 @@ const RAT_MAX_HP = 100;
 // set at the pre-heavy-feel physics, where raw p90 was 182; at the heavy feel raw damage
 // peaked near 70, so shake and hit-stop had stopped firing on any hit at all.
 //
+// Re-derived 2026-10-12 when DAMAGE_SCALE halved (x2 damage) by replaying the 345
+// layout-9 human hits through the new curve: raw p50 16.8, p90 37.4, max 92. All three
+// rose with damage - a smaller DAMAGE_SCALE means BIGGER raw numbers, so bigger thresholds.
+//
 // Shake and hit-stop fire above SHAKE_GATE: the p90, so about one hit in ten shakes - an
 // event, not a constant (task 136).
-const SHAKE_GATE = 23;
+const SHAKE_GATE = 37;
 // p90 -> intensity 0.55, as before: the root spreads the common range and big hits saturate.
-const DAMAGE_INTENSITY_SCALE = 77;
+const DAMAGE_INTENSITY_SCALE = 123;
 // 1.5px of shake at the gate, as the old /120 gave at its gate.
-const SHAKE_DIVISOR = 15.5;
+const SHAKE_DIVISOR = 25;
 
 let gameState = 'PICKER';
 let currentLevelId = 1;

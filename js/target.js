@@ -260,13 +260,16 @@ export function resolveBladeTier(bd) {
  * at x2 combo reached the ceiling, so building speed bought nothing.
  *
  * DAMAGE_EXPONENT and DAMAGE_SCALE are ONE dial: change one, re-derive the
- * other. 4320 anchors a 36 px/step contact (the median human contact) at ~11 HP
- * and 60 px/step at the 50 HP cap, before angle, material and rat factors.
+ * other. 2160 anchors a 36 px/step contact at ~22 HP, a 25 px/step tap at ~7,
+ * and ~48 px/step at the 50 HP cap, before angle, material and rat factors.
+ * It was 4320 (cap at 60 px/step) until 2026-10-12: of 345 layout-9 human hits
+ * none reached 60 and only 3 reached 50 (p90 46), so levels took 7-18 hits.
+ * Halving the scale (x2 damage) replays those same hits at 3-9 a level.
  * The feedback constants in main.js (SHAKE_GATE, damageIntensity's divisor,
  * the shake divisor) are in raw-damage units and are derived from this curve.
  */
 export const DAMAGE_EXPONENT = 3;
-export const DAMAGE_SCALE = 4320;
+export const DAMAGE_SCALE = 2160;
 
 /** Raw (uncapped) damage for one hit. Pure. */
 export function hitDamage(speed, angleFactor = 1, yoyoDamage = 1, impactMultiplier = 1) {

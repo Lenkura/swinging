@@ -33,8 +33,10 @@ export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab' };
  * 9 = fewer, bigger hits (2026-10-11): damage goes as speed cubed with no
  *     combo and a 50% cap, so every hit means something different; L6 re-laid
  *     as 'Wind-Up'; L13's floor blade shortened off the starting tail.
+ * 10 = damage doubled (2026-10-12): DAMAGE_SCALE 4320 -> 2160, because layout-9
+ *     play took 7-18 hits a level and human contacts never reached the old cap speed.
  */
-export const LAYOUT_VERSION = 9;
+export const LAYOUT_VERSION = 10;
 
 export const LEVELS = [
   // ─────────────────────────────────────────────
