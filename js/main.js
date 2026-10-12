@@ -93,14 +93,16 @@ const RAT_MAX_HP = 100;
 // Re-derived 2026-10-12 when DAMAGE_SCALE halved (x2 damage) by replaying the 345
 // layout-9 human hits through the new curve: raw p50 16.8, p90 37.4, max 92. All three
 // rose with damage - a smaller DAMAGE_SCALE means BIGGER raw numbers, so bigger thresholds.
+// Then re-measured on the 187 layout-10 human hits themselves (raw p50 22.1, p90 54.4):
+// players arrived faster once speed paid (contact p50 33 -> 38), so 37 shook 24% of hits.
 //
 // Shake and hit-stop fire above SHAKE_GATE: the p90, so about one hit in ten shakes - an
 // event, not a constant (task 136).
-const SHAKE_GATE = 37;
+const SHAKE_GATE = 54;
 // p90 -> intensity 0.55, as before: the root spreads the common range and big hits saturate.
-const DAMAGE_INTENSITY_SCALE = 123;
+const DAMAGE_INTENSITY_SCALE = 180;
 // 1.5px of shake at the gate, as the old /120 gave at its gate.
-const SHAKE_DIVISOR = 25;
+const SHAKE_DIVISOR = 36;
 
 let gameState = 'PICKER';
 let currentLevelId = 1;
