@@ -15,6 +15,8 @@ export const RAT_VARIANTS = {
     // median of 9 runs, then CONFIRMED on the task-205 playtest: median 5 hits
     // over 76 cleared runs across all 13 levels (L1 alone read 6, on 5 runs).
     // (4 was the measured L1 median at the old physics, 2026-09-13.)
+    // Kept at 5 under fewer, bigger hits (layout 10, 2026-10-12): L1 median 5.5
+    // on 6 runs - L1 read one above par last time too.
     parHits: 5,
     blastBonus: 1.0,
     maxSpeed: 1800,
@@ -48,6 +50,8 @@ export const RAT_VARIANTS = {
     // standard with no data, then CONFIRMED on the task-205 playtest: median 4
     // hits over 70 cleared runs across all 13 levels, L1 also 4 (6 runs).
     // (3 was the measured L1 median at the old physics, 2026-09-13.)
+    // Kept at 4 under fewer, bigger hits (layout 10, 2026-10-12): median 4 hits
+    // over 32 cleared runs across 9 levels, L1 3.5 (6 runs).
     parHits: 4,
     blastBonus: 1.4,
     maxSpeed: 1200,
