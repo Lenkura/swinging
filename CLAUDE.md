@@ -112,7 +112,18 @@ At the start of every session in this project directory, before doing any work:
 1. **Skip flag:** If the user's first message contains `--skip`, bypass the briefing
    entirely and proceed directly to their request.
 
-2. Read `project-state.json` for `current_activity` and `action_plan`.
+2. Get `current_activity`, `action_plan`, and `open_questions` by running this exact command
+   with the PowerShell tool, from this directory, with no arguments added:
+
+   ```powershell
+   & "$env:FRAMEWORKLITE_HOME\scripts\Get-SessionBriefing.ps1"
+   ```
+
+   It prints only the live items, the 5 most recently finished ones and the open questions, so
+   the briefing costs the same however large `project-state.json` grows. Do **not** Read
+   `project-state.json` instead — whatever is read here stays in context all session. Only if
+   the command fails (a `BRIEFING-SCRIPT:` line, or `FRAMEWORKLITE_HOME` unset) fall back to
+   reading the file, and show the failure line in the briefing so it gets fixed.
 
 3. Read the **Motivation** (first sentence of the Overview or Motivation section) from
    `spec.md` in this directory. **Missing-file guard:** if `spec.md` does not exist,
