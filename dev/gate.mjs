@@ -39,7 +39,16 @@ const CASES = [
   { purpose: 'the swing',        level: 1,  variant: 'standard', seed: 42,  maxHits: 30, yankEvery: 1.5 },
   { purpose: 'the swing, heavy', level: 1,  variant: 'heavy',    seed: 42,  maxHits: 30, yankEvery: 1.5 },
   { purpose: 'shield gate',      level: 8,  variant: 'standard', seed: 42,  maxHits: 45, yankEvery: 1.5, needsShieldBreak: true },
-  { purpose: 'bumper',           level: 11, variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5 },
+  // clearOptional (2026-10-12, task 231): a run that does not clear is not a
+  // failure on its own, because whether a tapping bot clears these two is luck.
+  // L7's seed timed out on two of three runs of the same code, and L11's flipped
+  // to a timeout at 89/100 damage when the shake gate moved - hit-stop pauses
+  // the sim, so a feedback constant changes the bot's whole trajectory. Humans
+  // clear both (L7 9/9, L11 3/3), so what these cases assert is the MECHANIC:
+  // hits land and do damage, nothing errors, the yank registers - and for L7,
+  // the hand never leaves the zone. A clear still runs every shatter check.
+  // The levels whose clear IS the point (L1 both rats, L8's break) stay strict.
+  { purpose: 'bumper',           level: 11, variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5, clearOptional: true },
   // Was "blade, uncut" - asserting a bot clears L12 without a cut. Retired
   // 2026-09-27: at the human-calibrated 165 the bot, which crosses at up to 216,
   // is legitimately cut, and a blade is never tuned on bot swings. What the case
@@ -53,8 +62,22 @@ const CASES = [
   // A case that flaky asserts nothing, and L9 is where the bot is weakest
   // (3 of 4 timeouts in an earlier batch) while humans cleared it 6/6. L6 is
   // the zone in its simplest form and cleared in 3-4s in every probe.
-  { purpose: 'movement zone',    level: 7,  variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5 },
+  { purpose: 'movement zone',    level: 7,  variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5, clearOptional: true, zoneCheck: true },
 ];
+
+const CANVAS_W = 1100, CANVAS_H = 620;
+// A clear-optional case gives up sooner: its clear asserts nothing, and 90s of
+// a stalled bot was half the gate's wall time.
+const DEADLINE_MS = 90000, CLEAR_OPTIONAL_DEADLINE_MS = 45000;
+
+// The level's movement zone in canvas px, the same arithmetic as input.js
+// clampToZone - derived from the level data, never copied from it.
+function zoneRect(levelId) {
+  const z = LEVELS.find(l => l.id === levelId)?.handZone;
+  if (!z) return null;
+  const left = z.x * CANVAS_W, top = z.y * CANVAS_H;
+  return { left, top, right: left + z.w * CANVAS_W, bottom: top + z.h * CANVAS_H };
+}
 
 const checks = [];
 const check = (name, pass, detail = '') => {
@@ -235,14 +258,37 @@ const t0 = Date.now();
       continue;
     }
 
+    const trackZone = c.zoneCheck ? zoneRect(c.level) : null;
+    if (c.zoneCheck) check('level has a movement zone to check', Boolean(trackZone));
     const res = await page.evaluate(
       o => window.__ratsmash.runBot(o),
-      { ...c, policy: 'pump', fixedDt: FIXED_DT, timeoutMs: 90000, source: 'gate' }
+      { ...c, policy: 'pump', fixedDt: FIXED_DT, source: 'gate', trackZone,
+        timeoutMs: c.clearOptional ? CLEAR_OPTIONAL_DEADLINE_MS : DEADLINE_MS }
     );
     const doc = res.document;
 
+    // Asserted on either outcome: it is the zone's whole job. `entered` guards
+    // the vacuous pass - a hand never seen inside would have 0 frames outside.
+    if (trackZone) {
+      const z = res.zone;
+      check('hand reached the zone', Boolean(z?.entered), JSON.stringify(z));
+      check('hand never left the zone', z?.entered && z.outside === 0,
+        `${z?.outside ?? '?'} of ${z?.frames ?? '?'} frames outside, worst ${z?.worstPx ?? '?'}px`);
+    }
+
     if (!doc) {
-      check(`run completes within deadline`, false, `timedOut=${res.timedOut} live=${JSON.stringify(res.liveSnapshot)}`);
+      const live = res.liveSnapshot;
+      if (c.clearOptional && res.timedOut && live) {
+        console.log(`  INFO  bot did not clear in ${CLEAR_OPTIONAL_DEADLINE_MS / 1000}s (clear optional): ${live.damagingHits} hits, ${Math.round(live.totalDamage)} damage`);
+        check('damaging hits recorded', live.damagingHits > 0, `${live.damagingHits}`);
+        check('damage is non-zero', live.totalDamage > 0, `${Math.round(live.totalDamage)}`);
+        check('speed sampled while swinging', live.peakSpeed > 0, `peak=${live.peakSpeed}`);
+        check('no errors captured in run', live.errors === 0, `${live.errors}`);
+        if (c.yankEvery > 0) check('yank input registered', live.yanks > 0, `${live.yanks}`);
+        check('no page errors', errors.length === before, errors.slice(before).join(' | '));
+      } else {
+        check(`run completes within deadline`, false, `timedOut=${res.timedOut} live=${JSON.stringify(live)}`);
+      }
       continue;
     }
     const s = doc.summary;

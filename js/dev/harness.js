@@ -147,6 +147,12 @@ export function initDev(injected) {
       timeoutMs = 60000, policyOpts = {}, source = 'bot', fixedDt = null,
       yankEvery = 0,   // seconds between yanks; 0 = never. Used by the exploit check.
       openingGlide = 24,   // max px/frame for the hand until it first reaches its target; 0 = old teleport
+      // A rect {left, top, right, bottom} in canvas px - the level's movement
+      // zone, passed by the caller so this stays level-agnostic. When given, the
+      // live hand is checked against it on every swinging frame from the first
+      // one where it is inside (the grab can start it outside, and the opening
+      // glide brings it in). The result's `zone` says how often it was outside.
+      trackZone = null,
     } = {}) {
       deps.setFixedDt(fixedDt);
       // getLastRun() keeps returning the PREVIOUS run's document while a run is
@@ -171,6 +177,18 @@ export function initDev(injected) {
       // reaches the policy's target it travels at most openingGlide px per
       // frame; after that the policy drives it exactly as before. 0 = off.
       let glide = openingGlide > 0 ? Physics.getPivot() : null;
+      // 1px of slack: the clamp puts the hand exactly ON the edge, and float
+      // round-off must not count as leaving.
+      const ZONE_SLACK = 1;
+      const zone = trackZone ? { entered: false, frames: 0, outside: 0, worstPx: 0 } : null;
+      const trackHand = () => {
+        const h = Physics.getPivot();
+        const r = trackZone;
+        const out = Math.max(r.left - h.x, h.x - r.right, r.top - h.y, h.y - r.bottom, 0);
+        if (!zone.entered) { if (out === 0) zone.entered = true; else return; }
+        zone.frames++;
+        if (out > ZONE_SLACK) { zone.outside++; zone.worstPx = Math.max(zone.worstPx, Math.round(out)); }
+      };
 
       await new Promise(resolve => {
         function frame() {
@@ -184,6 +202,7 @@ export function initDev(injected) {
             return;
           }
           if (st.gameState === 'SWINGING') {
+            if (zone) trackHand();
             const target = pickTarget();
             const move = step({
               rat: ratState(), target, t: elapsedS,
@@ -226,6 +245,7 @@ export function initDev(injected) {
         // the live snapshot rather than a stale one from an earlier run.
         document: doc,
         liveSnapshot: doc ? null : Telemetry.snapshot(),
+        zone,
       };
     },
   };

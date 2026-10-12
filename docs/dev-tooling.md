@@ -12,7 +12,7 @@ fetched, and no dev global is defined.
 
 | Command | What it does |
 |---|---|
-| `npm run gate` | Regression gate — seeded fixed-timestep runs across Acts 1–3, asserting positive invariants. Exits 0/1. ~40s. |
+| `npm run gate` | Regression gate — seeded fixed-timestep runs across Acts 1–3, asserting positive invariants. Exits 0/1. ~2 min. Cases whose clear is the point (L1 both rats, L8's shield break, L12's blade rule) must end; **`clearOptional` cases** (L11 bumper, L7 zone, since 2026-10-12) assert the mechanic on either outcome — hits land, no errors, the yank registers, and for L7 the hand never leaves the zone (`runBot`'s `trackZone`) — because whether a tapping bot clears them is luck: a feedback constant like the shake gate changes the bot's whole trajectory through hit-stop. |
 | `npm run batch -- --runs 20` | Batch playtest — N seeded bot games in parallel headless contexts, aggregated. Results to `dev/runs/<timestamp>/` (gitignored). ~1.5s/run. |
 | `npm run shots` | Perceptual capture — drives to each damage state and the shatter, writing PNGs to `history/screenshots/` (committed). |
 | `npm run serve` | Static server on :8080. Play at `/?dev=1` to record your own runs — each finished run is **captured automatically** to `dev/runs/playtests/<date>.jsonl` and `report.md` there is rewritten. |
