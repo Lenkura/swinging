@@ -303,8 +303,11 @@ export function updateWhoosh(normalizedSpeed) {
   const t = ctx().currentTime;
   // Dead zone below ~12% keeps an idle hanging rat silent
   const s = Math.max(0, normalizedSpeed - 0.12) / 0.88;
-  whoosh.gain.gain.setTargetAtTime(Math.pow(s, 1.6) * 0.5, t, 0.06);
-  whoosh.lpf.frequency.setTargetAtTime(200 + s * 2400, t, 0.06);
+  // Ceiling 0.2 (was 0.5) and a darker top (1400 Hz, was 2400), 2026-10-12: the
+  // meter saturates at pushMaxSpeed (140-165) while human swings peak at 270-440,
+  // so the whoosh sat at its ceiling for most of every swing and buried the hits.
+  whoosh.gain.gain.setTargetAtTime(Math.pow(s, 1.6) * 0.2, t, 0.06);
+  whoosh.lpf.frequency.setTargetAtTime(200 + s * 1200, t, 0.06);
 }
 
 export function stopWhoosh() {
