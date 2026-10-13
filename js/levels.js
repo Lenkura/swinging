@@ -1,4 +1,4 @@
-export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab' };
+export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab', 4: 'The Gauntlet' };
 
 /**
  * Which campaign layout the level ids refer to. BUMP IT whenever a level id
@@ -526,6 +526,121 @@ export const LEVELS = [
     parScore: 2800,
     pushParScore: 3000,
     hint: 'Everything at once. Find a way past the shields, and keep your tail off both blades.',
+  },
+
+  // ─────────────────────────────────────────────
+  // ACT 4 — THE GAUNTLET
+  // Recombination: can you read an unfamiliar arrangement? Nothing new is
+  // taught. L14-19 are PAIR levels - one target each, and a pairing of two
+  // mechanics no earlier level has combined - judged each by its own number,
+  // not as a curve. L20-22 (the ramp) are designed from their measurements.
+  // Designed 2026-10-14 (task 173); see docs/level-design.md.
+  // ─────────────────────────────────────────────
+  {
+    // PAIR: spike + shield. L5's spike faces away from the hand, and here the
+    // point is ALSO glazed over: a light panel stands across it. The blunt west
+    // face is open and invites the lazy hit, which does ordinary damage; the
+    // deep hit needs the player to go round the target AND break in first.
+    // Neither half is new - the read is that the reward is hidden and armoured.
+    //
+    // One target, so rule 6 calls the panel a gate - but it gates only the
+    // POINT, not the level: the blunt face can clear it without a break. Light
+    // is the tier rule 6 always allows, and rule 8 says start easy.
+    //
+    // Working if (stated before measuring): >= 90% clear; the panel breaks in
+    // >= 80% of runs; and once it is broken, at least a third of the hits that
+    // follow are spike hits (L5's baseline was 38% on the flat-face version).
+    id: 14,
+    kind: 'mixed',
+    act: 4,
+    name: 'Back Door',
+    background: ['#2c1a26', '#160c14'],
+    groundColor: '#100810',
+    pivot: { x: 0.18, y: 0.46 },
+    stringLength: 150,
+    pushStringLength: 160,
+    targets: [
+      { shape: 'wedge', size: 92, x: 0.58, y: 0.50, spikeDir: 'e', material: 'steel' },
+      // FLUSH with the point (tip at ~700 px, panel's west face at ~697), not
+      // spaced: a 12 px slot beside a free-standing panel is the L8 soft-lock.
+      { shape: 'rectangle', w: 14, h: 110, x: 0.640, y: 0.50, isShield: true, shieldTier: 'light' },
+    ],
+    parScore: 2000,
+    pushParScore: 3000,
+    hint: 'The spike is behind glass. Smash the glass from behind, then run onto the point.',
+  },
+  {
+    // PAIR: moving + bumper. The target drifts up and down close behind a
+    // bumper. Twice a cycle it is hidden behind the bumper and a swing from the
+    // left snags the tail on it (L11's lesson); at the top and bottom of its
+    // drift there is a clear line past. So the moving target turns the bumper
+    // from a fixed obstacle into a timed window.
+    //
+    // The bumper sits CLOSE (68 px of gap, room for the rat): a first draft put
+    // it 240 px out, and in an open level the hand simply walks past a bumper
+    // that far from the target. There is still room to swing in from behind
+    // (~250 px right of the target) - finding that route is a fair read too.
+    //
+    // Range 0.12 is half again L4's 0.08, so the window is wide enough to see;
+    // period 2.6 s is slower than L4's 2.4 so it can be waited for.
+    //
+    // Working if: >= 90% clear, and median clear time ABOVE both L4's and
+    // L11's - the pair is harder than either part. If it is no slower than
+    // L11, the drift is not making the bumper matter and the range is the dial.
+    id: 15,
+    kind: 'mixed',
+    act: 4,
+    name: 'Peekaboo',
+    background: ['#28182a', '#140a16'],
+    groundColor: '#0e0810',
+    pivot: { x: 0.18, y: 0.50 },
+    stringLength: 150,
+    pushStringLength: 160,
+    targets: [
+      { shape: 'circle', r: 38, x: 0.76, y: 0.54, material: 'wood', movement: { axis: 'y', range: 0.12, period: 2.6 } },
+    ],
+    bumpers: [
+      { x: 0.64, y: 0.54, radius: 26 },
+    ],
+    parScore: 2000,
+    pushParScore: 3000,
+    hint: 'The target hides behind the bumper. Wait for it to drift clear, then swing.',
+  },
+  {
+    // PAIR: zone + blade. The zone is a wide box like L7's, so speed comes from
+    // sweeping - and the obvious way to get MORE speed in a box is to loop the
+    // rat over the top. A dull blade runs just above the zone: a sideways pump
+    // never brings the tail near it, a big loop over the top drags the tail
+    // through it. The zone takes away where you can be; the blade takes away
+    // the move a boxed-in player reaches for.
+    //
+    // The tail starts on the ground, far below the blade (suite rule). Dull,
+    // the forgiving tier (rule 8). Target at the reach of a hand on the zone's
+    // right edge, as L7's is, so it can be hit without looping at all.
+    //
+    // Working if: >= 70% clear; the cut rate lands between 15% and 40% and
+    // FALLS across a player's attempts; glancing below Act 1's (it is zoned).
+    // Cut rate above 40% and flat means the blade sits where ordinary pumping
+    // goes - raise it; under 15% means nobody loops - lower it.
+    id: 16,
+    kind: 'mixed',
+    act: 4,
+    name: 'Tight Shave',
+    background: ['#2a1820', '#160a10'],
+    groundColor: '#10080a',
+    pivot: { x: 0.12, y: 0.62 },
+    handZone: { x: 0.06, y: 0.42, w: 0.36, h: 0.51 },
+    stringLength: 140,
+    pushStringLength: 150,
+    targets: [
+      { shape: 'rectangle', w: 70, h: 92, x: 0.55, y: 0.62, material: 'wood' },
+    ],
+    blades: [
+      { x: 0.24, y: 0.30, w: 400, h: 10, bladeTier: 'dull' },
+    ],
+    parScore: 2000,
+    pushParScore: 3000,
+    hint: 'Boxed in, with a blade overhead. Sweep for speed - loop over the top and you lose your tail.',
   },
 ];
 

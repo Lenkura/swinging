@@ -35,7 +35,13 @@ fourth section of miscellaneous mixed levels that recombine everything already t
 | **1 — The Sewer** | open | *can you build and aim speed?* | the grab and the swing; swinging from above; swinging upward; a moving target; the spike — then a mixed level, **Wind-Up** (L6, 2026-10-11): one bobbing spike low on the right, reached at speed by a big downswing out of open space |
 | **2 — The Warehouse** | constrained | *can you do it in a confined space?* | the movement zone; the shield gate (light); a stronger shield (medium) — then a mixed level combining zone and shield |
 | **3 — The Lab** | hazardous | *can you do it without getting cut?* | bumpers, and yanking a snagged rope free; blades and the fail state — then a mixed finale |
-| **4 — mixed** | recombination | *can you read an unfamiliar arrangement?* | nothing new — ~9 levels built from the mechanics above in different ways (Phase 2, task 173) |
+| **4 — The Gauntlet** | recombination | *can you read an unfamiliar arrangement?* | nothing new — nine all-mixed levels (Phase 2, designed 2026-10-14): six **pair levels**, each one target and one pairing no earlier level combined — L14 spike + shield, L15 moving + bumper, L16 zone + blade, L17 zone + moving, L18 spike + blade, L19 zone + bumper — then a three-level **ramp**, L20–22, designed from the pairs' measurements: two targets, the first heavy shield (never on a lone target, rule 6), and an epilogue |
+
+**How Act 4 is judged, stated before it is measured.** The pair levels are not a curve:
+each is judged by the number in its own rule-11 comment. The ramp is: clear time and cut
+rate rise from L20 to L22, and L22 measures harder than L13 on at least one of them. Adding
+a level id changes nothing about L1–13, so it needs no `LAYOUT_VERSION` bump; retuning an
+Act 4 level after its playtest does.
 
 The ordering is freedom → constraint → danger. An obstacle belongs to the act whose question
 it sharpens: if it restricts where you may be, it is Act 2; if it punishes what you do, it is
