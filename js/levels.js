@@ -35,8 +35,11 @@ export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab', 4: 
  *     as 'Wind-Up'; L13's floor blade shortened off the starting tail.
  * 10 = damage doubled (2026-10-12): DAMAGE_SCALE 4320 -> 2160, because layout-9
  *     play took 7-18 hits a level and human contacts never reached the old cap speed.
+ *     (Act 4's L14-16 were ADDED under 10 - new ids change no existing level.)
+ * 11 = Act 4 batch 1 retuned (2026-10-17): L14's panel light -> medium, L15's
+ *     drift 0.12 -> 0.08 and bumper 26 -> 34.
  */
-export const LAYOUT_VERSION = 10;
+export const LAYOUT_VERSION = 11;
 
 export const LEVELS = [
   // ─────────────────────────────────────────────
@@ -550,6 +553,14 @@ export const LEVELS = [
     // Working if (stated before measuring): >= 90% clear; the panel breaks in
     // >= 80% of runs; and once it is broken, at least a third of the hits that
     // follow are spike hits (L5's baseline was 38% on the flat-face version).
+    //
+    // Measured 2026-10-17 (5 runs, layout 10): all three met - 5/5 clear, 5/5
+    // broken, 13/17 hits after the break on the spike - but the light panel
+    // broke 0.3-0.7 s in, on the FIRST swing, every run, and the median clear of
+    // 2.7 s was the fastest in the game. The armour never happened. Now medium
+    // at the 0.75 scale (36.75): the only medium measured breakable (L9, rule
+    // 6), against first contacts of 32-57. Added aim: the panel survives the
+    // first contact in at least half the runs.
     id: 14,
     kind: 'mixed',
     act: 4,
@@ -557,17 +568,18 @@ export const LEVELS = [
     background: ['#2c1a26', '#160c14'],
     groundColor: '#100810',
     pivot: { x: 0.18, y: 0.46 },
+    shieldSpeedScale: 0.75,   // medium at 36.75, as L9's - see the comment above
     stringLength: 150,
     pushStringLength: 160,
     targets: [
       { shape: 'wedge', size: 92, x: 0.58, y: 0.50, spikeDir: 'e', material: 'steel' },
       // FLUSH with the point (tip at ~700 px, panel's west face at ~697), not
       // spaced: a 12 px slot beside a free-standing panel is the L8 soft-lock.
-      { shape: 'rectangle', w: 14, h: 110, x: 0.640, y: 0.50, isShield: true, shieldTier: 'light' },
+      { shape: 'rectangle', w: 14, h: 110, x: 0.640, y: 0.50, isShield: true, shieldTier: 'medium' },
     ],
     parScore: 2000,
     pushParScore: 3000,
-    hint: 'The spike is behind glass. Smash the glass from behind, then run onto the point.',
+    hint: 'The spike is boarded up. Break the board from behind, then run onto the point.',
   },
   {
     // PAIR: moving + bumper. The target drifts up and down close behind a
@@ -587,6 +599,11 @@ export const LEVELS = [
     // Working if: >= 90% clear, and median clear time ABOVE both L4's and
     // L11's - the pair is harder than either part. If it is no slower than
     // L11, the drift is not making the bumper matter and the range is the dial.
+    //
+    // Measured 2026-10-17 (3 runs, layout 10): missed - median clear 2.5 s
+    // against L11's 4.7, and no yanks; the bumper was not in the way. Range
+    // 0.12 -> 0.08 and bumper radius 26 -> 34, so the target spends more of each
+    // cycle hidden (gap to the target's face now 60 px, still room for the rat).
     id: 15,
     kind: 'mixed',
     act: 4,
@@ -597,10 +614,10 @@ export const LEVELS = [
     stringLength: 150,
     pushStringLength: 160,
     targets: [
-      { shape: 'circle', r: 38, x: 0.76, y: 0.54, material: 'wood', movement: { axis: 'y', range: 0.12, period: 2.6 } },
+      { shape: 'circle', r: 38, x: 0.76, y: 0.54, material: 'wood', movement: { axis: 'y', range: 0.08, period: 2.6 } },
     ],
     bumpers: [
-      { x: 0.64, y: 0.54, radius: 26 },
+      { x: 0.64, y: 0.54, radius: 34 },
     ],
     parScore: 2000,
     pushParScore: 3000,
@@ -622,6 +639,12 @@ export const LEVELS = [
     // FALLS across a player's attempts; glancing below Act 1's (it is zoned).
     // Cut rate above 40% and flat means the blade sits where ordinary pumping
     // goes - raise it; under 15% means nobody loops - lower it.
+    //
+    // Measured 2026-10-17 (5 runs, layout 10): 5/5 clear, 0 cut - the tail
+    // touched the blade in one run, fastest pass 95 against 130 - so under the
+    // 15% line. KEPT as is by the player: a mild level where the blade is a
+    // warning that shapes the swing, not a threat. The cut-rate aim is dropped;
+    // what is left to watch is that it stays a clean clear (>= 90%).
     id: 16,
     kind: 'mixed',
     act: 4,
