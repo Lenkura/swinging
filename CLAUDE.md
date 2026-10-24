@@ -159,6 +159,35 @@ from `current_activity` and `action_plan`, which you update by hand as work prog
 
 ---
 
+## Work-Item Close-Out
+
+After every completed action-plan item, before starting the next — without being asked:
+
+1. Run the test suite and confirm green (see Testing, when this project has one).
+2. Commit the work.
+3. Update `project-state.json`: set the item's status, and prepend a dated entry to
+   `current_activity` (` || `-separated, newest first; keep 2-3, trail the rest to `history/`).
+4. State what remains.
+
+There is no automatic session summariser or Last-Session Recap: continuity comes only from
+`current_activity` and `action_plan`, so this close-out is what makes a session resumable.
+
+---
+
+## Session Hygiene
+
+- `/clear` between unrelated tasks, and after two failed corrections on one problem.
+- Pick model and effort at session start; switching mid-session invalidates the prompt cache.
+- `/compact <focus>` only at natural breaks; `/rewind` past a dead end instead of compacting it.
+- Exception: a deep single-problem session keeps its history. Why: `docs/claude-md-rationale.md`.
+
+### Compact Instructions
+
+When compacting, keep the active action-plan item, files changed, test status, decisions made
+and their reasons, and any unresolved error verbatim.
+
+---
+
 ## Branch Naming
 
 Format: `<project>/<type>/<short-description>`
