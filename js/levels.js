@@ -561,6 +561,12 @@ export const LEVELS = [
     // at the 0.75 scale (36.75): the only medium measured breakable (L9, rule
     // 6), against first contacts of 32-57. Added aim: the panel survives the
     // first contact in at least half the runs.
+    //
+    // Measured 2026-11-08 (5 runs, layout 11): 5/5 clear, 5/5 broken, 16/16 hits
+    // after the break on the spike, median clear 5.06 s. The added aim missed by
+    // one run - the panel survived first contact in 2/5 - and 3 glancing spike
+    // hits (10-16 damage, cause not traced) landed before it broke. ACCEPTED by
+    // the player as is.
     id: 14,
     kind: 'mixed',
     act: 4,
@@ -604,6 +610,12 @@ export const LEVELS = [
     // against L11's 4.7, and no yanks; the bumper was not in the way. Range
     // 0.12 -> 0.08 and bumper radius 26 -> 34, so the target spends more of each
     // cycle hidden (gap to the target's face now 60 px, still room for the rat).
+    //
+    // Measured 2026-11-08 (5 runs, layout 11): 5/5 clear, 0 yanks, median clear
+    // 4.42 s (range 3.1-5.85). Up from 2.5 s, but still below L11's 4.74 (layout
+    // 10, 8 runs), so the "harder than either part" aim is not shown: count it
+    // as about L11's difficulty when setting the Act 4 ramp. ACCEPTED by the
+    // player as is.
     id: 15,
     kind: 'mixed',
     act: 4,

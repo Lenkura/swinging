@@ -5,7 +5,7 @@
   "last_session_date": "2026-09-18",
   "last_session_summary_path": "history/session-008-summary.md",
   "last_solution_architect_review": null,
-  "current_activity": "2026-10-21: Phase 2 mixed levels (item 173) in progress on branch swinging/feat/phase-2-mixed-levels, designed 2026-10-14. Current: task 234 round 2 - replay L14 (medium panel) and L15 (smaller drift, bigger bumper) on layout 11, \u003e=5 runs each; L16 kept. Then 235 (batch 2). Standing values: layout 11; damage rule speed^3, no combo, cap 50% (227); shake gate 54, re-derived from layout-10 hits; par 5/4; handcap 6000 default; taut 1.25; heft 25 / drag 1.5 is the heavy feel; blade tiers per 223-225, dull blade 140. Gate last green 114/114 x3 (231). After Phase 2: 174, 176, 183, polish backlog. The task-by-task trail from 189 to 233 is in history/current-activity-log-2026-10-21.md.",
+  "current_activity": "2026-11-08: Task 234 closed - player accepted batch 1 on layout 11 (L14 and L15 each miss one stated aim, recorded in levels.js; L15 counts as about L11's difficulty for 236). Next: 235, batch 2 (L17-19). || 2026-10-21: Phase 2 mixed levels (item 173) in progress on branch swinging/feat/phase-2-mixed-levels, designed 2026-10-14. Current: task 234 round 2 - replay L14 (medium panel) and L15 (smaller drift, bigger bumper) on layout 11, \u003e=5 runs each; L16 kept. Then 235 (batch 2). Standing values: layout 11; damage rule speed^3, no combo, cap 50% (227); shake gate 54, re-derived from layout-10 hits; par 5/4; handcap 6000 default; taut 1.25; heft 25 / drag 1.5 is the heavy feel; blade tiers per 223-225, dull blade 140. Gate last green 114/114 x3 (231). After Phase 2: 174, 176, 183, polish backlog. The task-by-task trail from 189 to 233 is in history/current-activity-log-2026-10-21.md.",
   "action_plan": [
     {
       "id": 78,
@@ -475,8 +475,9 @@
     {
       "id": 234,
       "task": "Batch 1 playtest (>=5 runs each) and tuning against each level's stated number; bump LAYOUT_VERSION if a level changes. Verify: player verdict per level",
-      "status": "in_progress",
-      "context": "Round 1 (2026-10-17, layout 10): L14 met its numbers but the light panel broke on the first swing in 5/5 (0.3-0.7 s) - player: toughen it (now medium x0.75 = 36.75). L15 missed (2.5 s vs L11 4.7, 3 runs, no yanks) - drift 0.12 -> 0.08, bumper 26 -> 34. L16 0/5 cut, blade touched once - player KEPT it as a mild level, cut-rate aim dropped. Layout 11. Round 2 pending: L14 and L15, >=5 runs each."
+      "status": "completed",
+      "completed_date": "2026-11-08T21:45:00",
+      "context": "Round 1 (2026-10-17, layout 10): L14 met its numbers but the light panel broke on the first swing in 5/5 (0.3-0.7 s) - player: toughen it (now medium x0.75 = 36.75). L15 missed (2.5 s vs L11 4.7, 3 runs, no yanks) - drift 0.12 -> 0.08, bumper 26 -> 34. L16 0/5 cut, blade touched once - player KEPT it as a mild level, cut-rate aim dropped. Layout 11. Round 2 (2026-11-08, layout 11, player verdict: works well, accepted with the misses known): L14 5/5 clear, 5/5 broken, 16/16 after-break hits on the spike, median 5.06 s, but panel survived first contact only 2/5 (aim >= half) and 3 glancing spike hits landed before the break (not traced). L15 5/5 clear, 0 yanks, median 4.42 s vs L11 4.74 (aim: above it) - treat as about L11's difficulty for 236. L16 4/4 clear, 0 cut, median 3.66 s. No level changed, layout stays 11."
     },
     {
       "id": 235,
