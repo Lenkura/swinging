@@ -56,6 +56,7 @@ let ropeBodies = [];
 let ropeConstraints = [];
 let ropeRestLength = 0;   // buildRope's length - enforceTautRope's segment length
 let ropeContactCount = 0;
+let ropeBumperContactCount = 0;   // the bumper share of ropeContactCount (task 237)
 let ratSweepCount = 0;    // rat crossings caught by sweepRat (see there)
 let simClock = 0;         // seconds of simulated time, for graze cooldowns
 let stepCount = 0;        // physics steps this run, for per-step dedupe
@@ -161,6 +162,22 @@ function onCollision(event) {
         continue;
       }
       if (other.label === 'target' || other.label === 'bumper') ropeContactCount++;
+      if (other.label === 'bumper') ropeBumperContactCount++;
+      continue;
+    }
+
+    // Rat meets a bumper (task 237). Matter resolves the bounce itself; this
+    // only reports it, so "was the bumper in the way?" is measured rather than
+    // inferred from yanks - L15's verdict leaned on 0 yanks, and in the human
+    // playtests only one run has ever yanked. collisionStart fires before the
+    // resolver, so the velocity is the arrival speed, as for target hits.
+    if ((isYoyoA && bodyB.label === 'bumper') || (isYoyoB && bodyA.label === 'bumper')) {
+      const rat = isYoyoA ? bodyA : bodyB;
+      const bumper = isYoyoA ? bodyB : bodyA;
+      emit('bumper-contact', {
+        speed: Math.hypot(rat.velocity.x, rat.velocity.y),
+        bumperIndex: bumper.plugin.index,
+      });
       continue;
     }
 
@@ -431,6 +448,7 @@ function sweepRopeSegments(prev) {
       const pt = { x: from.x + dx * mid, y: from.y + dy * mid };
       if (Query.point(obstacles, pt).length) blocked = mid; else free = mid;
     }
+    if (bumperBodies.length && Query.ray(bumperBodies, from, seg.position, r * 2).length) ropeBumperContactCount++;
     Body.setPosition(seg, { x: from.x + dx * free, y: from.y + dy * free });
     Body.setVelocity(seg, { x: 0, y: 0 });
     ropeContactCount++;
@@ -463,6 +481,7 @@ function resolveRopeLinks(prev) {
     // Already crossing before the step: rewinding cannot help, and forcing it
     // would freeze the rope against the obstacle.
     if (Query.ray(obstacles, pa, pb, w).length) continue;
+    if (bumperBodies.length && Query.ray(bumperBodies, a.position, b.position, w).length) ropeBumperContactCount++;
 
     let free = 0, blocked = 1;
     for (let k = 0; k < 6; k++) {
@@ -955,6 +974,7 @@ export function attachRope(pivotX, pivotY, length, segments = 10, stiffness = ro
 
 export function detachRope() {
   ropeContactCount = 0;
+  ropeBumperContactCount = 0;
   ratSweepCount = 0;
   simClock = 0;
   stepCount = 0;
@@ -967,6 +987,23 @@ export function detachRope() {
 
 export function getRopeBodies() { return ropeBodies; }
 export function getRopeContactCount() { return ropeContactCount; }
+/** Tail contacts with bumpers only - a subset of getRopeContactCount (task 237). */
+export function getRopeBumperContactCount() { return ropeBumperContactCount; }
+
+/**
+ * Where a moving target sits in its drift, -1..1 (task 237): its offset from
+ * the spawn position over the movement range, so -1 is the low-x / low-y end.
+ * Read from the body's position rather than from a clock: telemetry's run
+ * clock also runs before the grab and through hit-stop, while the target only
+ * moves during SWINGING, so a hit time cannot be turned back into a phase.
+ * null for a target that does not move.
+ */
+export function getDrift(body) {
+  const m = body?.plugin?.movement;
+  if (!m || !m.rangePx) return null;
+  const offset = m.axis === 'x' ? body.position.x - m.basePos.x : body.position.y - m.basePos.y;
+  return Math.max(-1, Math.min(1, offset / m.rangePx));
+}
 /** Rat crossings caught and rewound by sweepRat - diagnostic, read by rigs. */
 export function getRatSweepCount() { return ratSweepCount; }
 
@@ -1180,7 +1217,7 @@ export function spawnBumpers(levelBumpers = []) {
   bumperBodies.forEach(b => Composite.remove(world, b));
   bumperBodies = [];
 
-  for (const bd of levelBumpers) {
+  for (const [index, bd] of levelBumpers.entries()) {
     const x = bd.x * canvasW;
     const y = bd.y * canvasH;
     const body = Bodies.circle(x, y, bd.radius, {
@@ -1189,7 +1226,8 @@ export function spawnBumpers(levelBumpers = []) {
       restitution: 0.9,
       friction: 0.0,
       collisionFilter: { category: CAT.TARGET, mask: MASK.TARGET },
-      plugin: { radius: bd.radius },
+      // index: which bumper, for telemetry's bumper-contact events (task 237).
+      plugin: { radius: bd.radius, index },
     });
     Composite.add(world, body);
     bumperBodies.push(body);
@@ -1478,6 +1516,7 @@ export function reset() {
   ropeBodies = [];
   ropeConstraints = [];
   ropeContactCount = 0;
+  ropeBumperContactCount = 0;
   ratSweepCount = 0;
   simClock = 0;
   stepCount = 0;

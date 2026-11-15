@@ -281,6 +281,9 @@ Physics.on('yoyo-hit-target', ({ target, yoyo, speed, hitPoint, material, angleF
       // window and the raised cap can be tuned from the distribution rather
       // than from anecdote - and so "did players find the spike?" is answerable.
       ...(target.plugin.spikeDir ? { spikeDir: target.plugin.spikeDir, spikeHit } : {}),
+      // Where a moving target was in its drift, -1..1 (task 237) - so "did
+      // players wait for it?" is answerable. Absent on a target that does not move.
+      ...(target.plugin.movement ? { drift: Physics.getDrift(target) } : {}),
     });
 
     if (spikeHit) {
@@ -379,6 +382,13 @@ Physics.on('blade-graze', ({ x, y, speed, tailMax, cutSpeed, bladeIndex, feedbac
     lifetime: 0.25, gravity: 260,
   });
   playBladeGraze(closeness);
+});
+
+// The rat meeting a bumper (task 237): recorded only, the bounce is Matter's.
+// It is not a hit: hitCount and the hit cooldown are left alone.
+Physics.on('bumper-contact', ({ speed, bumperIndex }) => {
+  if (gameState !== 'SWINGING') return;
+  Telemetry.recordHit({ kind: 'bumper', speed, bumperIndex, hitIndex: hitCount, hpAfter: ratHp });
 });
 
 Physics.on('rope-cut', ({ x, y, speed, tailMax, cutSpeed, bladeIndex }) => {
@@ -662,6 +672,7 @@ function gameLoop(timestamp) {
     normalizedSpeed: angularSpeed, hp: ratHp,
     ropeBend: ropeSegments > 0 ? Physics.getRopeBend() : 0,
     ropeContacts: ropeSegments > 0 ? Physics.getRopeContactCount() : 0,
+    ropeBumperContacts: ropeSegments > 0 ? Physics.getRopeBumperContactCount() : 0,
     yanks: yankCount,
     vx: ratVx,
     // After the step, before the draw - the stretch the player sees.

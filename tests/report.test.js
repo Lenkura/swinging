@@ -115,6 +115,22 @@ describe('summariseGroup', () => {
     expect(s.recoveryHits).toBe(2)
   })
 
+  it('counts runs in which the rat or the tail touched a bumper (task 237)', () => {
+    const withBumper = (rat, tail) => { const r = run(); r.summary.ratBumperHits = rat; r.summary.ropeBumperContacts = tail; return r }
+    const s = summariseGroup([withBumper(2, 0), withBumper(0, 5), withBumper(0, 0), run()])
+    // The run with no fields is left out of the denominator, not counted as untouched.
+    expect(s).toMatchObject({ bumperRuns: 3, bumperTouched: 2 })
+  })
+
+  it('shows bumper contact as missing for runs recorded before it, and 0/n when recorded but untouched', () => {
+    expect(summariseGroup([run(), run()])).toMatchObject({ bumperRuns: 0, bumperTouched: 0 })
+    const row = buildReport([run()], { generatedAt: 'x' }).split('\n').find(l => l.startsWith('| standard | shipped | L1 '))
+    expect(row.trimEnd().endsWith('| - |')).toBe(true)
+    const untouched = run(); untouched.summary.ratBumperHits = 0; untouched.summary.ropeBumperContacts = 0
+    const row2 = buildReport([untouched], { generatedAt: 'x' }).split('\n').find(l => l.startsWith('| standard | shipped | L1 '))
+    expect(row2.trimEnd().endsWith('| 0/1 |')).toBe(true)
+  })
+
   it('reports a spin-up nobody reached as missing, not zero', () => {
     const s = summariseGroup([run({ spin50: null }), run({ spin50: null })])
     expect(s.spin50).toBeNull()

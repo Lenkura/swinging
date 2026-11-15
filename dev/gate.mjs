@@ -63,7 +63,34 @@ const CASES = [
   // (3 of 4 timeouts in an earlier batch) while humans cleared it 6/6. L6 is
   // the zone in its simplest form and cleared in 3-4s in every probe.
   { purpose: 'movement zone',    level: 7,  variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5, clearOptional: true, zoneCheck: true },
+  // Task 237: hits on a moving target carry its drift. L4 is the moving target
+  // in its simplest form. Clear optional for the same reason as L7 and L11.
+  { purpose: 'moving target',    level: 4,  variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5, clearOptional: true },
 ];
+
+// Task 237's telemetry, checked on every case from the level's own data rather
+// than a list of ids: a level with bumpers must record contact with them (rat
+// or tail), a level without must record none, and a level with a moving target
+// must put a drift in -1..1 on its damaging hits while one without puts none.
+// `t` is the finished summary or the live snapshot; both carry these fields.
+function telemetry237Checks(check, levelId, t, drifts) {
+  const level = LEVELS.find(l => l.id === levelId);
+  const hasBumpers = (level?.bumpers || []).length > 0;
+  const moving = (level?.targets || []).some(x => x.movement);
+  const touched = (t.ratBumperHits || 0) + (t.ropeBumperContacts || 0);
+  if (hasBumpers) {
+    check('bumper contact recorded', touched > 0, `rat ${t.ratBumperHits}, tail ${t.ropeBumperContacts}`);
+  } else {
+    check('no bumper contact on a level without bumpers', touched === 0 && typeof t.ropeBumperContacts === 'number',
+      `rat ${t.ratBumperHits}, tail ${t.ropeBumperContacts}`);
+  }
+  if (moving) {
+    check('hits on a moving target carry a drift in -1..1',
+      drifts.length > 0 && drifts.every(d => typeof d === 'number' && d >= -1 && d <= 1), JSON.stringify(drifts));
+  } else {
+    check('no drift on a level without a moving target', drifts.length === 0, JSON.stringify(drifts));
+  }
+}
 
 const CANVAS_W = 1100, CANVAS_H = 620;
 // A clear-optional case gives up sooner: its clear asserts nothing, and 90s of
@@ -285,6 +312,7 @@ const t0 = Date.now();
         check('speed sampled while swinging', live.peakSpeed > 0, `peak=${live.peakSpeed}`);
         check('no errors captured in run', live.errors === 0, `${live.errors}`);
         if (c.yankEvery > 0) check('yank input registered', live.yanks > 0, `${live.yanks}`);
+        telemetry237Checks(check, c.level, live, live.drifts || []);
         check('no page errors', errors.length === before, errors.slice(before).join(' | '));
       } else {
         check(`run completes within deadline`, false, `timedOut=${res.timedOut} live=${JSON.stringify(live)}`);
@@ -322,6 +350,8 @@ const t0 = Date.now();
     // The yank is the only way to free a snagged tail; with no level left that
     // is unwinnable without it, this is what proves the input still lands.
     if (c.yankEvery > 0) check('yank input registered', s.yanks > 0, `${s.yanks}`);
+    telemetry237Checks(check, c.level, s,
+      (doc.hits || []).filter(h => h.kind === 'damage' && 'drift' in h).map(h => h.drift));
     // A gate level cannot be won without a break, so SHATTER implies one - but
     // asserted separately so a failure names the shield path, not "no shatter".
     if (c.needsShieldBreak) {

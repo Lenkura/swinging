@@ -124,6 +124,7 @@ export function startRun({ level, levelName, variant, source = 'human', seed = n
     _prevPointer: null,
     _prevHand: null,
     ropeContacts: 0,
+    ropeBumperContacts: 0,
     yanks: 0,
     series: { t: [], speed: [], hp: [] },
     _lastSampleT: -Infinity,
@@ -139,7 +140,7 @@ export function startRun({ level, levelName, variant, source = 'human', seed = n
  * @param rawFrameMs true wall-clock delta (NOT the clamped dt) - clamping would
  *   hide exactly the long frames we want to find.
  */
-export function sampleFrame({ dt, rawFrameMs, state, speed, normalizedSpeed, hp, ropeBend = 0, ropeContacts = 0, yanks = 0, vx = 0, stretch = null, pointer = null, hand = null }) {
+export function sampleFrame({ dt, rawFrameMs, state, speed, normalizedSpeed, hp, ropeBend = 0, ropeContacts = 0, ropeBumperContacts = 0, yanks = 0, vx = 0, stretch = null, pointer = null, hand = null }) {
   if (!run) return;
   // Hand speed (task 212): px per SECOND, so a 60 Hz and a 165 Hz run compare.
   // Held back = the hand is more than 1px from where the pointer asks it to be,
@@ -158,6 +159,7 @@ export function sampleFrame({ dt, rawFrameMs, state, speed, normalizedSpeed, hp,
   if (state === 'SWINGING') {
     run._bend.push(ropeBend);
     run.ropeContacts = ropeContacts;
+    run.ropeBumperContacts = ropeBumperContacts;
     run.yanks = yanks;
     if (stretch != null) run._stretch.push(stretch);
   }
@@ -246,6 +248,11 @@ export function endRun({ outcome, score, hitCount, taut = null, send = true }) {
     frameMs: summarise(run._frameMs),
     ropeBend: summarise(run._bend),
     ropeContacts: run.ropeContacts,
+    // Task 237: is a bumper in the way? The rat's bumper contacts (each also a
+    // kind 'bumper' entry in hits) and the tail's (a subset of ropeContacts).
+    // Absent - not 0 - on runs recorded before these existed.
+    ratBumperHits: run.hits.filter(h => h.kind === 'bumper').length,
+    ropeBumperContacts: run.ropeBumperContacts,
     yanks: run.yanks,
     longFrames,
     longFramePct: run._frameMs.length ? round((longFrames / run._frameMs.length) * 100) : 0,
@@ -336,6 +343,11 @@ export function snapshot() {
     peakSpeed: run._speeds.length ? round(Math.max(...run._speeds)) : 0,
     peakBend: run._bend.length ? round(Math.max(...run._bend)) : 0,
     ropeContacts: run.ropeContacts,
+    ratBumperHits: run.hits.filter(h => h.kind === 'bumper').length,
+    ropeBumperContacts: run.ropeBumperContacts,
+    // Drift of each damaging hit on a moving target (task 237), so the gate can
+    // check it on a run that has not finished.
+    drifts: run.hits.filter(h => h.kind === 'damage' && 'drift' in h).map(h => h.drift),
     yanks: run.yanks,
     lastSpeed: run._speeds.length ? round(run._speeds[run._speeds.length - 1]) : 0,
     totalDamage: round(run.hits.reduce((a, h) => a + (h.damage || 0), 0)),

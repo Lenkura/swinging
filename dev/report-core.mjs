@@ -65,8 +65,20 @@ export function summariseGroup(runs) {
     recovery100: median(recTo(100).map(x => x.p50)),
     recoveryNever100: recTo(100).reduce((a, x) => a + (x.never || 0), 0),
     recoveryHits: rec.reduce((a, x) => a + (x.hits || 0), 0),
+    // Task 237: of the runs that recorded bumper contacts, how many touched a
+    // bumper at all - rat or tail. bumperRuns 0 = none recorded (older runs),
+    // shown as '-', never as 0/0 or as "nobody touched it".
+    ...bumperTouch(runs),
   };
 }
+
+const bumperTouch = runs => {
+  const recorded = runs.filter(r => typeof r.summary?.ropeBumperContacts === 'number');
+  return {
+    bumperRuns: recorded.length,
+    bumperTouched: recorded.filter(r => (r.summary.ratBumperHits || 0) + r.summary.ropeBumperContacts > 0).length,
+  };
+};
 
 /**
  * A blade crossing is logged once per physics step while the tail touches the
@@ -142,12 +154,12 @@ export function groupBy(runs, parts) {
 // PowerShell 5.1 (no BOM -> ANSI) rendered as mojibake.
 export const FEW_FLAG = ' (few)';
 
-const HEAD = '| runs | cleared | cut | peak | p50 speed | hits | clear s | stretch p95 | stretch max | tug % | spin-up to 50 s | to 100 s | recover to 50 s | to 100 s | never back to 100 | pointer p90 px/s | hand held % |';
-const RULE = '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|';
+const HEAD = '| runs | cleared | cut | peak | p50 speed | hits | clear s | stretch p95 | stretch max | tug % | spin-up to 50 s | to 100 s | recover to 50 s | to 100 s | never back to 100 | pointer p90 px/s | hand held % | bumper touched |';
+const RULE = '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|';
 const cells = s => `| ${s.n}${s.n < MIN_RUNS ? FEW_FLAG : ''} | ${s.cleared} | ${s.cut} | ${fmt(s.peak)} | ${fmt(s.p50)} | ${fmt(s.hits)} | ${fmt(s.clearS, 2)} | `
   + `${fmt(s.stretchP95, 2)} | ${fmt(s.stretchMax, 2)} | ${fmt(s.tugRatePct)} | ${fmt(s.spin50, 2)} | ${fmt(s.spin100, 2)} | `
   + `${fmt(s.recovery50, 2)} | ${fmt(s.recovery100, 2)} | ${s.recoveryHits ? `${s.recoveryNever100}/${s.recoveryHits}` : '-'} | `
-  + `${fmt(s.pointerP90, 0)} | ${fmt(s.handHeldPct)} |`;
+  + `${fmt(s.pointerP90, 0)} | ${fmt(s.handHeldPct)} | ${s.bumperRuns ? `${s.bumperTouched}/${s.bumperRuns}` : '-'} |`;
 
 /**
  * @param {object[]} runs  run documents, any schema
@@ -165,7 +177,8 @@ export function buildReport(runs, { title = 'Playtest report', generatedAt = new
     + 'after the speed it cost (0 = it cost none), excluding the killing hit; only runs from schema '
     + `${RECOVERY_MIN_SCHEMA} on, earlier recovery values are wrong. "settings unknown" = recorded before settings were `
     + '(schema 1), never assumed shipped. Pointer p90 is how fast the pointer moved (px/s); hand held % is the share '
-    + 'of frames the handcap limit held the hand back from it (- = recorded before these existed).',
+    + 'of frames the handcap limit held the hand back from it (- = recorded before these existed). Bumper touched is '
+    + 'runs in which the rat or the tail met a bumper, out of runs that recorded it.',
     '');
 
   // Section per source x layout: bot and human, or two layouts, never share a table.
