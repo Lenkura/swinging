@@ -853,5 +853,44 @@
     "context": "wedgeVerts(size, weakDir) and isWeakHit(approach, weakDir) as pure functions in target.js, WEAK_POINT_CAP_FRACTION 0.65 beside the existing 0.40, a wedge branch in spawnTargets using Bodies.fromVertices (convex - no decomposition), and the hit path in main.js picking the cap, firing a WEAK POINT! label and recording it in telemetry so the window and cap can be tuned from human play. Renderer needs no change: drawPhysicsBody is vertex-driven. DONE 2026-09-20; the runtime path (spawn, render, weak hit recorded) is verified by task 185, the first level to contain a wedge.",
     "completed_date": "2026-09-20T20:41:27",
     "archived_date": "2026-09-21"
+  },
+  {
+    "id": 173,
+    "task": "Phase 2: design and build ~9 miscellaneous mixed levels against the rules as amended by the Phase 1 playtest",
+    "status": "superseded",
+    "outcome": "Designed 2026-10-14 (Act 4, pairs then ramp); broken down into tasks 232-236.",
+    "context": "Separate /brainstorm pass once Phase 1 has been measured.",
+    "archived_date": "2026-12-24"
+  },
+  {
+    "id": 192,
+    "task": "Go/no-go probe: heft 5 x drag 1 / 0.5 / 0.25, plus a repeat of the shipped config for the noise floor",
+    "status": "superseded",
+    "superseded_note": "2026-09-27: the player chose heft 25 / drag 1.5 / taut 1.25 on 69 human runs, which answers what this probe was for; its question (can drag restore the peak) no longer bears on a decision.",
+    "context": "Tests the assumption the whole approach rests on - that per-step drag is what caps the peak (L0506). Go if the peak climbs clearly above the noise floor as drag falls; if it does not, drag is not the mechanism (L0362): stop and return to the player. METHOD CHANGED 2026-09-25: run with the existing in-level pump bot (runBot), the method behind the heft table (174/130/109/85), so the numbers stay comparable - NOT a free-swing rig. Peak only; spin-up comes from human calibration (189).",
+    "archived_date": "2026-12-24"
+  },
+  {
+    "id": 193,
+    "task": "Sweep heft 3/5/8/10 x 3-4 drag values chosen from the probe; shortlist 2-3 settings with peak near shipped and 4-5 swings-to-speed",
+    "status": "superseded",
+    "context": "SUPERSEDED 2026-09-25: a bot cannot measure spin-up in this game (see the decision log), so there is no bot sweep of swings-to-speed. The shortlist comes from the 192 probe's peaks plus the player's own calibration runs, which report swings-to-speed directly - that is task 189.",
+    "archived_date": "2026-12-24"
+  },
+  {
+    "id": 194,
+    "task": "Check the pre-2026-09-25 human calibration peaks for the auto-grab opening spike before trusting them",
+    "status": "superseded",
+    "superseded_note": "2026-09-27: pushMaxSpeed is being re-measured from new calibration runs (with the real pick-up) at the new physics in task 206, so the old peaks it rested on are retired rather than audited.",
+    "context": "Calibration used to auto-grab the tail, leaving the hand at the tail tip, so the first mouse move teleported it to the cursor - measured 95-129 px/step in the first 0.3s of a scripted heft-5 run. The human free-swing peaks (standard 720, heavy 784) that validated pushMaxSpeed may include that spike. Check where in each run its peak occurred (history/calibration/, the saved series); a peak in the opening half-second is suspect. Scripted-mouse evidence only so far - not yet shown on a human run.",
+    "archived_date": "2026-12-24"
+  },
+  {
+    "id": 196,
+    "task": "Measure taut off/on at heft 1 and heft 25/drag 1.5 (peak, p50, hits, clear time), sequential pages; run the pending 192 probe in the same pass",
+    "status": "superseded",
+    "superseded_note": "2026-09-27: taut 1.25 is adopted as part of the new default, and its effect is now measured on human play by the schema-3 instruments rather than by a bot A/B.",
+    "context": "The pass changes how flick energy moves - the stretched tail currently stores a flick and springs it back; clamped, the transfer is immediate - so peak speed may shift even at heft 1. A large heft-1 shift means taut cannot ship without recalibrating shields, blades and par. Sequential because six parallel pages were killed for low memory on 2026-09-25.",
+    "archived_date": "2026-12-24"
   }
 ]
