@@ -796,7 +796,11 @@ export function saveProgress(levelId, score, { completed = true } = {}) {
   // loadProgress kept only current scores, so every key written is current.
   data.scoreKeys = Object.fromEntries(Object.keys(data.highScores)
     .map(id => [id, scoreKey(LEVELS.find(l => l.id === Number(id)))]));
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch {}
+  // A refused write (quota full, storage disabled) used to vanish silently; the
+  // game plays on either way, but a lost save should at least leave a trace.
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (err) {
+    console.warn('[progress] could not save:', err && err.message);
+  }
 }
 
 export function getLevel(id) {

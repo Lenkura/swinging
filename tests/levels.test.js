@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { getLevel, saveProgress, loadProgress, LEVELS, MECHANICS, levelMechanics, LAYOUT_VERSION, RULES_VERSION, scoreKey } from '../js/levels.js'
 import { SHIELD_TIERS, BLADE_TIERS, MAX_OBSERVED_CONTACT_SPEED, MAX_OBSERVED_ZONED_CONTACT_SPEED, MATERIALS, resolveShieldTier, SPIKE_DIRECTIONS } from '../js/target.js'
 import { RAT_VARIANTS, TAIL_BASE } from '../js/rat.js'
@@ -155,6 +155,22 @@ describe('loadProgress', () => {
 })
 
 describe('saveProgress', () => {
+  it('warns instead of throwing when storage refuses the write', () => {
+    // A full quota (the dev run store shares it) or disabled storage must not
+    // break the game, but must not vanish silently either.
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      expect(() => saveProgress(1, 1500)).not.toThrow()
+      expect(warn).toHaveBeenCalledWith('[progress] could not save:', 'QuotaExceededError')
+    } finally {
+      setItem.mockRestore()
+      warn.mockRestore()
+    }
+  })
+
   it('stores a high score for a level', () => {  // spec row 2
     saveProgress(1, 1500)
     const data = loadProgress()

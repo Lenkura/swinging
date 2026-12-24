@@ -247,7 +247,10 @@ function onCollision(event) {
 // segment's own diameter - so at speed the rope simply teleports past
 // obstacles. Splitting the step shortens each displacement proportionally.
 let subSteps = 1;
-export function setSubSteps(n) { subSteps = Math.max(1, n | 0); }
+// Capped: ?subs=1000 would run a thousand engine steps per frame and freeze the
+// tab. 1 is shipped; the experiments that explored it never went past 4.
+const MAX_SUB_STEPS = 8;
+export function setSubSteps(n) { subSteps = Math.min(MAX_SUB_STEPS, Math.max(1, n | 0)); }
 export function getSubSteps() { return subSteps; }
 
 function clampRopeSpeed() {
@@ -297,7 +300,9 @@ function grazeBlade(blade, at, speed) {
   if (blade.plugin.lastGrazeStep === stepCount) return;   // one event, several segments
   blade.plugin.lastGrazeStep = stepCount;
   const recorded = blade.plugin.grazeRecords ?? 0;
-  if (recorded >= GRAZE_RECORD_CAP) return;
+  // Past the cap the crossing is still counted, as a drop, so the run's summary
+  // shows its blade passes were thinned (audit 2026-12-24).
+  if (recorded >= GRAZE_RECORD_CAP) { emit('blade-graze-dropped', { bladeIndex: blade.plugin.index }); return; }
   blade.plugin.grazeRecords = recorded + 1;
 
   const last = blade.plugin.lastGraze ?? -Infinity;

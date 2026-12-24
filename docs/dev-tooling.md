@@ -33,7 +33,7 @@ All default to shipped behaviour; they exist for tuning and A/B, not for play.
 |---|---|---|
 | `rope=N` | 10 | Rope segment count; `0` restores the pre-rope single constraint |
 | `handcap=N` | **6000** | Max px **per second** the hand may travel toward the pointer; `0` = none. Beyond it the hand glides after the pointer, so a flick becomes a sweep and off-canvas re-entry becomes a glide. **Shipped at 6000** since 2026-10-05 (`LAYOUT_VERSION` 6), the player's pick by feel over 4000 and 2500; it cuts level peaks ~286 → ~178 and barely slows spin-up. Replaced the per-frame `hand=N`, whose meaning changed with the screen: on a 165 Hz display it allowed a third of the speed it did at 60 Hz |
-| `subs=N` | 1 | Physics sub-steps per frame |
+| `subs=N` | 1 | Physics sub-steps per frame, capped at 8 (a huge value froze the tab) |
 | `segcap=N` | 0 | Max px a rope segment may move per sub-step; `0` = unclamped |
 | `ccd=0` | on | Disables the rope's swept collision |
 | `heft=N` | **25** | The rat's mass multiplier against a tail that stays at 5% of base mass. **Absolute**: 25 is shipped (the heavy feel), `heft=1` is the pre-2026-09-27 light rat |
@@ -79,7 +79,9 @@ is the worked example: `project-state.json` tasks 202–206.
 
 `npm run serve` and open `/?dev=1` (plus any knobs, e.g. `&heft=25&drag=1.5&taut=1.25`).
 Every completed level prints a summary to the console, stores the full document
-in `localStorage` (`yoyo_dev_runs`, last 100 runs, separate from `yoyo_progress`)
+in `localStorage` (`yoyo_dev_runs`, last 100 runs and at most 1.5 M characters, oldest
+dropped first - it shares the quota with `yoyo_progress`, so an unbounded store could
+make the player's own save fail)
 **and is posted to the dev server**, which appends it to
 `dev/runs/playtests/<date>.jsonl` and rewrites `dev/runs/playtests/report.md`.
 Nothing to export: at the end of a session, read `report.md`. The folder is
@@ -92,6 +94,15 @@ pooled by accident. The rows before 2026-12-24 all date from 2026-09-07 to
 so they say nothing about any level or tuning since. No later human runs were
 copied in.
 
+- **Only a person's runs touch your progress.** A run the harness starts with any
+  source but `calibration` (a bot, the gate, batch, A/B, shots, a console call)
+  records telemetry but never writes `yoyo_progress`, so testing on your own
+  browser cannot raise your scores or unlocks.
+- **Ceilings are counted, not silent.** A run keeps at most 5000 hit records, 10
+  minutes of the 20 Hz series and 250 grazes per blade; the page keeps 200 errors.
+  Anything past a ceiling is counted in `summary.dropped` (`hits`, `series`,
+  `grazes`), which is absent when nothing was dropped. A run the capture route
+  refuses (400, 413, 500) logs a console warning; it is still in `localStorage`.
 - **Capture is on only for `npm run serve`.** The gate, batch and A/B rigs start
   the same server with capture off — their runs are accepted and discarded, so bot
   runs can never land in a human playtest. Served any other way (`python -m
