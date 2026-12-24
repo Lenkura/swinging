@@ -5,7 +5,7 @@
   "last_session_date": "2026-09-18",
   "last_session_summary_path": "history/session-008-summary.md",
   "last_solution_architect_review": null,
-  "current_activity": "2026-12-24: whole-project audit (history/summonsmarts-audit-2026-12-24.md, 72 findings, GO WITH RISKS). On branch swinging/fix/level-select-fit-zoom: group 1 fixed (canvas-only scaling, level select fits and scrolls); group 2 item 1 fixed (blade cuts read speed before the sweeps, which turned the gate's L12 bot run into a real cut); item 2 deferred as 239; group 3 fixed (run source resets after a harness run, tug stats reset per run, report de-duplicates runs across files, gate cut check >=); groups 4-5 fixed (dev server: malformed URL no longer crashes it, Host and dot-path guards, JSON + same-origin captures, report failure no longer fails captures, parsed captures cached); group 6 fixed (a crossing cuts if it reaches ANY blade it passed, unknown material and untiered shield throw at load, a cut in READY logs an error, cooldown-skip and shield-shadowed contacts recorded). Group 7 fixed: high scores keyed per level (scoreKey = RULES_VERSION.level version, fingerprint test forces a version bump when level data changes; layout-11 saves keep their scores), gate checks the defaults equal SHIPPED_PHYSICS, tail-base geometry in one helper (rat.js TAIL_BASE), calibration CSV gained layout_version and physics columns. Group 8 fixed: docs pass - spec.md (16 levels/4 acts, no combo, storage keys), TEST_SPEC.md refreshed (new sections for level data, tiers, dev instruments, the browser gate), ~28 stale comments and doc values corrected, CLAUDE.md Session Briefing and Close-Out re-copied from the template and trimmed to 298 lines, poly-decomp SRI rule fixed. Group 9 fixed: tests now check every level (fields, pivot, unique ids, spikeDir), 16 table-driven malformed-save cases for loadProgress, rat radii from RAT_VARIANTS, 2D zone reach, symmetric spike window - vitest 229/229, mutation-checked. Group 11: Matter load-failure message, lockfile committed, README Publishing section, 5 superseded items archived, open questions dated; merged branches deleted. You: push + merge this branch (62 ahead of main), prune the 22 pending items, re-run Install-FrameworkLite.ps1. Audit 2026-12-24 complete: groups 10, 12, 13 filed as tasks 240-242. || 2026-11-16: 237 done - bumper contacts (rat events, tail count) and moving-target drift recorded, report column 'bumper touched', gate 146/146. Next: 238, build L17-19 per the 2026-11-15 design. || 2026-11-15: Batch 2 (235) designed - pairs judged on the play pattern they force; build split into 237 (bumper + drift telemetry, first) and 238 (L17-19). || 2026-10-21: Phase 2 mixed levels (item 173) in progress on branch swinging/feat/phase-2-mixed-levels, designed 2026-10-14. Current: task 234 round 2 - replay L14 (medium panel) and L15 (smaller drift, bigger bumper) on layout 11, >=5 runs each; L16 kept. Then 235 (batch 2). Standing values: layout 11; damage rule speed^3, no combo, cap 50% (227); shake gate 54, re-derived from layout-10 hits; par 5/4; handcap 6000 default; taut 1.25; heft 25 / drag 1.5 is the heavy feel; blade tiers per 223-225, dull blade 140. Gate last green 114/114 x3 (231). After Phase 2: 174, 176, 183, polish backlog. The task-by-task trail from 189 to 233 is in history/current-activity-log-2026-10-21.md.",
+  "current_activity": "2026-12-24: whole-project audit done and merged (history/summonsmarts-audit-2026-12-24.md; groups 1-9 and 11 fixed, 10/12/13 filed as 240-242). Next: decide 239 (taut tug frame rate) and 241 item 1 (minimum hit speed) - both change play; then 238 (build L17-19). Unverified: the report's hand checks 6-11 on existing captures. You: prune the pending list; re-run Install-FrameworkLite.ps1. || 2026-11-16: 237 done - bumper contacts (rat events, tail count) and moving-target drift recorded, report column 'bumper touched', gate 146/146. Next: 238, build L17-19 per the 2026-11-15 design. || 2026-11-15: Batch 2 (235) designed - pairs judged on the play pattern they force; build split into 237 (bumper + drift telemetry, first) and 238 (L17-19). || 2026-10-21: Phase 2 mixed levels (item 173) in progress on branch swinging/feat/phase-2-mixed-levels, designed 2026-10-14. Current: task 234 round 2 - replay L14 (medium panel) and L15 (smaller drift, bigger bumper) on layout 11, >=5 runs each; L16 kept. Then 235 (batch 2). Standing values: layout 11; damage rule speed^3, no combo, cap 50% (227); shake gate 54, re-derived from layout-10 hits; par 5/4; handcap 6000 default; taut 1.25; heft 25 / drag 1.5 is the heavy feel; blade tiers per 223-225, dull blade 140. Gate last green 114/114 x3 (231). After Phase 2: 174, 176, 183, polish backlog. The task-by-task trail from 189 to 233 is in history/current-activity-log-2026-10-21.md.",
   "action_plan": [
     {
       "id": 78,
@@ -116,133 +116,10 @@
       "context": "Found 2026-09-19 remapping the gate: L7 seed 7 won alone yet timed out after other runs, and L7 seed 42 won in a fresh page but stalled after the two L1 gate cases. The gate is deterministic only because its case ORDER is fixed; a reordered or added case can change another case's outcome. Id 175 is skipped - it was filed in error and removed. MORE EVIDENCE 2026-09-20: the L9 gate case passed once then failed the gate twice (rat at rest, 24k rope contacts), while the same case cleared in ~13s in a probe that ran the same sequence WITHOUT the per-case beginRun the gate does. The gate case moved to L6. STILL LIVE 2026-09-20: the gate failed one case (50k rope contacts, 0 damaging hits) then passed 121/121 on an immediate rerun with no code change. A gate that fails intermittently cannot be used to judge a change. AGAIN 2026-09-26 (task 200): 1 failure in 3 gate runs on one commit ('run completes within deadline': 90s sim, 26 hits / 1 damaging, 60 yanks, 40k rope contacts), then 121/121 twice; 0 failures in the 5 earlier gates of 2026-09-25/26. The failing run was also the slowest gate (128s wall against 52-82s). NEW LEAD: runBot drives its policy and its yank cadence from WALL-CLOCK time (performance.now) even under fixedDt, so machine load shifts where yanks land in the simulation - a fixed-dt run is not reproducible while its inputs are timed by the wall clock. Check that before the carry-over hypothesis."
     },
     {
-      "id": 182,
-      "task": "Decide whether acts still need distinct signatures now that teaching levels flatten them",
-      "status": "completed",
-      "context": "Measured 2026-09-20: glancing is 28.1/27.2/28.3 across the three acts, against 18.7/12.5/11.7 in the nine-level layout. Teaching levels are simple by design, so \"one mechanic per level\" and \"each act has its own signature\" pull against each other. Either accept that the act signature is now carried by the mixed levels alone and measure it there, or restate the criterion. Act 3 is still the only act that can kill (11% cut) and Act 2 is still the slowest (3.5s vs 2.9s). CLOSED 2026-09-21: the acts DO still differ - the criterion stands, and nothing about the restructure needed changing. Over 73 runs of layouts 3-4 (L5 excluded): act 1 highest glancing 27.9%, act 2 slowest at 4.7s, act 3 the only one that kills at 24% cut. The flat 28.1/27.2/28.3 reading came from a single 68-run playtest, about 5 runs per act across 12 levels, which is noise. Two corrections written into CLAUDE.md: the check needs ~20 runs per act, and act character lives in the TEACHING levels as much as the mixed ones - measuring on mixed levels only (my proposal) is contradicted, since there Act 1 glances LESS than Act 2 (17.4% vs 20.0%).",
-      "completed_date": "2026-09-21T22:21:10"
-    },
-    {
       "id": 183,
       "task": "L9 Narrow Column: the bot ends at rest with 20-24k rope contacts inside the zone - check whether a human can get stuck there too",
       "status": "pending",
       "context": "Seen repeatedly 2026-09-20 while choosing gate cases: in that narrow column the rope wraps and the rat comes to a dead stop (lastSpeed 0, 24k rope contacts, 3 hits in 90s), and 60 yanks do not free it. Humans cleared L9 6/6 in the playtest, so this may be bot-only - but \"the rat is stuck and yanking will not help\" is the same shape as the L7 cage soft-lock that was real (task 171). Watch it in the next playtest; if a human ever sticks, the column geometry is the dial."
-    },
-    {
-      "id": 185,
-      "task": "Act 1 teaching level for the weak point - one wedge, weak face reachable but not on the lazy line",
-      "status": "completed",
-      "context": "The rules require it: a weak point is a new mechanic, so it must be taught in a level of its own before any mixed level uses it (rules 1 and 3, enforced by the suite). Act 1 goes to five teaching levels plus its mixed closer; the campaign becomes 13 levels. MECHANICS in levels.js gains weak-point. DONE 2026-09-20 as L5 Soft Spot, which pushed every later level up one and took LAYOUT_VERSION to 3 (13 levels). The wedge faced DOWN first and measured dead - every weak hit slow (raw 0-40 against ordinary hits reaching 203), because an underside is reached only by swinging up against gravity. Facing it away from the hand, weak hits of raw 110 and 141 took the full 65 while ordinary hits still clamped at 40. Bot: 8/8 cleared, 11 of 32 hits on the open face.",
-      "completed_date": "2026-09-20T20:46:45"
-    },
-    {
-      "id": 186,
-      "task": "Measure the weak point on human play: cap value, window width, and whether players notice the face",
-      "status": "completed",
-      "context": "Telemetry records weak-face hits and the cap applied. Working if the share of hits landing on weak faces RISES across attempts - a flat share means the face is not readable and the silhouette, not the numbers, is the dial. Bot runs cannot answer this (they aim at target centres). Baseline to beat: the bot, which aims at target centres, lands 34% of its hits on the open face. A human share below that would mean the silhouette is not readable. CLOSED 2026-09-20 on 52 human runs of layout 3: 38% of hits at the wedge landed on the rewarded face (bot 34%) and 8 of 12 beat the ordinary cap, taking 65 instead of 40 - the mechanic fires and pays. The player rejected the AFFORDANCE, not the numbers, so the reward moved to the point (task 187) and the share needs re-measuring on the new shape.",
-      "completed_date": "2026-09-20T21:37:12"
-    },
-    {
-      "id": 187,
-      "task": "Re-measure the spike on human play now that the reward is on the point, not the flat face",
-      "status": "completed",
-      "context": "Moving the reward costs frequency: bot runs give 2 of 7 spike hits beating the ordinary cap, against 8 of 12 on the flat face, because a point is small and glances easily. Baseline to beat: 38% of hits found the flat face. If the reward is now too rare to feel, the dials are SPIKE_WINDOW (currently 45 degrees either side) and SPIKE_CAP_FRACTION - not the shape, which the player chose on sight. CLOSED 2026-09-21 on 21 human runs of layout 4: 64% of hits at the wedge landed on the spike, against 38% on the flat face, and 3 of 7 spike hits beat the ordinary cap (82->65, 96->65). Moving the reward to the point made it MORE findable, not less - the bot warning that a point would be harder to hit was a bot artifact. No change to SPIKE_WINDOW or the cap.",
-      "completed_date": "2026-09-21T22:06:41"
-    },
-    {
-      "id": 188,
-      "task": "Blade cut rule: it tests the touching segment, not the tail - decide the rule, then set the speeds",
-      "status": "completed",
-      "context": "blade-graze records speed and threshold for every crossing, cut or not (2026-09-20). First look, bot runs on First Cut: crossings 0-64 px/step against a 280 threshold while the cuts that do happen are 527 - so an ordinary pass is nowhere near biting, which is what \"it seems to do nothing\" was. Needs the human distribution: bot crossings are not human ones. Supersedes the guessed 280 and 200. REFRAMED 2026-09-20 once every crossing was recorded with the tail speed beside it. Over 6 bot runs on the finale: the 5 non-cutting crossings had a touching-segment speed of 0 (median AND max) while the tail was at 408, and the 6 cuts had segment speed 413 = tail max 413. So a blade only ever cuts when the whipping part happens to be the part that touches; a slack segment draped across it does nothing however fast the tail looks. That is the \"inconsistent\" the player reported, and it is the RULE (fastEnoughToCut tests one segment) rather than the thresholds. Candidates: test the tail max, or the fastest of the two segments either side of the crossing. Confirm on human runs before changing it. CLOSED 2026-09-21, and the rule is EXONERATED. The bot-derived claim that fastEnoughToCut tests the wrong thing does not survive human runs: over 67 crossings the touching segment tracks the tail closely (First Cut p50 96 against tail p50 127) and in 0 of 65 near misses was the tail fast enough while the touching segment was not. The 0-vs-408 gap was the bot draping a slack tail over a blade. The thresholds were simply out of reach: First Cut 280 sits just above p90 234 (48 of 49 crossings pass, ~1 run in 4 cut - the intent, left alone), and the finale floor blade sat at 200 while the fastest human crossing was 65, so it could never fire. Set to 50 at the player's direction, ~a quarter of crossings.",
-      "completed_date": "2026-09-21T22:06:41"
-    },
-    {
-      "id": 189,
-      "task": "Decide whether the rat should be heavier: play ?dev=1&heft=2, 3 and 5, then pick a value or keep 1",
-      "status": "completed",
-      "completed_date": "2026-09-27T20:00:00",
-      "outcome": "DECIDED 2026-09-27 by the player on 69 captured runs: adopt heft 25 / drag 1.5 / taut 1.25 as the new feel (38 runs at it, against 10 at taut 1.5 and 9 at taut 1.1). ALL runs were the STANDARD rat - the player set ?variant=heavy, which only calibration mode reads (harness.js:222), so it was silently ignored; that advice was Claude's error. The Heavy rat is untested at this setting. Adoption means the campaign-wide recalibration flagged when heft was added - shields first (light 45 broke on 17% of 41 contacts, medium 52.5 on 9% of 45; arrival median 35-37 against the historical 50; L8 and L10 clear times 15s and 28.5s), then blades, par, pushMaxSpeed, and the Heavy rat.",
-      "context": "Player asked for a rat that takes more effort to bring up to speed. Absolute mass cannot do it - at 5x mass twelve seeded runs returned peak speeds identical to the digit, because rope segments weigh massFrac of the RAT, so the whole pendulum scales and cancels. The ratio of rat to tail is the dial: holding the tail light gives peak 174/130/109/85 and 3/4/4/5 hits at heft 1/2/3/5. The knob ships as 1 (verified identical to no knob at all), so nothing is committed until the feel is chosen. ADOPTING a value is a campaign-wide recalibration: shield tiers, blade cut speeds, parHits and pushMaxSpeed are all keyed to current speeds, and a decoupled tail would also make the heavy variant genuinely slower than standard, reopening the 2026-09-13 decision that variants differ in feel and not difficulty. REFINED 2026-09-25 (brainstorm): the player wants slow ACCELERATION at roughly today's peak - about 4-5 full swings from standstill - and accepts the speed cost that changes play. Tasks 190-193 build a drag knob, a swings-to-speed instrument and a sweep; this item closes when the player plays the 2-3 shortlisted heft/drag settings (?dev=1&calibrate&heft=H&drag=D, then a few levels) and picks one or keeps the shipped rat. Human calibration numbers outrank the bot's where they disagree."
-    },
-    {
-      "id": 190,
-      "task": "Add a dev drag=N knob scaling the rat's frictionAir, beside heft (physics.js setDrag/getDrag, main.js URL parse and harness injection, CLAUDE.md knob row)",
-      "status": "completed",
-      "context": "Pairs with heft: heft slows spin-up but also lowers the peak, and lowering drag is expected to restore the peak. Verify: vitest and gate green; fixed-dt seeded peaks identical with and without an explicit drag=1; ?dev=1&drag=0.5 halves the rat's frictionAir. DONE 2026-09-25: vitest 145/145, gate 121/121; 12/12 seeded fixed-dt runs (L1/L5/L9 x both variants x 2 seeds, a fresh page per arm) identical with no knob and drag=1; drag=0.5 gives frictionAir 0.0125/0.0075. Early hint for 192, not a result: at heft 1, drag 0.5 raised in-level bot peaks only ~1-2% (174->177), so the ceiling may not be drag-bound at heft 1 - the probe at heft 5 decides.",
-      "completed_date": "2026-09-25T13:27:00"
-    },
-    {
-      "id": 191,
-      "task": "Spin-up instrument: pure js/dev/spinup.js (swings-to-speed, time-to-speed, peak) with Vitest tests, wired into the calibrate readout",
-      "status": "completed",
-      "context": "RESCOPED 2026-09-25 with the player: the free-swing bot rig (harness freeSwing, dev/spinup.mjs, a target-free policy) was built and DROPPED - see the decision log. What shipped: spinup.js counts a swing as two reversals of the rat's horizontal direction (not passes under the hand, which a pumping hand inflates - 43 'swings' in 12s on a ~2.3s pendulum), against ABSOLUTE speeds 50/100/200/400. Calibration now uses the real tail pick-up (beginRun autoGrab:false), because the auto-grab teleported the hand on the first mouse move (95-129 px/step in the first 0.3s); both clocks start at the grab, and heft/drag are saved in the calibration block. Verified: vitest 154/154 (9 new), gate 121/121, a headless calibration with a real pick-up at heft 5 / drag 0.5 records the block with no opening spike and no page errors.",
-      "completed_date": "2026-09-25T15:30:00"
-    },
-    {
-      "id": 195,
-      "task": "Max tail length: a post-step pass behind ?dev=1&taut=N clamping each rope link to rest x N (zero-rest joins to (N-1) x segLen), pulling the rat in and replacing its away-from-tail velocity with the tail's when the last link is over",
-      "status": "completed",
-      "context": "The player sees the tail stretch past double length at heft 25. Measured: stretch follows the hand's per-frame jump (the pointer teleports); at heft 1 it lasts 1-3 frames and sits 76% in the hand->seg0 link, at heft 25 it lasts up to 21 frames and is spread along the chain (500:1 mass ratio). 150/400 constraint iterations and 4 sub-steps did not reduce it. Runs in step() after Engine.update and BEFORE the CCD sweeps. Verify: vitest + gate green; taut off identical to the current commit on seeded fixed-dt runs; at taut=1.25 no frame over 1.25x path stretch (small tolerance) at heft 1 and 25; no page errors. DONE 2026-09-25: vitest 154/154, gate 121/121; taut off and taut=0 reproduce 8974b0c's seeded figures 12/12. Bound holds with one designed exception: with ccd=0, links 1-10 never exceed the limit (max 0.86) and path stretch caps at 1.10; with CCD on, 11-12 frames per run overshoot for 1-4 frames, almost all in the last link at a hit - sweepRat rewinds the rat after the clamp. Kept: collision must win over the length limit, and re-clamping after the sweeps would drag segments back through obstacles. Link 0 reads 3-10x its limit in the rig only because the bot's pointer event lands between steps; the renderer draws right after the step. EARLY RESULT for 196: at heft 1, taut=1.25 raised bot peaks ~50% (L1 174->265, L5 247->371, L9 317->457), p50 ~52->69, hits and clear time barely moved - the tug hands the hand's velocity straight to the rat.",
-      "completed_date": "2026-09-25T23:55:00"
-    },
-    {
-      "id": 197,
-      "task": "Player plays heft 25 / drag 1.5 with taut 1.1, 1.25 and 1.5 and picks a flex value, or rejects the idea",
-      "status": "completed",
-      "completed_date": "2026-09-27T20:00:00",
-      "outcome": "taut 1.25 chosen (standard rat). Report medians: taut 1.1 - stretch p95 1.16, tug 71%, recovery to 100 0.29s; 1.25 - 1.31, 59%, 0.30s; 1.5 - 1.73, 46%, 0.54s with 9/61 hits never back to 100.",
-      "context": "Feeds task 189. Expected trade-off to judge: a taut tail removes the lag on hard yanks (the hand is infinitely strong, so a yanked rat comes along at once - option (a), chosen by the player) while wind-up and swing momentum keep their heaviness. BLOCKED ON 198-201 (2026-09-26): runs played before them would not record which settings they used."
-    },
-    {
-      "id": 198,
-      "task": "Telemetry schema v2: physics settings block, tail stretch, taut tug stats, spin-up in level runs, per-hit recovery (new pure measureRecovery in spinup.js); taut in the calibration block",
-      "status": "completed",
-      "completed_date": "2026-09-26T10:50:00",
-      "context": "DONE 2026-09-26: vitest 160/160 (6 new measureRecovery tests), gate 121/121, knob-off seeded runs match 8974b0c 12/12; seeded L3 bot runs at shipped and at heft 25/drag 1.5/taut 1.25 each produce a v2 doc with every field populated, no page errors, no leftover _ fields. Two findings: (1) the killing hit can never recover and put a spurious 'never' in every cleared run - now excluded and counted as recovery.final; (2) bot spin-up reads 0.02s/0 swings because the bot auto-grabs and its first move teleports the hand - bot spin-up is not meaningful (known), human runs use the real pick-up. Also seen: at taut 1.25 a single tug can remove up to 500 px/step, so a hand jump hands the rat an enormous one-frame speed - relevant to 196/197 since damage goes as speed squared. ORIGINAL: Level runs recorded no physics settings, so a heft-25/taut-1.25 run was indistinguishable from a shipped one and would pool silently (L0468). Additions only; physics gains read-only getters (getRopeStretch, getTautStats) and two counter lines in enforceTautRope. Recovery = seconds from a damaging hit until speed first reaches 50 px/step again, null if the run ends first - counted, never dropped. Verify: vitest incl. measureRecovery cases, gate green with knobs off, a seeded heft=25&taut=1.25 bot run yields a v2 doc with every field populated, defaults show 0 tugs."
-    },
-    {
-      "id": 199,
-      "task": "Report: pure grouping by layout x variant x physics settings x level with a Vitest fixture; dev/report.mjs and npm run report",
-      "status": "completed",
-      "completed_date": "2026-09-26T10:55:00",
-      "context": "DONE 2026-09-26: dev/report-core.mjs (pure) + dev/report.mjs CLI + npm run report; groups by source x layout x variant x settings (x level); describePhysics and SHIPPED_PHYSICS moved to js/dev/settings.js so telemetry and report share one definition (L0525). Vitest 174/174 (14 new), gate 121/121; 12 real bot runs at two settings report as separate groups with correct counts and flags. Reading note: at taut 1.25 stretch max still hits ~3.6 while p95 is 1.31 - the 1-4 frame CCD overshoots at hits found in 195. Per group: n, median peak/p50/hits/clear time, stretch p95, tugs, spin-up to 50/100, median recovery. Groups under 5 runs flagged as too few to read; v1 runs listed under 'settings unknown', never assumed to be defaults."
-    },
-    {
-      "id": 200,
-      "task": "Automatic capture: POST /__telemetry on dev/serve.mjs appending each finished run to dev/runs/playtests/<date>.jsonl and rewriting report.md; fire-and-forget send from telemetry.js",
-      "status": "completed",
-      "completed_date": "2026-09-26T11:10:00",
-      "context": "DONE 2026-09-26: 13/13 checks in a scripted verification against a scratch dir - two runs append two lines and rewrite report.md; malformed, non-run and oversized posts write nothing (oversized drops the connection mid-upload rather than returning a clean 413 - still refused); capture-off servers (the rigs) write nothing and cause no console errors; with the server gone the game plays on and the run stays in localStorage; the real playtest folder was untouched. npm run serve starts with capture on. keepalive only under 60 KB (browsers reject larger keepalive bodies). Vitest 174/174; gate 121/121 twice after one intermittent failure, logged on task 176. The player asked for reporting to be automated and for the data to stay out of the repo (dev/runs is gitignored - machine-local, so a cleanup loses it). JSON only, size-capped, server-chosen path - the page never names a file. A failed send is ignored; localStorage still holds the run. Verify: a finished run appends one line and refreshes report.md; malformed/oversized posts write nothing; with the server down the game plays with no page error."
-    },
-    {
-      "id": 201,
-      "task": "Docs and close-out for the instruments: CLAUDE.md (playtest folder, report, filter by settings), state, commit; player confirms one real run lands in report.md",
-      "status": "completed",
-      "completed_date": "2026-09-26T15:05:00",
-      "context": "Docs done 2026-09-26. CLOSED on the player's validation playtest (see next items for the recalibration that followed): 17 real runs (12 shipped across L4-L13, 5 at heft 25 / drag 1.5 / taut 1.25 on L1) landed in dev/runs/playtests/ and report.md. Reading that report found two defects, both fixed before the extensive playtest: (1) RECOVERY MEASURED NOTHING - every hit scored 0 because 'first frame after the hit is still fast' was read as 'no cost', when the rat carries its approach speed on the contact frame and loses it over the next few (52 of 60 hits had fallen below 50, median low 17 from a median 160). Now timed from the low point in the 0.5s after the hit, to 50 and 100; schema 3; the report skips schema-2 recovery. On the player's 20 Hz series it separates the settings: back to 100 median 0.39s shipped vs 0.50s heft 25 (40 and 20 hits - a hint, not a result). Also: a run where no hit recovered carried summarise's zeros (p50 0 = 'cost nothing'); now no statistics. (2) The non-ASCII flag rendered as mojibake through PS 5.1; now '(few)', and a test asserts the report is ASCII. Vitest 178/178, gate 121/121."
-    },
-    {
-      "id": 202,
-      "task": "Make the heavy physics the shipped default: rope massFrac 0.05 -> 0.002, rat frictionAir x1.5 (0.0375 / 0.0225), taut 1.25 default in ropeConfig; knobs stay as overrides",
-      "status": "completed",
-      "completed_date": "2026-09-27T20:50:00",
-      "outcome": "SHIPPED AS HEFT 25 LITERALLY, not as massFrac 0.002 (player agreed). The equivalence check failed: a 25x lighter tail diverged from the played heft 25 by 0.04-2.2px within 10 frames, where a 1e-11 heft nudge (the rounding yardstick) stays near 1e-10 px. Isolated: old code + massFrac 0.002 matched the new build exactly, so the change was clean; and doubling EVERY mass diverged just as fast - Matter is not exactly scale-invariant. So 'mass is inert' (CLAUDE.md, 2026-09-21) is too strong: its 'identical to the digit' peaks were the bot's first-frame grab jump, identical in every configuration here too. Final form: SHIPPED_HEFT 25 (setHeft default), massFrac 0.05 unchanged, rat.js frictionAir 0.025*1.5 / 0.015*1.5 (written as products so they are bit-identical to ?drag=1.5), taut default 1.25, LAYOUT_VERSION 5 (moved here from 203 - the report's labels need the era marker), SHIPPED_PHYSICS heft 25 / taut 1.25 with SHIPPED_PHYSICS_BEFORE_5 for layout-4 runs. VERIFIED: the new build with no knobs matches ?heft=25&drag=1.5&taut=1.25 on the old commit with ZERO difference over every frame of 6 trajectories, and identical summaries over 12 seeded runs. GATE: failed L12 'blade, uncut' - the bot's first move teleported the auto-grabbed hand and taut dragged the tail through the blade at 413 px/step on frame 1. Fixed in the bot, not the level: runBot's opening glide (openingGlide 24 px/frame until the hand first reaches its target); L12 then clears with a fastest crossing of 216 against 280. Vitest 180/180, gate 121/121. Note for 206: with taut on, a HUMAN flick also drags the tail at hand speed - blades may cut more; set them from human data.",
-      "context": "The player adopted heft 25 / drag 1.5 / taut 1.25 on 2026-09-27. heft only ever changed the rat-to-tail ratio (mass alone is inert), so massFrac 0.002 should be EXACTLY heft 25. Verify: record seeded fixed-dt bot runs at ?heft=25&drag=1.5&taut=1.25 on the commit before the change; the same seeds with no knobs after it must match to the digit (L1/L5/L9, both rats). A mismatch means the equivalence is false - stop and find why. Shields/par unchanged in this step so the comparison stays clean."
-    },
-    {
-      "id": 203,
-      "task": "Provisional (easy-side) values: SHIELD_TIERS 45/70/105 -> 32/49/74, parHits 4/3 -> 5/4, L13 blades 90/50 -> 150/90 (LAYOUT_VERSION 5 and SHIPPED_PHYSICS were done in 202)",
-      "status": "completed",
-      "completed_date": "2026-09-27T21:00:00",
-      "progress": "2026-09-27: shield tiers 32/49/74, parHits 5/4 and the L13 overhead blade 90 -> 150 are in; vitest 180/180, gate 121/121, the L8 bot run broke 4 shields. The L13 floor blade was HELD and then KEPT AT 50 by the player: the design had proposed easing it to 90 without noting that 50 is their own deliberate 2026-09-20 decision ('never let the tail drop'; rule 7 waived for the finale). Judged in the playtest by whether the cut rate falls across attempts.",
-      "context": "From the 69-run playtest: shield arrival fell to ~0.72x (median 36 vs 50; light broke on 17% of contacts) - scaled 0.70, the scale moved not the shape (L0542); L1 median 5 hits at the new setting (9 runs); Heavy par unknown, kept one below standard; L13 overhead blade's only new-setting cut was at 149, the floor blade cut 3/3 even shipped. Provisional because the samples are small; rule 8 says start easy. LAYOUT_VERSION bump resets high scores (unlocks kept) and partitions runs. Verify: vitest, gate green - if the gate's shield check fails, bring the numbers to the player before touching any gate bound; a seeded L8 bot run breaks its shield; progress test shows scores reset, unlocks kept."
-    },
-    {
-      "id": 204,
-      "task": "CLAUDE.md: update every number the recalibration changed and add a decision section on what 'heavy' is and why each number moved",
-      "status": "completed",
-      "completed_date": "2026-09-27T21:15:00",
-      "outcome": "New Key Concepts entry 'The heavy feel'; stale values updated (tail-stretch note, shield tiers, blades, parHits, dev knob table, heft table and its adoption note, LAYOUT_VERSION rule now also covers physics); 'mass is inert' corrected to 'nearly inert' with the 2026-09-27 evidence; Things to know gains the bot opening glide and the ?variant= trap. A search for the old values finds them only where labelled historical."
     },
     {
       "id": 205,
@@ -251,41 +128,10 @@
       "context": "Target: the game about as hard as before (player, 2026-09-27) - gate shields break in >=80% of runs, the blade teaching level cuts <=~20%, teaching levels clear >=90%, Act 2 hits back near Act 1's. Done when report.md shows >=5 runs per group with no '(few)' flag. ?variant= is read ONLY by calibration mode."
     },
     {
-      "id": 206,
-      "task": "Final values from the playtest report: shield tiers, blade cutSpeeds, parHits per rat, pushMaxSpeed per rat, re-measured MAX_OBSERVED_(ZONED_)CONTACT_SPEED",
-      "status": "completed",
-      "progress": "2026-09-27, from 157 layout-5 human runs (uncommitted, held for 209): L12 cutSpeed 280 -> 165 (689 crossings, max 180 - 280 could never fire, the player could not get cut on purpose); shield light/medium confirmed (every light shield broke in 100% of runs, L9 medium 9/9; flag: L10 medium 3/5); heavy tier 74 -> 56 (unused; the new fastest contact of any tier is 62.94); MAX_OBSERVED_CONTACT_SPEED 150.8 -> 62.94, ZONED 104.6 -> 65.94; parHits 5/4 confirmed (medians 5 over 76 standard runs, 4 over 70 heavy). Gate: the non-dev grab check now asserts the hint change (the open-loop sweep can no longer land a hit on a heft-25 rat); the L12 case became 'blade speed rule'. REMAINING: pushMaxSpeed - needs 2-3 calibration runs per rat from the player. 2026-09-28: the player's first calibration run reached the capture folder WITHOUT its calibration block - endRun posted the run before calibrate.js amended it. Fixed: endRun({send:false}) + Telemetry.sendRun after amendLastRun; calibration also sets its own hint (the Level 1 hint told the player to swing into glass that is not there) and says to reload for another run. Verified end to end against a scratch capture dir (6/6); vitest 180/180, gate 119/119. The player's earlier calibration runs are complete in their browser's localStorage (exportRuns) if wanted.",
-      "context": "Each from its own measured distribution, erring easy (rule 8), each number commented with its source (runs, percentile). Verify: vitest + gate green; schedule a short confirmation round if any target missed by a clear margin.",
-      "outcome": "Closed 2026-10-08 by 222: pushMaxSpeed 140 / 165."
-    },
-    {
-      "id": 207,
-      "task": "Collision rule in physics.js onCollision: a rat-target contact does not count while the rat overlaps any intact shield (Query.collides against the shield bodies)",
-      "status": "completed",
-      "completed_date": "2026-09-28T00:30:00",
-      "outcome": "touchingIntactShield in onCollision. Verification found a SECOND route the approved rule could not see: seed 60 on L8 cleared a 14px panel between two steps at 64 px/step WITHOUT touching it and landed on the target (rat centre (786,304), overlapShield 0) - and sweepRat skipped it as 'already overlapping'. Player approved extending the fix: crossedIntactShield (centre-line Query.ray from ratStepStart, recorded before every Engine.update) also drops a target contact reached through a standing shield, and sweepRat now rewinds a rat whose overlap came from such a tunnel. The player's tie-break policy (touching an intact shield = shield wins) is unchanged; the path test covers only the never-touched case. Shield-free levels identical to the digit before and after (L1, L5, both rats, 12 seeded runs).",
-      "context": "Found by the gate on 2026-09-27: L8 counted damage on its caged target with all 4 panels intact. Confirmed by logging Matter's collisionStart batches: at t=1.62 one step listed ['TARGET','SHIELD@829'] - the rat went through the flush 14px panel and 6px into the target within one 38px step, and the handler takes whichever contact is listed first (a shield's cooldown blocks the rest). 5-6 target+shield batches per L8 run; not caused by taut. Player's policy: the shield wins. Verify: vitest; seeded runs on shield-free levels (L1, L5, both rats) identical to the digit before and after."
-    },
-    {
-      "id": 208,
-      "task": "Verify the collision rule on the cages: pair-logger replay of L8, cage-tunnel test over 20 fresh runs, gate",
-      "status": "completed",
-      "completed_date": "2026-09-28T00:30:00",
-      "outcome": "Pair logger: the ['TARGET','SHIELD@829'] step at t=1.62 recurred in 6/6 replays and counted no damage. Seed 60 (the tunnel): 3/3 replays clean. Fresh L8 runs: 0/40 reached the caged target before a panel broke (before: 1/10, then 1/20 with only the touching rule). Gate 119/119 (check count fell from 121 because a blade-lost run now skips its shatter-only checks). Not verified: L10 and L13, where shields stand beside open approaches - the centre-line ray is meant to spare a rat passing beside a panel, but only human play will show whether any legitimate hit is refused.",
-      "context": "Pass: no damage before the first panel breaks in any run, including steps that list target and shield together; 0 early hits in 20 runs (was 1 in 10); gate green incl. 'nothing reached the caged target through its cage'."
-    },
-    {
       "id": 209,
       "task": "Commit the collision rule with the held 206 work (L12 165, contact ceilings, heavy tier 56, par confirmed, gate check changes), CLAUDE.md line, state",
       "status": "completed",
       "completed_date": "2026-09-28T00:35:00"
-    },
-    {
-      "id": 210,
-      "task": "/brainstorm the build-up direction: L6 'Both Ways' rework, whether damage should reward a built-up swing over rapid small hits, and the L13 floor blade's span",
-      "status": "completed",
-      "context": "Player feedback on the 2026-09-27 playtest: the game should be about building a swing up before contact, and L6 promotes rapid back-and-forth hits instead. Measured: 91% of L6's hit gaps are under 0.6s (highest; shield levels 25-37%), but most levels are 76-88% - it is campaign-wide, and the damage system does not discourage it (per-hit cap 40 HP; a typical ~40 px/step hit does ~20, so five quick hits clear about as fast as three built-up ones). L13's floor blade (kept at 50 by the player) cut 10/10 runs that crossed it with no fall across attempts - by its own stated test, the span is the dial; it may be the same design question as 'keep the tail up and build a swing'.",
-      "outcome": "Designed 2026-10-11 -> tasks 227-230."
     },
     {
       "id": 211,
@@ -302,141 +148,6 @@
       "completed_date": "2026-09-29T10:30:00",
       "outcome": "summary.pointerSpeed / handSpeed (px/s, from each frame's dt) and handHeldPct (frames the hand was >1px behind the pointer); report columns 'pointer p90 px/s' and 'hand held %' (missing, not zero, for older runs). Verified: vitest 182/182 (2 new); live bot L1 runs - no limit: held 0%; handcap 1500: held 22%, hand max exactly 1500 px/s while the bot's pointer reached 13,256; physics block records handcap; no leftover fields, no page errors.",
       "context": "No telemetry has ever recorded hand speed, so the limit is chosen by feel with the numbers alongside (player's choice). Additive summary fields, no schema bump. Verify: report Vitest cases; a bot run with the limit on records handCappedPct > 0, off records 0; gate green."
-    },
-    {
-      "id": 213,
-      "task": "Player playtest: calibration + some levels with NO limit first (natural hand speed), then at three limits set from that data (~pointer p90 / p75 / p50); player picks a value or none",
-      "status": "completed",
-      "context": "Report must show >= 5 runs per setting. ?variant= works only in calibration; levels use the picker.",
-      "outcome": "2026-10-03, 78 runs. No snaps with no limit. The player prefers handcap 6000 by feel. Data: the cap barely slows spin-up to 50/100 (still ~1 swing at 6000/4000) but cuts top speed (cal peak 273 -> 146/123/95 at 6000/4000/2500); only 2500 slows to-100 (4.5 swings) and then 200 is rarely reached. Rat speed is mostly hand speed. The player wants the same top speed with more effort to reach it - leads to 215."
-    },
-    {
-      "id": 214,
-      "task": "Adopt handcap 6000 plus the tug chosen in 218 as defaults; re-check the recalibration targets (shield breaks, blade cuts, par) on the same playtest; then set pushMaxSpeed per rat",
-      "status": "completed",
-      "context": "Split 2026-10-05 into 220 (default, done), 221 (playtest), 222 (final values). At handcap 6000 so far: 17 level runs, 1-2 per level - every shield-level run broke a shield, hits ~par, 0/2 blade runs cut; too few to set anything.",
-      "outcome": "Closed 2026-10-08: handcap 6000 shipped (220), blades retiered (223-225), final values (222)."
-    },
-    {
-      "id": 215,
-      "task": "Tail slack test: handcap 6000 with taut 1.25 (have 19 runs) / 1.5 / 2.0 - Heavy calibration x2 + levels per setting. Goal: same top speed, more effort to reach 50/100 px/step",
-      "status": "completed",
-      "context": "Task 197 data (heft 25, drag 1.5): taut 1.5 doubled time-to-100 (0.58 -> 0.94 s) with peak held (252 -> 233), but n=10 and p50 speed fell 89 -> 63. A looser tail reverses the player's 197 'hand is strong' choice. If p50 falls, shields/par may need re-checking.",
-      "outcome": "2026-10-03, at handcap 6000: taut 1.25 / 1.5 / 2 (levels n 17/15/7). Levels: to-100 0.45 -> 0.75 / 0.72 s, peak 178 -> 187 / 197, p50 91 -> 76 / 68, stretch p95 1.31 -> 1.61 / 2.21. Calibration to-100 unchanged (0.31 / 0.24 / 0.36). Player rejects 1.5 and 2 by feel: floaty, poorer control. Keep 1.25."
-    },
-    {
-      "id": 216,
-      "task": "Report: blade passes table - per-step graze records merged into passes (0.1 s gap), passes/run, grazes, cuts, graze p50 and closest graze as % of cutSpeed",
-      "status": "completed"
-    },
-    {
-      "id": 217,
-      "task": "Build the tug knob: tug split in enforceTautRope (dt passed in), setTug/getTug, main.js URL parse, tug:0 in settings.js SHIPPED_PHYSICS, CLAUDE.md knob row, unit test for the share. Verify: vitest, gate, tug=0 frame-identical on six seeded fixed-dt trajectories, tug=150 diverges (live check)",
-      "status": "completed",
-      "context": "From the 2026-10-03 partial-tug design: the tug hands a flick's full speed to the rat in one step, so 50/100 px/step need no effort.",
-      "outcome": "2026-10-03: vitest 195/195, gate 119/119. tug=0 frame-identical to the pre-knob build on 12 scripted fixed-dt trajectories (6 levels x handcap 0/6000, heavy). tug=150 diverged 250-320px in 10/12 and cut rat p90 speed ~35-50% (L10 did not diverge: the hand zone held the scripted hand still, so no pull)."
-    },
-    {
-      "id": 218,
-      "task": "Player playtest: handcap=6000 with tug 60 / 120 / 250 - Heavy calibration x2 + >=5 levels each, against the 19 handcap-6000 runs; feel verdict per value",
-      "status": "completed",
-      "context": "If all three feel the same, the knob is not the mechanism either (L0362) - stop rather than sweep.",
-      "outcome": "2026-10-03, rejected: all three feel terrible. Not effort but a crippled swing - tug 60 / 120 / 250 levels: peak 72 / 65 / 40 (vs 178 at tug 0), 100 px/step never reached, L1-type clears took 21 / 31 / 102 hits. The design premise that sustained circling would transfer the full pull was wrong: the tug is the swing's main drive, not only a flick's handover. Tail stretch p95 also rose to 1.56-1.97 in levels despite taut 1.25 (unexplained, not investigated). Per L0362 stop: the tug is not the dial either. The player now prefers the floaty taut 1.5/2.0 to this."
-    },
-    {
-      "id": 219,
-      "task": "Remove the tug knob (player: did not like it); keep tug in SHIPPED_PHYSICS only to label recorded runs; CLAUDE.md note on the closed spin-up exploration",
-      "status": "completed"
-    },
-    {
-      "id": 220,
-      "task": "Make handcap 6000 the default: physics.js handCap, SHIPPED_PHYSICS handcap 6000 with a layout-5 baseline (handcap 0) for labelling, LAYOUT_VERSION 6, CLAUDE.md",
-      "status": "completed",
-      "outcome": "2026-10-05: vitest 188/188, gate 125/125 (was 119: the seeded L12 bot case now clears instead of being cut, which runs 7 shatter checks in place of 1 lost-run check)."
-    },
-    {
-      "id": 221,
-      "task": "Player playtest on the plain build (no URL knobs): L8/L9/L10/L13 shields, L12/L13 blades, L1 on both rats via the picker (>=5 runs each), plus 2-3 calibration runs per rat",
-      "status": "completed",
-      "context": "Checks the recalibration targets still hold with the hand limit: gate shields break in >=80% of runs, First Cut fails <=~20%, par = measured median hits per rat, pushMaxSpeed = calibration peak per rat.",
-      "outcome": "2026-10-05, layout 6, 53 runs: par holds, L8/L9 shields break every run, L10 too hard -> zone widened, L12 could not fire -> blade tiers. Calibration missing -> 226."
-    },
-    {
-      "id": 222,
-      "task": "Final values from 221: shield tiers, blade cutSpeeds, parHits per rat, pushMaxSpeed per rat (closes 206), contact-speed ceilings if they moved",
-      "status": "completed",
-      "outcome": "2026-10-08: dull tier 140 -> 130 (layout 8) and rule 7 rewritten by the player; pushMaxSpeed standard 750 -> 140, heavy 785 -> 165 (peaks at 96% as before); shield tiers and par unchanged (L8/L9 shields broke in every run, L1 median hits 4 heavy / 5 standard = par); contact-speed ceilings held, since raising them only loosens the reachability guard. vitest 195, gate 125/125."
-    },
-    {
-      "id": 223,
-      "task": "Blade tiers in data and physics: BLADE_TIERS + resolveBladeTier in target.js (tests), spawnBlades resolves, L12/L13 blades to tiers, suite rules (known tier, no raw cutSpeed, dull > sharp), LAYOUT_VERSION 7 with the L10 zone widening",
-      "status": "completed",
-      "outcome": "2026-10-05: vitest 195/195; the raw-cutSpeed guard fails when one is added (checked); live page L12 dull 140, L13 dull 140 + sharp 50; gate 125/125. DEFAULT_CUT_SPEED removed (dead once every blade must name a tier)."
-    },
-    {
-      "id": 224,
-      "task": "Blade looks per tier in drawBlades (dull: matte grey, blunt teeth, no red; sharp: bright steel, long jagged teeth both edges, pulsing red edge); screenshots of L12/L13 to history/screenshots/ for the player",
-      "status": "completed",
-      "outcome": "2026-10-05: screenshots history/screenshots/blades-L12.png and blades-L13.png. Sharp clearly reads as the dangerous one; open question for the player - the dull L12 blade may read as a harmless rail on the level that teaches blades."
-    },
-    {
-      "id": 225,
-      "task": "CLAUDE.md: blades key concept and Adding Content (bladeTier replaces cutSpeed); state; commit",
-      "status": "completed"
-    },
-    {
-      "id": 226,
-      "task": "Player playtest: L10 (wider zone), L12 at dull 140, L13, plus 2-3 calibration runs per rat (missing from 221)",
-      "status": "completed",
-      "context": "Completes 221/222: the L10 and L12 fixes need measuring, and pushMaxSpeed (206) still has no calibration data.",
-      "outcome": "2026-10-08, layout 7: L10 median 14.5 s / 9 hits - accepted by the player as hard. L12 at dull 140 cut 1/5, fastest crossings 120-142 - player: too generous. Calibration standard 134/134, heavy 139/154."
-    },
-    {
-      "id": 227,
-      "task": "Damage rule: pure hitDamage helper in target.js (DAMAGE_EXPONENT 3 + its DAMAGE_SCALE), remove the combo (main.js, scoring.js comboMultiplier, renderer drawCombo, audio playComboTone + playHit combo arg), cap 0.40 -> 0.50, re-derive SHAKE_GATE / damageIntensity / shake divisor. Verify: vitest incl. anchor tests, gate, replay of the 332 recorded hits through the new formula",
-      "status": "completed",
-      "context": "From the 2026-10-11 build-up design (task 210).",
-      "outcome": "2026-10-11: vitest 196/196. GATE 112/113 - KNOWN FAILURE, accepted by the player pending the playtest: the seeded bot cannot clear L7 (movement zone) under the new rule - 7 hits / 58.6 HP in 90 s, and 4 hits / 20.6 HP in 240 s (tail snagged, ~19k rope contacts), so a longer deadline was tried and reverted. The bot taps; tapping is what the rule punishes. Replay of 332 human hits: taps <30 px/step 9 -> 3 HP, 30-40 23 -> 10, 40-50 29 -> 16, 50-60 40 -> 25, 60+ 31 -> 39; only 15/332 contacts were above 50, so at today's play levels would take ~10 hits. Beyond the design: playHit's crunch layer now marks a big hit (raw > SHAKE_GATE) instead of a 3+ combo."
-    },
-    {
-      "id": 228,
-      "task": "L13 floor blade: suite rule that no blade lies over the starting tail (must FAIL on current L13 first), then shorten the blade from the left; screenshot",
-      "status": "completed",
-      "context": "From the 2026-10-11 build-up design (task 210).",
-      "outcome": "2026-10-11: suite rule \"no blade lies over the tail where a run starts\" failed on L13 (blade 374-786 over tail 186-390), then L13 floor blade x 0.527 w 412 -> x 0.553 w 356 (430-786). vitest 197. Screenshot history/screenshots/blades-L13.png."
-    },
-    {
-      "id": 229,
-      "task": "Re-lay L6 as the wind-up level (aim in the comment before measuring), LAYOUT_VERSION 9, CLAUDE.md (HP system, combo removed, cap, feedback constants, L6, new rule); screenshot for the player",
-      "status": "completed",
-      "context": "From the 2026-10-11 build-up design (task 210).",
-      "outcome": "2026-10-11: L6 re-laid as Wind-Up (one bobbing west-facing steel spike low on the right, open wind-up room on the left, tail 170), LAYOUT_VERSION 9, CLAUDE.md (HP system, combo removed, cap 0.50, feedback trio, Act 1 table, starting-tail blade rule), TEST_SPEC. vitest 197; gate 119/119 on this run - the L7 bot case cleared in 16 hits, so it is FLAKY under the new rule (7 hits/timeout, 4 hits/timeout, 16 hits/clear on the same seed), not consistently failing. Screenshot history/screenshots/level-L6.png."
-    },
-    {
-      "id": 230,
-      "task": "Playtest: L1 both rats, L6, L13, a few others (>=5 each); set parHits per rat from medians; player verdict on fewer, bigger hits",
-      "status": "completed",
-      "outcome": "2026-10-12, round 2 (layout 10, 45 runs): player verdict 'this feels better'. Heavy median 4 hits over 32 clears (L1 3.5, L6 2.5, L7 4 with 5/5 cleared), standard L1 5.5 - par 5/4 kept. L6: 16/16 hits on the spike. Open: L12 cut 4/7 (all early, ~4 s) and shake fires on 24% of hits (gate 37 was derived from slower layout-9 contacts).",
-      "context": "From the 2026-10-11 build-up design (task 210). Round 1 (layout 9, 33 runs): player said damage too weak, wanted fewer hits per level and a quieter whoosh; medians L1 7 heavy / 9.5 std, L6 13, L7 18.5 (4/4 cleared), L13 14 (3/5, 2 cut). Damage doubled and whoosh cut 2026-10-12 (layout 10); round 2 pending."
-    },
-    {
-      "id": 231,
-      "task": "Gate L7 movement-zone AND L11 bumper cases: humans clear both (L7 9/9 over layouts 9-10, L11 3/3), so rewrite each to assert behaviour (zone confines the hand / bumper contacts register, damage recorded, no errors, run ends cleanly) rather than that a tapping bot clears within 90 s",
-      "status": "completed",
-      "outcome": "2026-10-12: clearOptional flag (45 s deadline; on timeout assert hits, damage, speed, no errors, yanks from the live snapshot) and a new zone check via runBot trackZone (hand never outside L7's handZone, guarded by 'hand reached the zone'). Mutation-tested: with clampToZone disabled the check fails (83/144 frames outside, worst 275px). Gate 114/114 on 3 consecutive runs, ~130 s.",
-      "context": "Task 227 left the gate at 112/113: the bot cannot clear L7 under the speed-cubed rule. Update 2026-10-11: on a third run it passed (16 hits) - the case is flaky near its deadline (task 176), which proves nothing either way. 2026-10-12: L11 added - the shake gate 37 -> 54 (fewer hit-stops, so a different sim timeline) flipped its seeded bot to a timeout at 89 damage in 3 hits (2/2 runs; passes without the change). Player chose to commit with it known and fold it in here."
-    },
-    {
-      "id": 232,
-      "task": "Act 4 scaffolding: ACT_NAMES[4], Act 4 row and its stated measures in docs/level-design.md. Verify: vitest green",
-      "status": "completed",
-      "context": "From the 2026-10-14 Phase 2 design (task 173)."
-    },
-    {
-      "id": 233,
-      "task": "Batch 1: build L14 spike+shield, L15 moving+bumper, L16 zone+blade (one target each, rule-11 comments, hints). Verify: vitest + gate green, a screenshot of each sent to the player for review before the playtest",
-      "status": "completed",
-      "context": "Built 2026-10-14 (fa4b274): vitest 198/198, gate 114/114, bot smoke 12/12 cleared with no errors."
     },
     {
       "id": 234,
