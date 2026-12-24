@@ -79,8 +79,8 @@ See `docs/mechanics.md` → **Materials** for what a campaign material does now.
 | 2 | Returns level object for valid id = 2 | Happy path | High |
 | 3 | Returns LEVELS[0] (fallback) for unknown id = 99 | Unhappy path | High |
 | 4 | Returns LEVELS[0] (fallback) for id = 0 | Boundary | High |
-| 5 | Returned level has required fields: id, name, pivot, targets, parScore, stringLength | Structure | High |
-| 6 | pivot has x and y fields (both numbers in 0–1 range) | Structure | Medium |
+| 5 | Every level has required fields: id, name, pivot, non-empty targets, parScore, stringLength | Structure | High |
+| 6 | Every pivot has x and y fields (both numbers in 0–1 range) | Structure | Medium |
 | 7 | Each target has shape, x, y, and exactly one appearance source (`material`, or `shieldTier` for shields) | Structure | Medium |
 
 ### Edge cases and unhappy paths
@@ -111,6 +111,7 @@ See `docs/mechanics.md` → **Materials** for what a campaign material does now.
 | 9 | A failed run (`completed: false`) neither scores nor unlocks | Unhappy path | High |
 | 10 | A score survives only while its `scoreKeys` entry equals the level's `scoreKey` (per-level versions, 2026-12-24); a layout-11 save without keys keeps its scores | Boundary | High |
 | 11 | Unlock progress survives any version change, capped at the level count | Boundary | High |
+| 12 | A malformed save (not an object, wrong-typed or negative scores, unknown levels, out-of-range or non-numeric unlock) degrades to the nearest sane result - one table-driven case each | Unhappy path | High |
 
 ### Setup requirements
 
@@ -202,9 +203,10 @@ Push mode is the only input mode. The pivot follows the pointer at all times (mo
 
 The level data is checked as data, because a bad level fails only when played:
 
+- Level ids are unique positive integers; every wedge names a known `spikeDir`.
 - Shields name a known `shieldTier`; blades a known `bladeTier`; every target resolves to a known material.
 - A level with a `handZone` and shields declares `shieldSpeedScale`; no blade lies over the starting tail.
-- The tail-grab point is inside the movement zone for every rat variant; every target is reachable from the zone.
+- The tail-grab point is inside the movement zone for every rat variant; every target is within two-dimensional reach of the zone.
 - The level design rules of `docs/level-design.md`, as derived by `levelMechanics`.
 - Each level's data matches its fingerprint unless its `version` was bumped (per-level score versions).
 

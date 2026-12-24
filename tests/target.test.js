@@ -467,6 +467,9 @@ describe('isSpikeHit', () => {
     const almost = SPIKE_WINDOW - 1e-6
     expect(isSpikeHit(almost, 'w')).toBe(true)
     expect(isSpikeHit(SPIKE_WINDOW + 0.01, 'w')).toBe(false)
+    // and symmetric: the window is as wide on the other side
+    expect(isSpikeHit(-almost, 'w')).toBe(true)
+    expect(isSpikeHit(-(SPIKE_WINDOW + 0.01), 'w')).toBe(false)
   })
 
   it('wraps around the angle discontinuity rather than failing there', () => {

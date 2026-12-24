@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { getLevel, saveProgress, loadProgress, LEVELS, MECHANICS, levelMechanics, LAYOUT_VERSION, RULES_VERSION, scoreKey } from '../js/levels.js'
-import { SHIELD_TIERS, BLADE_TIERS, MAX_OBSERVED_CONTACT_SPEED, MAX_OBSERVED_ZONED_CONTACT_SPEED, MATERIALS, resolveShieldTier } from '../js/target.js'
+import { SHIELD_TIERS, BLADE_TIERS, MAX_OBSERVED_CONTACT_SPEED, MAX_OBSERVED_ZONED_CONTACT_SPEED, MATERIALS, resolveShieldTier, SPIKE_DIRECTIONS } from '../js/target.js'
 import { RAT_VARIANTS, TAIL_BASE } from '../js/rat.js'
 
 const SAVE_KEY = 'yoyo_progress'
@@ -47,24 +47,45 @@ describe('getLevel', () => {
     expect(level).toEqual(LEVELS[0])
   })
 
-  it('returned level has required fields', () => {  // spec row 5
-    const level = getLevel(1)
-    expect(typeof level.id).toBe('number')
-    expect(typeof level.name).toBe('string')
-    expect(level.pivot).toBeDefined()
-    expect(Array.isArray(level.targets)).toBe(true)
-    expect(typeof level.parScore).toBe('number')
-    expect(typeof level.stringLength).toBe('number')
+  it('every level has the required fields', () => {  // spec row 5
+    for (const level of LEVELS) {
+      expect(typeof level.id, `L${level.id} id`).toBe('number')
+      expect(typeof level.name, `L${level.id} name`).toBe('string')
+      expect(level.pivot, `L${level.id} pivot`).toBeDefined()
+      expect(Array.isArray(level.targets), `L${level.id} targets`).toBe(true)
+      expect(level.targets.length, `L${level.id} has no targets`).toBeGreaterThan(0)
+      expect(typeof level.parScore, `L${level.id} parScore`).toBe('number')
+      expect(typeof level.stringLength, `L${level.id} stringLength`).toBe('number')
+    }
   })
 
-  it('pivot has numeric x and y fields in [0, 1] range', () => {  // spec row 6
-    const level = getLevel(1)
-    expect(typeof level.pivot.x).toBe('number')
-    expect(typeof level.pivot.y).toBe('number')
-    expect(level.pivot.x).toBeGreaterThanOrEqual(0)
-    expect(level.pivot.x).toBeLessThanOrEqual(1)
-    expect(level.pivot.y).toBeGreaterThanOrEqual(0)
-    expect(level.pivot.y).toBeLessThanOrEqual(1)
+  it('every pivot has numeric x and y in the [0, 1] range', () => {  // spec row 6
+    for (const level of LEVELS) {
+      const { x, y } = level.pivot
+      expect(typeof x, `L${level.id} pivot.x`).toBe('number')
+      expect(typeof y, `L${level.id} pivot.y`).toBe('number')
+      expect(x, `L${level.id} pivot.x`).toBeGreaterThanOrEqual(0)
+      expect(x, `L${level.id} pivot.x`).toBeLessThanOrEqual(1)
+      expect(y, `L${level.id} pivot.y`).toBeGreaterThanOrEqual(0)
+      expect(y, `L${level.id} pivot.y`).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('level ids are unique positive integers', () => {
+    // getLevel returns the first match, so a duplicate id would hide a level,
+    // and telemetry and saved scores key on the id.
+    const ids = LEVELS.map(l => l.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const id of ids) expect(Number.isInteger(id) && id > 0, `id ${id}`).toBe(true)
+  })
+
+  it('every wedge names a known spikeDir', () => {
+    // A typo throws in wedgeVerts only when the level spawns.
+    const wedges = LEVELS.flatMap(l => l.targets.filter(t => t.shape === 'wedge').map(t => [l.id, t]))
+    expect(wedges.length).toBeGreaterThan(0)
+    for (const [id, t] of wedges) {
+      expect(Object.keys(SPIKE_DIRECTIONS), `L${id} spikeDir ${t.spikeDir}`).toContain(t.spikeDir)
+    }
   })
 
   it('each target has shape, x, y, and exactly one appearance source', () => {  // spec row 7
@@ -100,6 +121,37 @@ describe('loadProgress', () => {
     localStorage.setItem(SAVE_KEY, 'NOT_JSON{{{{')
     expect(loadProgress()).toEqual({})
   })
+
+  // Every branch that cleans a save. A save is player-writable (devtools, an
+  // old build, a half-written value), so each bad shape must degrade to the
+  // nearest sane result rather than throw or carry the bad value into play.
+  const L1 = LEVELS[0]
+  const keys = { [L1.id]: scoreKey(L1) }
+  const save = obj => localStorage.setItem(SAVE_KEY, JSON.stringify(obj))
+  const cases = [
+    ['an array', [], {}],
+    ['a number', 5, {}],
+    ['a string', 'hello', {}],
+    ['null', null, {}],
+    ['highScores as an array', { highScores: [3000], scoreKeys: keys }, {}],
+    ['a negative score', { highScores: { [L1.id]: -1 }, scoreKeys: keys }, {}],
+    ['a non-numeric score', { highScores: { [L1.id]: 'abc' }, scoreKeys: keys }, {}],
+    ['a score for an unknown level', { highScores: { 99: 3000 }, scoreKeys: { 99: scoreKey(L1) } }, {}],
+    ['a score with no key and no pre-key layout', { highScores: { [L1.id]: 3000 } }, {}],
+    ['scoreKeys as an array, not layout 11', { highScores: { [L1.id]: 3000 }, scoreKeys: [scoreKey(L1)] }, {}],
+    ['unlockedLevel 0', { unlockedLevel: 0 }, { unlockedLevel: 1 }],
+    ['a negative unlockedLevel', { unlockedLevel: -5 }, { unlockedLevel: 1 }],
+    ['unlockedLevel past the last level', { unlockedLevel: 999 }, { unlockedLevel: LEVELS.length }],
+    ['a fractional unlockedLevel', { unlockedLevel: 2.7 }, { unlockedLevel: 2 }],
+    ['unlockedLevel as a string', { unlockedLevel: '3' }, {}],
+    ['a good score next to a bad one', { highScores: { [L1.id]: 2500, 99: 3000 }, scoreKeys: { ...keys, 99: '1.1' } }, { highScores: { [L1.id]: 2500 } }],
+  ]
+  for (const [name, stored, expected] of cases) {
+    it(`cleans a save holding ${name}`, () => {
+      save(stored)
+      expect(loadProgress()).toEqual(expected)
+    })
+  }
 })
 
 describe('saveProgress', () => {
@@ -285,7 +337,7 @@ describe('level blade authoring', () => {
   // physics.js for the same reason as the movement-zone block below.
   it('no blade lies over the tail where a run starts', () => {
     const W = 1100, H = 620, GROUND_TOP = H - 40, MARGIN = 15
-    const radii = [18, 22]   // standard, heavy
+    const radii = Object.values(RAT_VARIANTS).map(v => v.radius)
     for (const l of LEVELS) {
       if (!l.blades) continue
       const psl = l.pushStringLength || l.stringLength
@@ -486,11 +538,23 @@ describe('level movement zones', () => {
   })
 
   it('every target is reachable from somewhere inside the zone', () => {
-    // Furthest the rat can get is the zone's right edge plus a full rope length.
+    // In two dimensions, not just to the right: the rat can be no further from
+    // the zone than the rope plus the tail base's offset plus its own radius, so
+    // a target must come within that of the zone rectangle (measured to its
+    // near face). Uses the smallest rat, the one with the least reach.
+    const r = Math.min(...Object.values(RAT_VARIANTS).map(v => v.radius))
+    const halfSize = t => t.shape === 'circle' ? t.r
+      : t.shape === 'wedge' ? t.size / 2 : Math.min(t.w, t.h) / 2
     for (const l of zoned) {
-      const reach = bounds(l.handZone).right + (l.pushStringLength || l.stringLength)
+      const b = bounds(l.handZone)
+      const reach = (l.pushStringLength || l.stringLength) + r * (1 + Math.hypot(TAIL_BASE.x, TAIL_BASE.y))
       for (const t of l.targets) {
-        expect(t.x * W, `L${l.id} target at x=${t.x} beyond reach`).toBeLessThanOrEqual(reach)
+        const cx = t.x * W, cy = t.y * H
+        const dx = Math.max(b.left - cx, 0, cx - b.right)
+        const dy = Math.max(b.top - cy, 0, cy - b.bottom)
+        const gap = Math.hypot(dx, dy) - halfSize(t)
+        expect(Number.isFinite(gap), `L${l.id} target size`).toBe(true)
+        expect(gap, `L${l.id} target at (${t.x}, ${t.y}) beyond reach`).toBeLessThanOrEqual(reach)
       }
     }
   })
