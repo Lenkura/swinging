@@ -154,7 +154,7 @@ function onCollision(event) {
       // detectBladeCuts covers the fast ones the engine would miss entirely.
       if (other.label === 'blade') {
         const seg = bodyA.label === 'rope' ? bodyA : bodyB;
-        if (fastEnoughToCut(other, seg)) {
+        if (fastEnoughToCut(other, segSpeed(seg))) {
           cutRope({ x: other.position.x, y: other.position.y }, segSpeed(seg), other);
         } else {
           grazeBlade(other, seg.position, segSpeed(seg));
@@ -328,37 +328,39 @@ function grazeBlade(blade, at, speed) {
   });
 }
 
-function detectBladeCuts(prev) {
+/**
+ * @param prev    segment positions at the start of the step
+ * @param speeds  segment speeds after Engine.update and the taut clamp but
+ *                BEFORE the sweeps, which zero a stopped segment's velocity
+ */
+function detectBladeCuts(prev, speeds) {
   if (!bladeBodies.length || !ropeBodies.length || ropeCut) return;
   const r = ropeConfig.radius;
+  const speedOf = i => speeds?.[i] ?? segSpeed(ropeBodies[i]);
 
   for (let i = 0; i < ropeBodies.length; i++) {
     const from = prev[i];
     if (!from) continue;
-    const seg = ropeBodies[i];
-    const to = seg.position;
+    const to = ropeBodies[i].position;
     const hit = Query.ray(bladeBodies, from, to, r * 2)[0];
     if (hit) {
-      if (fastEnoughToCut(hit.body, seg)) {
-        return cutRope({ x: to.x, y: to.y }, segSpeed(seg), hit.body);
+      const speed = speedOf(i);
+      if (fastEnoughToCut(hit.body, speed)) {
+        return cutRope({ x: to.x, y: to.y }, speed, hit.body);
       }
-      grazeBlade(hit.body, to, segSpeed(seg));
+      grazeBlade(hit.body, to, speed);
     }
   }
 
   for (let i = 0; i < ropeBodies.length - 1; i++) {
-    const a = ropeBodies[i];
-    const b = ropeBodies[i + 1];
-    const hit = Query.ray(bladeBodies, a.position, b.position, r)[0];
-    if (hit && !fastEnoughToCut(hit.body, a) && !fastEnoughToCut(hit.body, b)) {
-      grazeBlade(hit.body, { x: (a.position.x + b.position.x) / 2, y: (a.position.y + b.position.y) / 2 },
-        Math.max(segSpeed(a), segSpeed(b)));
-    }
-    if (hit && (fastEnoughToCut(hit.body, a) || fastEnoughToCut(hit.body, b))) {
-      return cutRope(
-        { x: (a.position.x + b.position.x) / 2, y: (a.position.y + b.position.y) / 2 },
-        Math.max(segSpeed(a), segSpeed(b)), hit.body);
-    }
+    const a = ropeBodies[i].position;
+    const b = ropeBodies[i + 1].position;
+    const hit = Query.ray(bladeBodies, a, b, r)[0];
+    if (!hit) continue;
+    const speed = Math.max(speedOf(i), speedOf(i + 1));
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    if (fastEnoughToCut(hit.body, speed)) return cutRope(mid, speed, hit.body);
+    grazeBlade(hit.body, mid, speed);
   }
 }
 
@@ -393,9 +395,9 @@ function maxTailSpeed() {
   return max;
 }
 
-function fastEnoughToCut(blade, segment) {
-  const threshold = blade.plugin.cutSpeed;
-  return Math.hypot(segment.velocity.x, segment.velocity.y) >= threshold;
+/** @param speed  the crossing segment's speed, px per 60 Hz step (Matter's unit) */
+function fastEnoughToCut(blade, speed) {
+  return speed >= blade.plugin.cutSpeed;
 }
 
 /**
@@ -595,6 +597,12 @@ function enforceTautRope() {
       const mx = parent.x + dx * k - seg.position.x;
       const my = parent.y + dy * k - seg.position.y;
       const v = seg.velocity;
+      // KNOWN (audit 2026-12-24, deferred): mx,my is a distance moved in THIS
+      // step, but Matter's velocity is px per 60 Hz step (Body._baseDelta), so
+      // the share of the move kept depends on frame rate - 0.36x on the
+      // player's 165 Hz display, 1x for the 60 Hz bots, 2x at 30 fps. Pinning it
+      // to 165 Hz cut the 60 Hz pump bot's peak speed 100 -> 40 and failed the
+      // gate's L8 shield case, so the fix waits for a playtest-backed decision.
       Body.setPosition(seg, { x: seg.position.x + mx, y: seg.position.y + my });
       Body.setVelocity(seg, { x: v.x + mx, y: v.y + my });
     }
@@ -671,7 +679,11 @@ export function step(delta) {
     // Before the sweeps, so a segment or rat pulled through a shield or blade by
     // a tug is swept along the path it actually took.
     if (taut > 0) enforceTautRope();
-    if (prev) { sweepRopeSegments(prev); resolveRopeLinks(prev); detectBladeCuts(prev); }
+    // Speeds as the step left them, before the sweeps: a sweep that stops a
+    // segment at a target or bumper zeroes its velocity, and a tail that whipped
+    // through a blade and into the obstacle in one step must still be cut.
+    const speeds = prev ? ropeBodies.map(segSpeed) : null;
+    if (prev) { sweepRopeSegments(prev); resolveRopeLinks(prev); detectBladeCuts(prev, speeds); }
     if (prevRat) sweepRat(prevRat);
   }
 }
