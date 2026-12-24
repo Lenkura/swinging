@@ -38,7 +38,7 @@ with zero build step keeps it instantly playable via any static file server.
 - [x] All 9 levels across 3 acts implemented, with shields (Act 2) and bumpers (Act 3)
 - [x] Push-mode swing mechanic — combo multiplier, HP-based shatter, giblet
       fragments — fully retheme'd to Rat Smash
-- [x] Mobile/touch support via Pointer Events + `fitToViewport` CSS scaling
+- [x] Mobile/touch support via Pointer Events + `fitToViewport`, which scales the canvas only (menus keep their CSS size so browser zoom works; since 2026-12-24)
 - [x] Vitest suite re-verified passing (61/61 on 2026-07-03) in the migrated
       frameworklite scaffold
 - [ ] Full 9-level playthrough smoke-tested end-to-end post-migration, including

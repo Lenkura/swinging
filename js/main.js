@@ -62,9 +62,16 @@ canvas.width = CANVAS_W;
 canvas.height = CANVAS_H;
 
 const gameContainer = document.getElementById('game-container');
+// Only the canvas is scaled to fit the window. The DOM panels on top of it stay
+// at their CSS size, so browser zoom enlarges them and the level select can
+// scroll when it is taller than the window. Scaling the whole container (until
+// 2026-12-24) undid every zoom and cut the level select off on short screens.
+// Pointer input maps through the canvas's on-screen rect (input.js), so the
+// CSS size is free to differ from the 1100x620 drawing buffer.
 function fitToViewport() {
   const scale = Math.min(window.innerWidth / CANVAS_W, window.innerHeight / CANVAS_H, 1);
-  gameContainer.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  gameContainer.style.width = `${CANVAS_W * scale}px`;
+  gameContainer.style.height = `${CANVAS_H * scale}px`;
 }
 window.addEventListener('resize', fitToViewport);
 fitToViewport();
