@@ -89,6 +89,21 @@ body {
   white-space: nowrap;
 }
 
+/* Back to the level select from the picker */
+.picker-back-btn {
+  background: rgba(255,255,255,0.08);
+  border: 2px solid rgba(255,255,255,0.2);
+  border-radius: 22px;
+  padding: 8px 14px;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.picker-back-btn:hover { background: rgba(255,255,255,0.16); }
+
 .rat-btn {
   display: flex;
   flex-direction: column;
@@ -163,7 +178,10 @@ body {
   bottom: 110px;
   left: 50%;
   transform: translateX(-50%);
-  color: rgba(255,255,255,0.6);
+  color: #fff;
+  background: rgba(0,0,0,0.6);
+  padding: 4px 12px;
+  border-radius: 12px;
   font-size: 13px;
   font-style: italic;
   pointer-events: none;
@@ -210,6 +228,7 @@ body {
 .outcome-shatter { color: #f9c74f; text-shadow: 0 0 20px rgba(249,199,79,0.5); }
 .outcome-crack   { color: #90e0ef; }
 .outcome-survive { color: #adb5bd; }
+.outcome-failed  { color: #ff6b6b; text-shadow: 0 0 20px rgba(255,107,107,0.45); }
 
 #result-stars {
   font-size: 28px;
@@ -221,7 +240,7 @@ body {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 2px;
-  color: rgba(255,255,255,0.45);
+  color: rgba(255,255,255,0.6);
   margin-bottom: 2px;
 }
 
@@ -343,7 +362,7 @@ body {
 .ls-card:disabled { opacity: 0.38; cursor: not-allowed; }
 .ls-card.ls-played { border-color: rgba(144,224,239,0.35); }
 
-.ls-num  { font-size: 11px; color: rgba(255,255,255,0.4); font-weight: 700; letter-spacing: 1px; }
+.ls-num  { font-size: 11px; color: rgba(255,255,255,0.6); font-weight: 700; letter-spacing: 1px; }
 .ls-name { font-size: 14px; font-weight: 800; }
 .ls-stars { font-size: 15px; color: #f9c74f; letter-spacing: 2px; min-height: 18px; }
 .ls-score { font-size: 11px; color: rgba(255,255,255,0.5); }
@@ -356,7 +375,7 @@ body {
   font-weight: 700;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: rgba(255,255,255,0.35);
+  color: rgba(255,255,255,0.6);
   padding: 6px 0 2px;
   border-bottom: 1px solid rgba(255,255,255,0.1);
 }
@@ -369,4 +388,17 @@ body {
 .outcome-gameclear {
   color: #f9c74f;
   text-shadow: 0 0 30px rgba(249,199,79,0.8), 0 0 60px rgba(249,199,79,0.35);
+}
+
+/* No empty backing pill when there is no hint */
+#hint-text:empty { display: none; }
+
+/* Players who ask the OS for reduced motion: panels appear without sliding or
+   overshooting, and hover effects snap instead of animating. Screen shake is
+   turned off in main.js; particles stay as hit feedback. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

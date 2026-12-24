@@ -122,6 +122,10 @@ let hitLabel = { text: '', x: 0, y: 0, timer: 0, color: '#fff' };
 const HIT_LABEL_DURATION = 0.7;
 let shakeTimer = 0;
 let shakeIntensity = 0;
+// Players who ask the OS for reduced motion get no screen shake: it moves the
+// whole view, the effect that setting exists to stop. Particles stay - they
+// are the hit's feedback, not camera motion. Read live, so a change applies.
+const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const SHAKE_DURATION = 0.3;
 let hitStopTimer = 0; // sim freeze on heavy hits; render/particles keep running
 // A severed tail keeps bleeding through the tumble. Held as a countdown rather
@@ -738,7 +742,7 @@ function gameLoop(timestamp) {
     hpFraction: ratHp / RAT_MAX_HP,
     hitCount,
     hitLabel: { ...hitLabel, alpha: hitLabel.timer / HIT_LABEL_DURATION },
-    shake: shakeTimer > 0 ? shakeIntensity * (shakeTimer / SHAKE_DURATION) : 0,
+    shake: shakeTimer > 0 && !reducedMotion?.matches ? shakeIntensity * (shakeTimer / SHAKE_DURATION) : 0,
     flash: flashTimer > 0,
     squash: squashTimer > 0 ? squashTimer / SQUASH_DURATION : 0,
   });
@@ -770,6 +774,7 @@ function showResult() {
   // unlockedLevel - so leaving the button visible would let the player walk
   // straight past the guard, and it rendered as the primary action.
   UI.setNextVisible(lastOutcome === 'SHATTER' && currentLevelId < LEVELS.length);
+  UI.focusResultAction();
   UI.setHint('');
 }
 
