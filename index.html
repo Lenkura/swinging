@@ -10,7 +10,7 @@
   <div id="game-container">
     <canvas id="game-canvas"></canvas>
 
-    <button id="mute-btn" title="Mute sound">🔊</button>
+    <button id="mute-btn" title="Mute sound" aria-label="Mute sound" aria-pressed="false">🔊</button>
 
     <div id="level-select" class="hidden">
       <div class="ls-title">Select Level</div>
@@ -18,13 +18,14 @@
     </div>
 
     <div id="rat-picker">
+      <button class="picker-back-btn" id="picker-back-btn">Levels</button>
       <div class="picker-label">Choose your rat</div>
-      <button class="rat-btn active" data-type="standard">
+      <button class="rat-btn active" data-type="standard" aria-pressed="true">
         <span class="rat-icon standard-icon"></span>
         <span class="rat-name">Brown Rat</span>
         <span class="rat-desc">Lean &amp; scrappy</span>
       </button>
-      <button class="rat-btn" data-type="heavy">
+      <button class="rat-btn" data-type="heavy" aria-pressed="false">
         <span class="rat-icon heavy-icon"></span>
         <span class="rat-name">Sewer Rat</span>
         <span class="rat-desc">Bulky &amp; messy</span>
@@ -34,7 +35,7 @@
 
     <div id="hint-text"></div>
 
-    <div id="result-panel" class="hidden">
+    <div id="result-panel" class="hidden" role="dialog" aria-labelledby="result-outcome" aria-describedby="result-score-label result-score">
       <div id="result-outcome"></div>
       <div id="result-stars"></div>
       <div id="result-score-label">Score</div>

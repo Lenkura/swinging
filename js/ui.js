@@ -15,6 +15,7 @@ const ratBtns = document.querySelectorAll('.rat-btn');
 const lsPanel = document.getElementById('level-select');
 const lsGrid = document.getElementById('ls-grid');
 const muteBtn = document.getElementById('mute-btn');
+const pickerBackBtn = document.getElementById('picker-back-btn');
 
 let selectedVariant = 'standard';
 let scoreInterval = null;
@@ -23,8 +24,9 @@ const callbacks = { start: null, retry: null, next: null, variantChange: null, l
 export function init() {
   ratBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      ratBtns.forEach(b => b.classList.remove('active'));
+      ratBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
       btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
       selectedVariant = btn.dataset.type;
       if (callbacks.variantChange) callbacks.variantChange(selectedVariant);
     });
@@ -46,10 +48,21 @@ export function init() {
     if (callbacks.levelSelectBack) callbacks.levelSelectBack();
   });
 
-  muteBtn.textContent = isMuted() ? '🔇' : '🔊';
+  // The picker's own way back, so choosing another level does not take a run.
+  pickerBackBtn.addEventListener('click', () => {
+    if (callbacks.levelSelectBack) callbacks.levelSelectBack();
+  });
+
+  // A toggle keeps one label and reports its state through aria-pressed, so a
+  // screen reader says "Mute sound, pressed" rather than reading the emoji.
+  const syncMute = () => {
+    muteBtn.textContent = isMuted() ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', String(isMuted()));
+  };
+  syncMute();
   muteBtn.addEventListener('click', () => {
     setMuted(!isMuted());
-    muteBtn.textContent = isMuted() ? '🔇' : '🔊';
+    syncMute();
   });
 }
 
@@ -153,6 +166,13 @@ export function showResult(outcome, score, parScore, actClear = false, gameClear
 export function setNextVisible(visible) {
   if (visible) nextBtn.classList.remove('hidden');
   else nextBtn.classList.add('hidden');
+}
+
+// Called once the result panel's buttons are settled: puts keyboard focus on
+// the action a player most likely wants - Next when it is offered, else Retry -
+// so Enter continues, and a screen reader announces the dialog by its title.
+export function focusResultAction() {
+  (nextBtn.classList.contains('hidden') ? retryBtn : nextBtn).focus();
 }
 
 export function hideResult() {
