@@ -65,7 +65,7 @@ export const SPIKE_DIRECTIONS = {
  *
  * Returned in canvas orientation, centred on (0,0), for `Bodies.fromVertices`.
  * Convex on purpose: Matter decomposes concave vertex sets with poly-decomp,
- * which this project deleted in task 100 as a dead CDN tag.
+ * which this project deleted in task 100 (2026-09-19) as a dead CDN tag.
  */
 export function wedgeVerts(size, spikeDir) {
   const a = SPIKE_DIRECTIONS[spikeDir];
@@ -295,7 +295,7 @@ export function applyDamageCap(rawDamage, maxHp, fraction = MAX_HIT_DAMAGE_FRACT
  * `yoyoDamage` scales how much hitting this material hurts your own rat, which
  * is how you win; `restitution` is read by physics; the four colours and
  * `label` are drawn. That is the whole list - nothing else here affects play,
- * because targets in the nine campaign levels are indestructible.
+ * because targets in the campaign levels are indestructible.
  *
  * Six fields were removed on 2026-09-14 after an audit found no reader for any
  * of them: `strength` and `crackThreshold` fed evaluateImpact, whose result was

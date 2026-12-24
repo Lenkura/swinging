@@ -1,6 +1,6 @@
 // Playtest report - pure grouping and formatting (task 199).
 //
-// Takes run documents (telemetry schema 1 or 2), returns markdown. No file or
+// Takes run documents (telemetry schema 1 to 3), returns markdown. No file or
 // network access here: dev/report.mjs (the CLI) and dev/serve.mjs (automatic
 // capture) both call it, so the two can never disagree about a number.
 //

@@ -19,6 +19,7 @@ Created: 2026-05-20
 | Physics | Matter.js 0.19.0 via CDN |
 | Audio | Web Audio API (built-in, no library) |
 | Test framework | Vitest ^2.0.0 + jsdom |
+| Dev tooling | Node.js (dev server, report, rigs) + Playwright (gate, batch, A/B, shots) — `npm install` |
 | Build system | None |
 
 ---
@@ -44,7 +45,7 @@ swinging/
 │   ├── ui.js               ← DOM panel management (picker, result, level select)
 │   ├── levels.js           ← level data, localStorage progress save/load
 │   ├── rat.js              ← rat variant definitions (Brown Rat, Sewer Rat)
-│   ├── target.js           ← material definitions, impact evaluation, fragments
+│   ├── target.js           ← materials, damage curve, shield/blade tiers, crack/fragment shapes
 │   ├── particles.js        ← particle system
 │   ├── audio.js            ← Web Audio sound synthesis
 │   ├── scoring.js          ← calcPushScore
@@ -69,7 +70,7 @@ swinging/
 │   ├── session-*.md        ← session summaries
 │   ├── screenshots/        ← committed perceptual-review images
 │   ├── calibration/        ← human-runs-log.csv, the durable telemetry record
-│   └── action-plan-archive.json
+│   └── action-plan-archive.json  ← the live archive (the .md is a frozen 2026-07-03 table)
 ├── tests/                  ← Vitest test files
 ├── vitest.config.js
 └── package.json
@@ -79,30 +80,18 @@ swinging/
 
 ## Architecture
 
-| File | Responsibility |
-|---|---|
-| `js/main.js` | Game loop, state machine, event wiring |
-| `js/physics.js` | Matter.js wrapper — bodies, constraints, collisions, fragments |
-| `js/renderer.js` | Canvas 2D drawing |
-| `js/input.js` | Pointer Events input — pivot-follow on `pointermove`/`pointerdown`, mouse and touch unified |
-| `js/ui.js` | DOM panel management (picker, result, level select) |
-| `js/levels.js` | Level data, localStorage progress save/load |
-| `js/rat.js` | Rat variant definitions (Brown Rat, Sewer Rat) |
-| `js/target.js` | Material definitions, impact evaluation, crack/fragment generation |
-| `js/particles.js` | Particle system |
-| `js/audio.js` | Web Audio API sound synthesis — hit, shatter, shield tones |
-| `js/scoring.js` | `calcPushScore` |
+Each file's job is in the Key Files tree above. `js/input.js` unifies mouse and touch through
+Pointer Events; `js/audio.js` synthesises hit, shatter, shield, blade-graze and swing-whoosh sounds.
 
 **State machine** (in `main.js`): `PICKER → READY → SWINGING → IMPACT → RESULT`
 
 **External deps (CDN, no install, SRI-pinned):**
 - Matter.js 0.19.0 — physics engine
 
-poly-decomp was listed here until 2026-09-19. It was never used — Matter only calls it from
-`Bodies.fromVertices`, which nothing in the game calls — and its cdnjs URL had 404'd on every
-page load since at least July. If concave bodies are ever needed (task 151 might), add it back
-from a CDN that actually serves it, with a freshly generated SRI hash. The gate now fails on
-any resource that does not load, so a dead tag cannot sit unnoticed again.
+poly-decomp was removed on 2026-09-19 (task 100): its cdnjs URL 404'd on every load, and Matter
+needs it only for CONCAVE `Bodies.fromVertices` shapes - the wedge target is convex on purpose.
+If concave bodies are ever needed, add it back from a CDN that serves it, with a fresh SRI hash.
+The gate fails on any resource that does not load.
 
 ---
 
@@ -110,8 +99,7 @@ any resource that does not load, so a dead tag cannot sit unnoticed again.
 
 At the start of every session in this project directory, before doing any work:
 
-1. **Skip flag:** If the user's first message contains `--skip`, bypass the briefing
-   entirely and proceed directly to their request.
+1. **Skip flag:** if the user's first message contains `--skip`, go straight to their request.
 
 2. Get `current_activity`, `action_plan`, and `open_questions` by running the
    **session-briefing command** from the "frameworklite on this machine" block in your user
@@ -120,18 +108,16 @@ At the start of every session in this project directory, before doing any work:
    no `$env:` substituted in: the tool refuses commands containing `$env:`, so any rewrite
    brings back a permission prompt.
 
-   It prints at most 15 live items (in-progress first, with a count of the rest), the 5 most
-   recently finished ones and the open questions, so the briefing costs the same however large
-   `project-state.json` or its backlog grows. Do **not** Read
-   `project-state.json` instead — whatever is read here stays in context all session. Only if
-   the command fails (a `BRIEFING-SCRIPT:` line), or no such block is in your memory, fall back
-   to reading the file, and show the failure in the briefing so it gets fixed (a missing block
-   means: re-run `Install-FrameworkLite.ps1`).
+   It prints at most 15 workable items (in-progress first, with a count of the rest), one
+   `blocked (N)` line of reasons, one `on hold (N)` line of ids, the 5 most recently finished
+   items and the open questions, so the briefing costs the same however large the file grows;
+   show any `WARNING:` or `INSTALL:` line it prints. Do **not** Read `project-state.json`
+   instead — whatever is read here stays in context all session. Only if the command fails (a
+   `BRIEFING-SCRIPT:` line), or no such block is in your memory, fall back to reading the file
+   and show the failure so it gets fixed (a missing block means: re-run `Install-FrameworkLite.ps1`).
 
-3. Read the **Motivation** (first sentence of the Overview or Motivation section) from
-   `spec.md` in this directory. **Missing-file guard:** if `spec.md` does not exist,
-   do not fail silently — show the line
-   "spec.md not found — Motivation will be skipped." in the briefing and continue.
+3. Read the **Motivation** (first sentence of Overview or Motivation) from `spec.md`. If it
+   is missing, show "spec.md not found — Motivation will be skipped." and continue.
 
 4. Determine the active voice mode (default: **Deliberate**). See the Agent Voice rule below.
 
@@ -142,20 +128,22 @@ At the start of every session in this project directory, before doing any work:
 
    **Motivation:** [one sentence from spec.md, or the missing-file warning]
    **Voice mode:** [active mode name — default Deliberate]
-   **Current activity:** [current_activity]
+   **Current activity:** [the newest entries of current_activity, as the command prints them]
 
    ### Action Plan
-   [numbered list from action_plan, priority order, with status indicators]
+   [numbered list from action_plan, in id order, with status indicators]
+
+   [Open question blocking [task]: [question] — only if one blocks the suggested step]
 
    ### Suggested First Step
-   [first pending item from action_plan]
+   [first outstanding item from action_plan — in_progress before pending]
    ```
 
-6. State: "Ready when you are. Where would you like to start?" Do not begin any work
-   until the user responds.
+   List items in **id order**, annotating priority rather than sorting by it; "outstanding"
+   means `in_progress` before `pending`, never a blocked or on-hold item; show an open question
+   only if it **blocks** the suggested step. Why: `docs/claude-md-rationale.md`, Session briefing.
 
-There is no automatic session summariser and no Last-Session Recap — continuity comes
-from `current_activity` and `action_plan`, which you update by hand as work progresses.
+6. State: "Ready when you are. Where would you like to start?" Then wait for the user.
 
 ---
 
@@ -164,13 +152,16 @@ from `current_activity` and `action_plan`, which you update by hand as work prog
 After every completed action-plan item, before starting the next — without being asked:
 
 1. Run the test suite and confirm green (see Testing, when this project has one).
-2. Commit the work.
-3. Update `project-state.json`: set the item's status, and prepend a dated entry to
-   `current_activity` (` || `-separated, newest first; keep 2-3, trail the rest to `history/`).
+2. Update `project-state.json`: the item `in_progress` until its branch merges, what was done as
+   a dated line in its `notes`, and a dated `current_activity` entry of only the next step, what
+   is unverified and what is blocked (` || `-separated, newest first; keep 2-3: the briefing flags more).
+3. Commit the work **and** that update together - one commit, not a work and a state commit.
 4. State what remains.
 
-There is no automatic session summariser or Last-Session Recap: continuity comes only from
-`current_activity` and `action_plan`, so this close-out is what makes a session resumable.
+`/finish-branch` marks items `completed` on the branch before the merge (`completed` = on main)
+and checks it. Closed any other way: fetch, `git merge-base --is-ancestor <fix commit> origin/main` exits 0.
+
+No session summariser runs: this close-out is the only thing that makes a session resumable.
 
 ---
 
@@ -284,7 +275,7 @@ npx vitest run
 ## Project-Specific Rules
 
 - ES6 modules require HTTP — never suggest opening `index.html` via `file://`. Serve the project root with a static server (`python3 -m http.server 8080`, `npx serve .`, etc.) before testing in a browser.
-- Preserve the SRI `integrity`/`crossorigin` attributes on the Matter.js and poly-decomp CDN `<script>` tags in `index.html`. If a CDN version changes, regenerate the hash from the live file rather than removing the attribute.
+- Preserve the SRI `integrity`/`crossorigin` attributes on the Matter.js CDN `<script>` tag in `index.html`. If a CDN version changes, regenerate the hash from the live file rather than removing the attribute.
 - New levels, rat variants, and materials must follow the field conventions in `docs/adding-content.md` — missing required fields will throw at runtime since there's no schema validation.
 
 ---

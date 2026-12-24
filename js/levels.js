@@ -181,7 +181,7 @@ export const LEVELS = [
     // feedback: a spike should hurt more than a slab, and an affordance the
     // shape argues against has to be memorised rather than read.
     //
-    // A spike hit raises that hit's damage cap (0.40 -> 0.65 of max HP) rather
+    // A spike hit raises that hit's damage cap (the ordinary 0.50 -> 0.65 of max HP) rather
     // than multiplying damage; see SPIKE_CAP_FRACTION in target.js for why a
     // multiplier would have been invisible. Working if: >= 90% clear, and the
     // share of hits landing on the spike RISES across attempts - a flat share
@@ -207,7 +207,7 @@ export const LEVELS = [
     // MIXED closer for Act 1: THE WIND-UP (re-laid 2026-10-11, task 229; was
     // 'Both Ways'). Act 1 asks "can you build and aim speed?", and since damage
     // went to speed cubed with no combo (task 227) that is the whole game: a
-    // tap does ~11 HP, a built-up swing up to the cap.
+    // tap does little, a built-up swing up to the cap.
     //
     // Why the old layout went: two targets either side of a central start made
     // a ping-pong level - 91% of its hit gaps were under 0.6 s, the highest of
@@ -311,7 +311,7 @@ export const LEVELS = [
   },
   {
     // TEACHES the stronger shield: the same cage in medium (wood). Same shape as
-    // L7 on purpose, so the only thing that changed is how hard you must hit.
+    // L8 on purpose, so the only thing that changed is how hard you must hit.
     //
     // shieldSpeedScale 0.75 on an UNZONED level, deliberately. Rule 6 allows
     // medium as a gate only where it has been measured breakable, and the only
@@ -319,7 +319,7 @@ export const LEVELS = [
     // of contacts on the old Long Reach). The unscaled 70 is the value that
     // broke in 0 of 4 runs on the old L9, fastest arrival 69. Rule 8: start easy
     // and tune from human play. Working if: the cage breaks in >= 80% of runs
-    // and takes more contacts than L7's.
+    // and takes more contacts than L8's.
     id: 9,
     kind: 'teaching', teaches: 'shield-strong',
     act: 2,
@@ -343,7 +343,7 @@ export const LEVELS = [
   },
   {
     // MIXED closer for Act 2: zone AND shields together, and two targets. A
-    // narrow column takes away L6's sideways sweep, so speed has to come from
+    // narrow column takes away L7's sideways sweep, so speed has to come from
     // pumping up and down, and the two targets sit behind different tiers -
     // the player picks which to earn. Working if: slowest clears in Act 2
     // (the old Narrow Column measured 4.1 s median).
@@ -711,7 +711,7 @@ const SAVE_KEY = 'yoyo_progress';
 
 /**
  * The mechanics a level uses, read from its data - the single definition the
- * level design rules in CLAUDE.md are checked against. Deriving them rather
+ * level design rules in docs/level-design.md are checked against. Deriving them rather
  * than declaring them is the point: a level cannot claim to teach one thing
  * while quietly containing another, which is exactly what the old Act 2 opener
  * did (it introduced the movement zone and shields in the same level).

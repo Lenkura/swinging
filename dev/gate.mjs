@@ -16,7 +16,7 @@ import { startServer } from './serve.mjs';
 // localStorage use is inside functions this never calls.
 import { LEVELS } from '../js/levels.js';
 import { SHIPPED_PHYSICS, describePhysics } from '../js/dev/settings.js';
-import { TAIL_BASE } from '../js/rat.js';
+import { TAIL_BASE, RAT_VARIANTS } from '../js/rat.js';
 
 const headed = process.argv.includes('--headed');
 const FIXED_DT = 1 / 60;
@@ -62,7 +62,7 @@ const CASES = [
   // mixed zone+shield level - which FAILED the gate twice after passing once,
   // the bot ending at rest with 24k rope contacts inside that narrow column.
   // A case that flaky asserts nothing, and L9 is where the bot is weakest
-  // (3 of 4 timeouts in an earlier batch) while humans cleared it 6/6. L6 is
+  // (3 of 4 timeouts in an earlier batch) while humans cleared it 6/6. L7 is
   // the zone in its simplest form and cleared in 3-4s in every probe.
   { purpose: 'movement zone',    level: 7,  variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5, clearOptional: true, zoneCheck: true },
   // Task 237: hits on a moving target carry its drift. L4 is the moving target
@@ -175,7 +175,9 @@ const t0 = Date.now();
   // caught only because the HP-drop assertion below is a positive check. A copy
   // of a value the artifact already holds is a copy that will drift.
   const L1 = LEVELS.find(l => l.id === 1);
-  const RAT_R = 18, GROUND_INSET = 40;   // standard variant; drawGround's inset
+  // GROUND_INSET mirrors physics.js GROUND_TOP_INSET, which Node cannot import:
+  // physics.js needs the browser's Matter global.
+  const RAT_R = RAT_VARIANTS.standard.radius, GROUND_INSET = 40;
   const tipX = L1.pivot.x * 1100 + TAIL_BASE.x * RAT_R + (L1.pushStringLength || L1.stringLength);
   const tipY = 620 - GROUND_INSET - RAT_R + TAIL_BASE.y * RAT_R;
   // The hint bar is the grab's direct, deterministic evidence: READY shows the
@@ -230,7 +232,7 @@ const t0 = Date.now();
   // without the flag - so this open-loop sweep connects by luck: observed
   // 1.9%, 49%, 7.5% and 3.1% across runs of the same code. Any threshold
   // would be fitting the check to that noise. The hit path itself is covered
-  // by the four seeded bot cases below, which execute the same handler.
+  // by the seeded bot cases below, which execute the same handler.
   console.log(`  INFO  HP drop this run: ${hpBefore.toFixed(3)} -> ${hpAfter.toFixed(3)}`);
 
   // The grab IS asserted - it is a hard prerequisite, the positive invariant for
@@ -393,8 +395,8 @@ const t0 = Date.now();
   }
 
   // --- Arena containment ---------------------------------------------------
-  // The rat gets no continuous collision (only the rope is swept), so nothing
-  // keeps it inside except geometry thicker than it can cross in one step, and
+  // The rat's sweep (sweepRat) covers only targets and bumpers, so nothing
+  // keeps it inside the arena except geometry thicker than it can cross in one step, and
   // there was no ceiling at all until 2026-09-16 - the rat was observed leaving
   // the top of the canvas at y = -21.
   //

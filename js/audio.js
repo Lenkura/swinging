@@ -187,7 +187,6 @@ export function playShatter() {
   squeal.start(); squeal.stop(t + 0.24);
 }
 
-// dull metallic clang — used for shield hits that don't break (TOO SLOW!)
 /**
  * Blade scrape - a crossing too slow to cut. Deliberately thin and short: it
  * fires whenever the tail brushes a blade, so it has to sit under the whoosh
@@ -208,6 +207,7 @@ export function playBladeGraze(intensity = 0.5) {
   src.start(t); src.stop(t + 0.1);
 }
 
+// dull metallic clang — used for shield hits that don't break (TOO SLOW!)
 export function playShieldBlock() {
   const ac = ctx();
   const t = ac.currentTime;

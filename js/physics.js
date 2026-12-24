@@ -261,30 +261,6 @@ function clampRopeSpeed() {
 }
 
 /**
- * Manual continuous collision detection for the rope.
- *
- * After the engine has moved the segments, sweep each one from where it was to
- * where it now is. If that path crosses an obstacle the discrete test missed,
- * binary-search the last point on the path that is still outside, put the
- * segment there, and kill its velocity so the ordinary solver takes over from
- * a legal position on the next step.
- *
- * Segments that moved less than their own radius are skipped - the discrete
- * test already handles those, and that skip is what keeps this cheap.
- */
-/**
- * Swept detection for blades. Detect-only: unlike sweepRopeSegments it never
- * repositions anything, because a blade severs the tail rather than blocking it.
- *
- * This pass is not optional. The existing rope sweep queries only targets and
- * bumpers, so without this a segment travelling faster than the blade is wide
- * would pass straight through between steps and the cut would silently fail -
- * a hazard that kills only sometimes reads as arbitrary, which is worse for a
- * fail state than one that never fires. Both the segment paths and the LINES
- * between adjacent segments are tested, for the same reason resolveRopeLinks
- * exists: the rope is a chain of circles with gaps a thin blade can sit inside.
- */
-/**
  * A crossing that was too slow to cut.
  *
  * It used to be silent, and that is what made blades read as broken: the tail
@@ -334,6 +310,17 @@ function grazeBlade(blade, at, speed) {
 }
 
 /**
+ * Swept detection for blades. Detect-only: unlike sweepRopeSegments it never
+ * repositions anything, because a blade severs the tail rather than blocking it.
+ *
+ * This pass is not optional. The existing rope sweep queries only targets and
+ * bumpers, so without this a segment travelling faster than the blade is wide
+ * would pass straight through between steps and the cut would silently fail -
+ * a hazard that kills only sometimes reads as arbitrary, which is worse for a
+ * fail state than one that never fires. Both the segment paths and the LINES
+ * between adjacent segments are tested, for the same reason resolveRopeLinks
+ * exists: the rope is a chain of circles with gaps a thin blade can sit inside.
+ *
  * @param prev    segment positions at the start of the step
  * @param speeds  segment speeds after Engine.update and the taut clamp but
  *                BEFORE the sweeps, which zero a stopped segment's velocity
@@ -379,17 +366,6 @@ function judgeCrossing(hits, point, speed) {
 const segSpeed = s => Math.hypot(s.velocity.x, s.velocity.y);
 
 /**
- * A blade cuts only when the tail crosses it fast enough.
- *
- * It killed on ANY contact at first, and that was measured as wrong: across 24
- * bot runs roughly half ended in a cut no matter where the blades were placed,
- * because the tail hangs from a hand that teleports to the pointer - so "never
- * touch this" makes a blade an instant-death region rather than an obstacle, and
- * repositioning it cannot help. A speed gate turns it into "do not whip into
- * it", which is a test of control and therefore what Act 3 is actually for.
- * Mirrors how a shield gates on rat speed.
- */
-/**
  * The fastest segment anywhere on the tail, right now.
  *
  * Recorded alongside every crossing because the cut RULE and the player's EYE
@@ -407,7 +383,19 @@ function maxTailSpeed() {
   return max;
 }
 
-/** @param speed  the crossing segment's speed, px per 60 Hz step (Matter's unit) */
+/**
+ * A blade cuts only when the tail crosses it fast enough.
+ *
+ * It killed on ANY contact at first, and that was measured as wrong: across 24
+ * bot runs roughly half ended in a cut no matter where the blades were placed,
+ * because the tail hangs from a hand that teleports to the pointer - so "never
+ * touch this" makes a blade an instant-death region rather than an obstacle, and
+ * repositioning it cannot help. A speed gate turns it into "do not whip into
+ * it", which is a test of control and therefore what Act 3 is actually for.
+ * Mirrors how a shield gates on rat speed.
+ *
+ * @param speed  the crossing segment's speed, px per 60 Hz step (Matter's unit)
+ */
 function fastEnoughToCut(blade, speed) {
   return speed >= blade.plugin.cutSpeed;
 }
@@ -438,6 +426,18 @@ function cutRope(at, speed = 0, blade = null) {
   });
 }
 
+/**
+ * Manual continuous collision detection for the rope.
+ *
+ * After the engine has moved the segments, sweep each one from where it was to
+ * where it now is. If that path crosses an obstacle the discrete test missed,
+ * binary-search the last point on the path that is still outside, put the
+ * segment there, and kill its velocity so the ordinary solver takes over from
+ * a legal position on the next step.
+ *
+ * Segments that moved less than their own radius are skipped - the discrete
+ * test already handles those, and that skip is what keeps this cheap.
+ */
 function sweepRopeSegments(prev) {
   if (!ropeBodies.length) return;
   const obstacles = targetBodies.concat(bumperBodies);
@@ -703,7 +703,7 @@ export function step(delta) {
  * nothing - at 5x mass all twelve peak speeds came back identical to the digit,
  * because gravity is an acceleration, rigid constraints resolve ratios and
  * Matter's frictionAir is a velocity multiplier, so uniform mass scaling
- * cancels everywhere. That is why CLAUDE.md records mass as inert.
+ * cancels everywhere. That is why docs/mechanics.md records mass as nearly inert.
  *
  * Break the coupling and it is a strong dial - rat mass against a light tail
  * (measured on the PRE-2026-09-27 rope, massFrac 0.05, bot runs):
@@ -1094,7 +1094,7 @@ export function spawnTargets(levelTargets, shieldSpeedScale = 1) {
     if (td.shape === 'wedge') {
       // An angle-rewarding target: blunt open face, armoured point. The shape
       // is convex on purpose - Matter falls back to poly-decomp for concave
-      // vertex sets, and that library was deleted in task 100.
+      // vertex sets, and that library was deleted in task 100 (2026-09-19).
       body = Bodies.fromVertices(x, y, [wedgeVerts(td.size, td.spikeDir)], {
         isStatic: true,
         label: 'target',
@@ -1186,10 +1186,10 @@ export function updateMovingTargets(elapsed) {
  * the rope carries swept collision (task 124 took link crossings under 1%);
  * without it a blade would kill through contacts the renderer never drew.
  *
- * Kills on ANY tail contact rather than above a speed. That is the simpler rule
- * and reads clearly, but it is the aggressive choice and is meant to be measured
- * rather than assumed - the rope is the least directly controlled thing in the
- * game.
+ * Cuts only when the crossing segment's speed reaches the blade's `cutSpeed`,
+ * which its `bladeTier` supplies (BLADE_TIERS in target.js); a slower crossing
+ * is a graze. Blades killed on any contact until the speed gate - see
+ * fastEnoughToCut for why that was measured as wrong.
  */
 export function spawnBlades(levelBlades = []) {
   bladeBodies.forEach(b => Composite.remove(world, b));
@@ -1395,8 +1395,8 @@ function spawnRatFragments(yoyo, hitPoint, blastBonus = 1) {
     const dy = frag.position.y - hitPoint.y;
     const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
     // Lobbed scatter, not a burst: the old ×80 launch (~56-168 px/step) was
-    // tuned for non-colliding giblets and tunnels through the 50px walls and
-    // floor now that fragments collide. ×10 keeps the worst case (heavy
+    // tuned for non-colliding giblets and tunnelled through the then 50px walls
+    // and the 50px floor once fragments collided (the walls are 800px now). ×10 keeps the worst case (heavy
     // blastBonus 1.4, max roll, up-bias) arcing inside the canvas so pieces
     // land within the 0.85s IMPACT window instead of freezing off-screen.
     Body.setVelocity(frag, {

@@ -8,7 +8,7 @@
 // is a measurement, not a feel test, and seeing the number helps you push
 // against it. Never enable this during perceptual review.
 //
-// Why this exists: pushMaxSpeed (750 standard / 625 heavy) and the speed
+// Why this exists: pushMaxSpeed (140 standard / 165 heavy, js/rat.js) and the speed
 // meter have never been validated against a real swing, and DAMAGE_SCALE was
 // once "recalibrated" from a guessed operating range and had to be reverted.
 // This produces the measured range that work should have started from.

@@ -12,7 +12,7 @@ fetched, and no dev global is defined.
 
 | Command | What it does |
 |---|---|
-| `npm run gate` | Regression gate — seeded fixed-timestep runs across Acts 1–3, asserting positive invariants. Exits 0/1. ~2 min. Cases whose clear is the point (L1 both rats, L8's shield break, L12's blade rule) must end; **`clearOptional` cases** (L11 bumper, L7 zone, since 2026-10-12) assert the mechanic on either outcome — hits land, no errors, the yank registers, and for L7 the hand never leaves the zone (`runBot`'s `trackZone`) — because whether a tapping bot clears them is luck: a feedback constant like the shake gate changes the bot's whole trajectory through hit-stop. |
+| `npm run gate` | Regression gate — seven seeded fixed-timestep cases (L1 both rats, L4, L7, L8, L11, L12), asserting positive invariants. Exits 0/1. ~2.5 min. Cases whose clear is the point (L1 both rats, L8's shield break, L12's blade rule) must end; **`clearOptional` cases** (L11 bumper, L7 zone, since 2026-10-12; L4 moving target, task 237) assert the mechanic on either outcome — hits land, no errors, the yank registers, and for L7 the hand never leaves the zone (`runBot`'s `trackZone`) — because whether a tapping bot clears them is luck: a feedback constant like the shake gate changes the bot's whole trajectory through hit-stop. |
 | `npm run batch -- --runs 20` | Batch playtest — N seeded bot games in parallel headless contexts, aggregated. Results to `dev/runs/<timestamp>/` (gitignored). ~1.5s/run. |
 | `npm run shots` | Perceptual capture — drives to each damage state and the shatter, writing PNGs to `history/screenshots/` (committed). |
 | `npm run serve` | Static server on :8080. Play at `/?dev=1` to record your own runs — each finished run is **captured automatically** to `dev/runs/playtests/<date>.jsonl` and `report.md` there is rewritten. |
@@ -69,7 +69,7 @@ light rat, 12 seeded runs per setting, for scale:
 move — see Things to know.)
 
 **Moving the knobs off the shipped values is a campaign-wide recalibration, not a
-constant change.** Damage goes as speed², and the shield tiers, the blade cut speeds,
+constant change.** Damage goes as speed³, and the shield tiers, the blade cut speeds,
 `parHits` and the speed meter's `pushMaxSpeed` are all keyed to the speeds the current
 build produces. Halving swing speed is the movement-zone breakage again — the one that
 made a shield tier unbreakable twice — but campaign-wide. The 2026-09-27 recalibration
@@ -144,7 +144,7 @@ silently and measures neither.
 | `js/dev/settings.js` | The dev knobs' shipped values and `describePhysics` — one definition for telemetry and the report. |
 | `dev/serve.mjs` | Dependency-free static server (correct ES-module MIME types); in standalone mode, the `/__telemetry` capture route. |
 | `dev/report-core.mjs`, `dev/report.mjs` | Pure playtest grouping/formatting, and its CLI (`npm run report`). |
-| `dev/gate.mjs`, `dev/run-batch.mjs`, `dev/shots.mjs`, `dev/smoke.mjs` | The Node-side rigs. |
+| `dev/gate.mjs`, `dev/run-batch.mjs`, `dev/ab.mjs`, `dev/shots.mjs`, `dev/smoke.mjs` | The Node-side rigs (Playwright, `npm install`). `ab.mjs` and `smoke.mjs` have no npm script: run them with `node`. |
 
 `main.js` holds the seam: the dev flag, a dynamic import, no-op telemetry call
 sites, and an `initDev({...})` at the bottom that **injects** its module-scope

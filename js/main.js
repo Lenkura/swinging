@@ -34,7 +34,8 @@ let devFixedDt = null;
 // is kept because dev/ab.mjs and future tuning need to compare against it.
 const ROPE_SEGMENTS = 10;
 let ropeSegments = ROPE_SEGMENTS;
-// Dev knobs, all defaulting to current behaviour: ?dev=1&rope=10&hand=40&subs=4
+// Dev knobs, all defaulting to the shipped game (js/dev/settings.js SHIPPED_PHYSICS):
+// ?dev=1&rope=10&handcap=6000&subs=1&heft=25&drag=1&taut=1.25
 if (DEV) {
   const q = new URLSearchParams(location.search);
   if (q.has('rope')) ropeSegments = Number(q.get('rope')) || 0;
@@ -50,7 +51,7 @@ if (DEV) {
   // drag scales the rat's air friction - heft's companion, to hold the peak
   // while the heavier rat is slow to wind up. 1 is shipped.
   if (q.has('drag')) Physics.setDrag(q.get('drag'));
-  // taut caps tail stretch at rest length x N (0/absent = off, shipped).
+  // taut caps tail stretch at rest length x N. 1.25 is shipped; 0 = off.
   if (q.has('taut')) Physics.setTaut(q.get('taut'));
 }
 
@@ -356,9 +357,10 @@ Physics.on('fragment-landed', ({ x, size }) => {
 const YANK_COOLDOWN = 0.6;
 let yankCooldown = 0;
 let yankCount = 0;
-// The yank is not a convenience: with the rope, Level 8 is unwinnable without
-// it (measured 6/6 failures, zero hits). Nothing else in the game teaches it,
-// so a prompt appears exactly when the player needs it.
+// The yank frees a snagged rope. It was found essential on the old nine-level
+// layout (its Level 8 failed 6/6 without it); no current level needs it, but a
+// snag can still happen anywhere. Nothing else in the game teaches it, so a
+// prompt appears exactly when the player needs it.
 const SNAG_SPEED = 25;      // px/step below which the swing is going nowhere
 const SNAG_SECONDS = 2.5;
 let stuckTimer = 0;

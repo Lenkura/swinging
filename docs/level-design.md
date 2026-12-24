@@ -139,8 +139,9 @@ level and every mixed level using it would fail rule 3.
 
 ### How to measure whether the acts actually differ
 
-**Do not use hits-to-clear.** The per-hit damage cap makes 3 hits the physical
-minimum (100 HP ÷ 40), and 44% of measured runs sit exactly on that floor — so
+**Do not use hits-to-clear.** The per-hit damage cap makes 2 hits the physical
+minimum (100 HP ÷ 50 since 2026-10-11; it was 3 under the old 0.40 cap, when 44%
+of measured runs sat exactly on that floor) — so
 the metric cannot express "this act is harder" below about 4 hits. Task 128 was
 originally written against a *rising hits-to-clear curve*, and the cap, which
 fixed a real and severe bug, made that criterion unmeasurable rather than merely
