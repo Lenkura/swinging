@@ -189,10 +189,12 @@
       "id": 240,
       "task": "Accessibility and UI consistency (audit 2026-12-24, group 10; details in history/summonsmarts-audit-2026-12-24.md). (1) Raise contrast to 4.5:1: .ls-act-header (~3.2:1), .ls-num (~3.75:1), #result-score-label (~4.4:1) in css/style.css. (3) aria-pressed on the rat-picker buttons and the mute button, and a mute label that follows its state (js/ui.js). (4) Announce the result panel: role=dialog with a label, focus to Retry/Next on open. (5) prefers-reduced-motion: drop the slideIn animations and the screen shake; keep particles. (6) Give #hint-text a translucent dark backing and full-opacity text. (7) Add a .outcome-failed rule (red tone). (8) Add a Levels button to the rat picker wired to levelSelectBack. Item 2 (tiny targets) was fixed by group 1. No gameplay change, so no version bump. Verify: vitest and gate green; contrast measured; keyboard and screen-reader pass on picker, result panel and mute; reduced-motion checked in DevTools emulation",
       "priority": "medium",
-      "status": "in_progress",
+      "status": "completed",
       "notes": [
-        "2026-12-24: all 7 open items done on swinging/fix/accessibility-ui-pass - contrast 0.35/0.4/0.45 -> 0.6 (6.6-7.3:1), aria-pressed on rat and mute buttons (constant label), result panel role=dialog focusing Next else Retry, reduced motion drops CSS animation/transitions and screen shake (particles kept), hint on a dark backing and hidden when empty, .outcome-failed red, Levels button on the picker. Verified in Chromium (9/9 checks incl. a real L1 bot run to the result panel), vitest 229/229, gate 151/151."
-      ]
+        "2026-12-24: all 7 open items done on swinging/fix/accessibility-ui-pass - contrast 0.35/0.4/0.45 -> 0.6 (6.6-7.3:1), aria-pressed on rat and mute buttons (constant label), result panel role=dialog focusing Next else Retry, reduced motion drops CSS animation/transitions and screen shake (particles kept), hint on a dark backing and hidden when empty, .outcome-failed red, Levels button on the picker. Verified in Chromium (9/9 checks incl. a real L1 bot run to the result panel), vitest 229/229, gate 151/151.",
+        "2026-12-25: closed by the owner with not shown: keyboard Tab/Enter pass, screen-reader (NVDA/VoiceOver) pass, reduced motion checked in DevTools (Playwright emulation only)."
+      ],
+      "completed_date": "2026-12-25T03:22:00"
     },
     {
       "id": 241,
