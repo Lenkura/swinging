@@ -211,9 +211,14 @@ function onCollision(event) {
       // has already left targetBodies, so it no longer counts as intact.
       // And a contact the rat reached by passing THROUGH a standing shield this
       // step, touching it or not, does not count either - see crossedIntactShield.
-      if (!target.plugin.isShield
-        && (touchingIntactShield(yoyo) || crossedIntactShield(ratStepStart, yoyo.position))) continue;
       const speed = Math.sqrt(yoyo.velocity.x ** 2 + yoyo.velocity.y ** 2);
+      if (!target.plugin.isShield
+        && (touchingIntactShield(yoyo) || crossedIntactShield(ratStepStart, yoyo.position))) {
+        // Refused, but reported: how often the shield-wins rule takes a hit
+        // from the player is a tuning number, and silence would hide it.
+        emit('hit-shielded', { speed, material: target.plugin.materialKey });
+        continue;
+      }
       const material = MATERIALS[target.plugin.materialKey];
 
       const normal = pair.collision?.normal;
@@ -342,26 +347,33 @@ function detectBladeCuts(prev, speeds) {
     const from = prev[i];
     if (!from) continue;
     const to = ropeBodies[i].position;
-    const hit = Query.ray(bladeBodies, from, to, r * 2)[0];
-    if (hit) {
-      const speed = speedOf(i);
-      if (fastEnoughToCut(hit.body, speed)) {
-        return cutRope({ x: to.x, y: to.y }, speed, hit.body);
-      }
-      grazeBlade(hit.body, to, speed);
-    }
+    const speed = speedOf(i);
+    if (judgeCrossing(Query.ray(bladeBodies, from, to, r * 2), { x: to.x, y: to.y }, speed)) return;
   }
 
   for (let i = 0; i < ropeBodies.length - 1; i++) {
     const a = ropeBodies[i].position;
     const b = ropeBodies[i + 1].position;
-    const hit = Query.ray(bladeBodies, a, b, r)[0];
-    if (!hit) continue;
     const speed = Math.max(speedOf(i), speedOf(i + 1));
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    if (fastEnoughToCut(hit.body, speed)) return cutRope(mid, speed, hit.body);
-    grazeBlade(hit.body, mid, speed);
+    if (judgeCrossing(Query.ray(bladeBodies, a, b, r), mid, speed)) return;
   }
+}
+
+// One crossing may pass more than one blade. Every blade the crossing touched
+// is tested, and the crossing cuts if it reaches ANY of their thresholds -
+// testing only the first in list order (as until audit 2026-12-24) could judge
+// a whip against a stiffer neighbour and record a cut as a graze. A crossing
+// that cuts none is a graze of the first blade, as before. True = cut.
+function judgeCrossing(hits, point, speed) {
+  if (!hits.length) return false;
+  const cutter = hits.find(h => fastEnoughToCut(h.body, speed));
+  if (cutter) {
+    cutRope(point, speed, cutter.body);
+    return true;
+  }
+  grazeBlade(hits[0].body, point, speed);
+  return false;
 }
 
 const segSpeed = s => Math.hypot(s.velocity.x, s.velocity.y);
@@ -1079,6 +1091,11 @@ export function spawnTargets(levelTargets, shieldSpeedScale = 1) {
     const x = td.x * canvasW;
     const y = td.y * canvasH;
     const material = MATERIALS[td.material];
+    // Fail at level load, not on the first hit inside Matter's collision
+    // callback, where a typo would surface mid-swing (audit 2026-12-24).
+    if (!material) {
+      throw new Error(`Unknown material "${td.material}" - expected one of ${Object.keys(MATERIALS).join(', ')}`);
+    }
 
     let body;
     if (td.shape === 'wedge') {

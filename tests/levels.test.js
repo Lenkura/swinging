@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { getLevel, saveProgress, loadProgress, LEVELS, MECHANICS, levelMechanics, LAYOUT_VERSION } from '../js/levels.js'
-import { SHIELD_TIERS, BLADE_TIERS, MAX_OBSERVED_CONTACT_SPEED, MAX_OBSERVED_ZONED_CONTACT_SPEED } from '../js/target.js'
+import { SHIELD_TIERS, BLADE_TIERS, MAX_OBSERVED_CONTACT_SPEED, MAX_OBSERVED_ZONED_CONTACT_SPEED, MATERIALS, resolveShieldTier } from '../js/target.js'
 import { RAT_VARIANTS } from '../js/rat.js'
 
 const SAVE_KEY = 'yoyo_progress'
@@ -275,6 +275,19 @@ describe('level blade authoring', () => {
   it('a dull blade lets more speed through than a sharp one', () => {
     // The look is the promise: whatever looks duller must never cut sooner.
     expect(BLADE_TIERS.dull.cutSpeed).toBeGreaterThan(BLADE_TIERS.sharp.cutSpeed)
+  })
+})
+
+describe('level target materials', () => {
+  // spawnTargets throws on an unknown material; this catches the typo before a
+  // build ships instead of when the level is opened (audit 2026-12-24).
+  it('every target resolves to a known material', () => {
+    for (const l of LEVELS) {
+      for (const t of l.targets || []) {
+        const material = resolveShieldTier(t).material
+        expect(Object.keys(MATERIALS), `L${l.id} material`).toContain(material)
+      }
+    }
   })
 })
 

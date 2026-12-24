@@ -236,6 +236,11 @@ export function endRun({ outcome, score, hitCount, taut = null, send = true }) {
     damagingHits: damaging.length,
     shieldBreaks: run.hits.filter(h => h.kind === 'shield-break').length,
     shieldBlocks: run.hits.filter(h => h.kind === 'shield-block').length,
+    // Contacts refused rather than scored (audit 2026-12-24): a target hit the
+    // shield-wins rule took because the rat met an intact shield on the way,
+    // and contacts inside the 0.35s hit cooldown. Absent - not 0 - on older runs.
+    shieldShadowed: run.hits.filter(h => h.kind === 'shield-shadowed').length,
+    cooldownSkips: run.hits.filter(h => h.kind === 'cooldown-skip').length,
     glancingHits: damaging.filter(h => h.angleFactor < 0.55).length,
     cleanHits: damaging.filter(h => h.angleFactor > 0.88).length,
     maxCombo: run.hits.reduce((m, h) => Math.max(m, h.combo || 0), 0),

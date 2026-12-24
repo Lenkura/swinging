@@ -205,7 +205,13 @@ export const MAX_OBSERVED_ZONED_CONTACT_SPEED = 65.94;
  * so the SHAPE of the arrival distribution changes rather than just its scale.
  */
 export function resolveShieldTier(td, shieldSpeedScale = 1) {
-  if (!td || !td.isShield || !td.shieldTier) return td;
+  if (!td || !td.isShield) return td;
+  // A shield with no tier used to pass through untouched, with no breakSpeed -
+  // a shield that breaks on any contact or never, depending on who reads it.
+  // The suite rejects it in level data; this stops it at runtime too.
+  if (!td.shieldTier) {
+    throw new Error('A shield must name a shieldTier (light, medium, heavy) - never a raw breakSpeed or material');
+  }
   const tier = SHIELD_TIERS[td.shieldTier];
   if (!tier) {
     throw new Error(`Unknown shieldTier "${td.shieldTier}" - expected one of ${Object.keys(SHIELD_TIERS).join(', ')}`);

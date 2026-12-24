@@ -237,7 +237,16 @@ Physics.on('yoyo-hit-target', ({ target, yoyo, speed, hitPoint, material, angleF
   const af = angleFactor ?? 1.0;
   const variant = RAT_VARIANTS[yoyo.plugin?.variantKey || 'standard'];
 
-  if (gameState !== 'SWINGING' || hitCooldown > 0) return;
+  if (gameState !== 'SWINGING') return;
+  // Inside the cooldown a contact is ignored, as intended - but recorded, so
+  // the speeds of fast multi-contact swings are not thinned out of telemetry.
+  if (hitCooldown > 0) {
+    Telemetry.recordHit({
+      kind: 'cooldown-skip', speed, angleFactor: af, material: target.plugin.materialKey,
+      hitIndex: hitCount, hpAfter: ratHp,
+    });
+    return;
+  }
 
   // Shield hit — check break threshold
     if (target.plugin.isShield) {
@@ -391,6 +400,13 @@ Physics.on('blade-graze', ({ x, y, speed, tailMax, cutSpeed, bladeIndex, feedbac
   playBladeGraze(closeness);
 });
 
+// A hit the shield-wins rule refused (the rat touched or passed through an
+// intact shield on its way in). Recorded only; nothing on screen changes.
+Physics.on('hit-shielded', ({ speed, material }) => {
+  if (gameState !== 'SWINGING') return;
+  Telemetry.recordHit({ kind: 'shield-shadowed', speed, material, hitIndex: hitCount, hpAfter: ratHp });
+});
+
 // The rat meeting a bumper (task 237): recorded only, the bounce is Matter's.
 // It is not a hit: hitCount and the hit cooldown are left alone.
 Physics.on('bumper-contact', ({ speed, bumperIndex }) => {
@@ -399,6 +415,12 @@ Physics.on('bumper-contact', ({ speed, bumperIndex }) => {
 });
 
 Physics.on('rope-cut', ({ x, y, speed, tailMax, cutSpeed, bladeIndex }) => {
+  // A cut before the swing starts means a blade lies over the resting tail,
+  // which the level rules forbid. Ignored as before, but logged as an error so
+  // telemetry and the gate (errors = 0) catch a level that breaks the rule.
+  if (gameState === 'READY') {
+    console.error(`rope cut in READY by blade ${bladeIndex}: a blade lies over the starting tail`);
+  }
   if (gameState !== 'SWINGING') return;
   gameState = 'IMPACT';
   lastOutcome = 'FAILED';

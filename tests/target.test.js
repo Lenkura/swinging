@@ -300,6 +300,10 @@ describe('resolveShieldTier', () => {
     expect(() => resolveShieldTier({ isShield: true, shieldTier: 'titanium' })).toThrow(/titanium/)
   })
 
+  it('throws on a shield with no tier rather than leaving breakSpeed unset', () => {
+    expect(() => resolveShieldTier({ isShield: true, material: 'steel', breakSpeed: 90 })).toThrow(/shieldTier/)
+  })
+
   it('the tier wins over any material the level also sets', () => {
     const out = resolveShieldTier({ isShield: true, shieldTier: 'light', material: 'steel' })
     expect(out.material).toBe(SHIELD_TIERS.light.material)
