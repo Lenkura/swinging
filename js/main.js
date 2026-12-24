@@ -531,6 +531,12 @@ function beginSwinging() {
       segcap: Physics.getRopeConfig().maxSegStep, ccd: Physics.getRopeConfig().ccd,
     } : null,
   });
+  // A harness run's source and seed label that one run only. Left set, every
+  // later Retry / Next / level pick on the page was captured as 'calibration'
+  // or 'bot' with a stale seed, and filed outside the human tables (audit
+  // 2026-12-24).
+  devSource = 'human';
+  devSeed = null;
   startWhoosh();
   gameState = 'SWINGING';
 }

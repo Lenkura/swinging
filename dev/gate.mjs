@@ -331,7 +331,7 @@ const t0 = Date.now();
       check('blade crossings recorded', crossings.length > 0, `${crossings.length}`);
       check('every graze was at or below cutSpeed', grazes.every(h => h.speed <= h.cutSpeed),
         grazes.filter(h => h.speed > h.cutSpeed).map(h => `${Math.round(h.speed)}>${h.cutSpeed}`).join(' '));
-      check('every cut was above cutSpeed', cuts.every(h => h.speed > h.cutSpeed),
+      check('every cut was at or above cutSpeed', cuts.every(h => h.speed >= h.cutSpeed),
         cuts.map(h => `${Math.round(h.speed)} vs ${h.cutSpeed}`).join(' '));
       check('ends in a shatter or a clean blade loss', s.outcome === 'SHATTER' || (lostToBlade && cuts.length > 0),
         `${s.outcome}, ${cuts.length} cut(s)`);

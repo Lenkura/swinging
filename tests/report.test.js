@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildReport, groupBy, groupOf, summariseGroup, parseRuns, bladePasses, summariseBlades, MIN_RUNS, FEW_FLAG } from '../dev/report-core.mjs'
+import { buildReport, groupBy, groupOf, summariseGroup, parseRuns, dedupeRuns, bladePasses, summariseBlades, MIN_RUNS, FEW_FLAG } from '../dev/report-core.mjs'
 import { describePhysics, SHIPPED_PHYSICS } from '../js/dev/settings.js'
 
 // -------------------------------------------------------------------
@@ -204,5 +204,23 @@ describe('parseRuns', () => {
   it('reads JSONL and counts bad lines instead of failing', () => {
     const text = [JSON.stringify(run()), '{not json', '', JSON.stringify(run())].join('\n')
     expect(parseRuns(text)).toMatchObject({ bad: 1, runs: [expect.any(Object), expect.any(Object)] })
+  })
+})
+
+describe('dedupeRuns', () => {
+  const at = (startedAt, o) => ({ ...run(o), startedAt })
+  it('counts a run found in both an export and a capture once', () => {
+    const a = at('2026-12-24T10:00:00.000Z'), b = at('2026-12-24T10:01:00.000Z')
+    const { runs, dropped } = dedupeRuns([a, b, { ...a }])
+    expect(runs).toEqual([a, b])
+    expect(dropped).toBe(1)
+  })
+  it('keeps runs that share a start time but differ in source, level or variant', () => {
+    const t = '2026-12-24T10:00:00.000Z'
+    const all = [at(t), at(t, { source: 'bot' }), at(t, { level: 2 }), at(t, { variant: 'heavy' })]
+    expect(dedupeRuns(all)).toEqual({ runs: all, dropped: 0 })
+  })
+  it('keeps every run with no startedAt, since it cannot be matched', () => {
+    expect(dedupeRuns([run(), run()]).runs.length).toBe(2)
   })
 })

@@ -5,13 +5,13 @@
 //   node dev/report.mjs a.jsonl b.json --out report.md
 //
 // Accepts .json exports (an array) and .jsonl captures (one run per line), in
-// any mix. The numbers come from dev/report-core.mjs, the same code the dev
+// any mix; a run found in more than one file is counted once. The numbers come from dev/report-core.mjs, the same code the dev
 // server uses to rewrite dev/runs/playtests/report.md after every run.
 
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PLAYTEST_DIR } from './serve.mjs';
-import { buildReport, parseRuns } from './report-core.mjs';
+import { buildReport, parseRuns, dedupeRuns } from './report-core.mjs';
 
 const argv = process.argv.slice(2);
 const outIdx = argv.indexOf('--out');
@@ -44,8 +44,11 @@ for (const f of files) {
   bad += parsed.bad;
 }
 
-const md = buildReport(runs, { title: `Playtest report - ${files.length} file(s)` })
-  + (bad ? `\n${bad} unreadable line(s) skipped.\n` : '');
+// An export and the captures hold copies of the same runs (see dedupeRuns).
+const { runs: unique, dropped } = dedupeRuns(runs);
+const md = buildReport(unique, { title: `Playtest report - ${files.length} file(s)` })
+  + (bad ? `\n${bad} unreadable line(s) skipped.\n` : '')
+  + (dropped ? `\n${dropped} duplicate run(s) skipped (the same run in more than one file).\n` : '');
 if (outPath) {
   await writeFile(outPath, md);
   console.log(`wrote ${outPath} (${runs.length} runs)`);

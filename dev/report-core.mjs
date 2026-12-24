@@ -233,3 +233,26 @@ export function parseRuns(text) {
   }
   return { runs, bad };
 }
+
+/**
+ * Drop repeats of the same run. Every run is both kept in localStorage and
+ * POSTed to the capture route, so an exportRuns() file passed alongside the
+ * .jsonl captures holds copies of runs already captured; pooled as they were,
+ * each counted twice. A run is identified by its start time (ms resolution),
+ * source, level and variant; a run with no startedAt cannot be matched and is
+ * always kept.
+ * @returns {{ runs: object[], dropped: number }}
+ */
+export function dedupeRuns(runs) {
+  const seen = new Set();
+  const kept = [];
+  for (const r of runs) {
+    if (r?.startedAt) {
+      const key = `${r.startedAt}|${r.source}|${r.level}|${r.variant}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+    }
+    kept.push(r);
+  }
+  return { runs: kept, dropped: runs.length - kept.length };
+}

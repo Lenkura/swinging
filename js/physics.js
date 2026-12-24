@@ -1529,6 +1529,10 @@ export function reset() {
   ropeConstraints = [];
   ropeContactCount = 0;
   ropeBumperContactCount = 0;
+  // Also zeroed in anchorRope, but a rope=0 run never anchors one, so without
+  // this it reported the previous rope run's tugs (audit 2026-12-24).
+  tautChecks = 0;
+  tautTugs = [];
   ratSweepCount = 0;
   simClock = 0;
   stepCount = 0;
