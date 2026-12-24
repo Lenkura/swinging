@@ -91,7 +91,13 @@ keeping into `history/calibration/human-runs-log.csv`.
   runs can never land in a human playtest. Served any other way (`python -m
   http.server`), the post just fails and the run is still in `localStorage`;
   `__ratsmashTelemetry.exportRuns()` downloads those, and `node dev/report.mjs
-  <file>` reports on them.
+  <file>` reports on them. Pass the captures alongside an export and any run found
+  in both is counted once.
+- **The dev server answers only `127.0.0.1:<port>` and `localhost:<port>`** (a
+  DNS-rebinding guard), never serves a dot path (`.git`, `.gitignore`), and takes a
+  capture only as `application/json` from its own origin (since 2026-12-24). Open
+  it by one of those two names. If a stored run breaks the report, captures still
+  save but the console says `REPORT NOT UPDATED` until the bad line is removed.
 - A run is only recorded end-to-end if you reach the result screen — abandoning
   to the level select discards it.
 - **Schema 2 (2026-09-26)** adds, per run: `physics` (every dev knob's value),

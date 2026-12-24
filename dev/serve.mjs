@@ -7,7 +7,7 @@
 // optional - a wrong MIME type makes the browser refuse the module outright.
 
 import { createServer } from 'node:http';
-import { readFile, readdir, appendFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, readdir, appendFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildReport, parseRuns, groupOf } from './report-core.mjs';
@@ -26,26 +26,56 @@ const localDate = (d = new Date()) =>
 // or race the report rewrite.
 let captureQueue = Promise.resolve();
 
+// Parsed runs per capture file, keyed by path and kept while the file's size is
+// unchanged, so a capture re-reads only the file it appended to (today's)
+// rather than the whole history (audit 2026-12-24). A file edited by hand to
+// the same size would be missed until a restart - acceptable for a dev tool.
+const parsedFiles = new Map();   // path -> { size, runs }
+
+async function readAllRuns(dir) {
+  const files = (await readdir(dir)).filter(f => f.endsWith('.jsonl')).sort();
+  const runs = [];
+  for (const f of files) {
+    const path = join(dir, f);
+    const { size } = await stat(path);
+    let entry = parsedFiles.get(path);
+    if (!entry || entry.size !== size) {
+      entry = { size, runs: parseRuns(await readFile(path, 'utf8')).runs };
+      parsedFiles.set(path, entry);
+    }
+    runs.push(...entry.runs);
+  }
+  return runs;
+}
+
 /**
  * Append one run to today's capture file and rewrite report.md from every
  * capture file. The path is chosen here, never by the page.
+ *
+ * The append is the capture; the report is derived from it. A report that
+ * fails to build is logged and the capture still succeeds - before, one stored
+ * run that broke buildReport turned every later capture into a 500.
  * @returns {Promise<string>} a one-line console summary
  */
 async function captureRun(doc, dir) {
   await mkdir(dir, { recursive: true });
   await appendFile(join(dir, `${localDate()}.jsonl`), JSON.stringify(doc) + '\n');
 
-  const files = (await readdir(dir)).filter(f => f.endsWith('.jsonl')).sort();
-  const runs = [];
-  for (const f of files) runs.push(...parseRuns(await readFile(join(dir, f), 'utf8')).runs);
-  await writeFile(join(dir, 'report.md'),
-    buildReport(runs, { title: `Playtest report - ${runs.length} captured run(s)` }));
-
   const g = groupOf(doc);
-  const same = keys => runs.filter(r => { const o = groupOf(r); return keys.every(k => o[k] === g[k]); }).length;
-  return `saved L${g.level} ${g.variant} - ${g.settings} - ${doc.summary?.outcome ?? '?'}`
-    + ` - this setting now ${same(['source', 'layout', 'variant', 'settings'])} run(s),`
-    + ` ${same(['source', 'layout', 'variant', 'settings', 'level'])} on this level`;
+  const saved = `saved L${g.level} ${g.variant} - ${g.settings} - ${doc.summary?.outcome ?? '?'}`;
+  try {
+    const runs = await readAllRuns(dir);
+    await writeFile(join(dir, 'report.md'),
+      buildReport(runs, { title: `Playtest report - ${runs.length} captured run(s)` }));
+    const same = keys => runs.filter(r => { const o = groupOf(r); return keys.every(k => o[k] === g[k]); }).length;
+    return `${saved} - this setting now ${same(['source', 'layout', 'variant', 'settings'])} run(s),`
+      + ` ${same(['source', 'layout', 'variant', 'settings', 'level'])} on this level`;
+  } catch (err) {
+    // npm run report reads the same files and would fail the same way, so say
+    // what actually restores the report.
+    return `${saved} - REPORT NOT UPDATED: a stored run breaks buildReport (${err.message}).`
+      + ` The run is saved; find and remove the bad line in ${dir} to restore report.md.`;
+  }
 }
 
 /** Minimal shape check - enough to refuse anything that is not a run document. */
@@ -53,9 +83,23 @@ const looksLikeRun = d => d && typeof d === 'object' && !Array.isArray(d)
   && typeof d.schemaVersion === 'number' && d.summary && typeof d.summary === 'object' && d.level != null;
 
 function handleTelemetry(req, res, capture, dir) {
+  // A page on another origin can POST here without a preflight only with a
+  // "simple" content type (text/plain, form), so requiring JSON makes the
+  // browser preflight it - and this server answers no preflight. The game's
+  // own fetch sends application/json (telemetry.js).
+  if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
+    res.writeHead(415).end('expected application/json');
+    req.resume();
+    return;
+  }
   let size = 0;
   const chunks = [];
   let refused = false;
+  // An upload aborted mid-body emits 'error'; unheard, it could take the server down.
+  req.on('error', err => {
+    refused = true;
+    console.warn(`capture upload failed: ${err.message}`);
+  });
   req.on('data', c => {
     size += c.length;
     if (size > MAX_RUN_BYTES && !refused) {
@@ -99,15 +143,43 @@ const MIME = {
  */
 export function startServer(port = 0, root = PROJECT_ROOT, { capture = false, captureDir = PLAYTEST_DIR } = {}) {
   const server = createServer(async (req, res) => {
-    const urlPath = decodeURIComponent(req.url.split('?')[0]);
+    // DNS rebinding: a hostile site can point its own name at 127.0.0.1, and the
+    // browser then treats this server as that site and lets its page read every
+    // response. Binding to 127.0.0.1 does not stop it; checking Host does.
+    const listening = server.address()?.port;
+    const host = String(req.headers.host || '').toLowerCase();
+    if (host !== `127.0.0.1:${listening}` && host !== `localhost:${listening}`) {
+      res.writeHead(421, { 'Content-Type': 'text/plain' }).end('unknown host');
+      return;
+    }
+    // A malformed escape (GET /%) makes decodeURIComponent throw; outside a try
+    // it was an unhandled rejection that exited Node mid-playtest.
+    let urlPath;
+    try { urlPath = decodeURIComponent(req.url.split('?')[0]); } catch {
+      res.writeHead(400, { 'Content-Type': 'text/plain' }).end('bad url');
+      return;
+    }
     if (urlPath === '/__telemetry') {
       if (req.method !== 'POST') { res.writeHead(405).end(); return; }
+      // Cross-origin writes: a browser always sends Origin on a POST, so a
+      // mismatch means another site's page. Absent = not a browser (curl).
+      const origin = req.headers.origin;
+      if (origin && origin.toLowerCase() !== `http://${host}`) {
+        res.writeHead(403).end('cross-origin');
+        req.resume();
+        return;
+      }
       handleTelemetry(req, res, capture, captureDir);
       return;
     }
     const rel = normalize(urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, ''));
-    // normalize() collapses traversal; anything still climbing out is refused
-    if (rel.startsWith('..')) { res.writeHead(403).end('forbidden'); return; }
+    // normalize() collapses traversal; anything still climbing out is refused.
+    // So is any dot segment (.git, .gitignore, .claude): the game serves none,
+    // and the project's dotfiles are not the page's business.
+    if (rel.startsWith('..') || rel.split(/[\\/]/).some(s => s.startsWith('.'))) {
+      res.writeHead(403).end('forbidden');
+      return;
+    }
     try {
       const body = await readFile(join(root, rel));
       res.writeHead(200, {
