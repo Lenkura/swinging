@@ -36,6 +36,20 @@ Then open **http://localhost:8080** in your browser.
 | 2 — The Warehouse | Industrial | **Shields** — hit fast enough to break through |
 | 3 — The Lab | Clinical | **Bumpers** — deflect the rat around obstacles |
 
+## Publishing
+
+The game is static files, so any static host works (GitHub Pages, Netlify, an S3
+bucket, nginx). Publish `index.html`, `css/` and `js/` and nothing else is needed;
+`js/dev/` is loaded only with `?dev=1` and can be left out. Leave out `dev/`, `tests/`,
+`history/`, `docs/` and `node_modules/` - they are development files.
+
+- Serve it over HTTP(S): ES modules do not load from `file://`.
+- Players must be able to reach `cdnjs.cloudflare.com`, which serves Matter.js. If it
+  is blocked the page says so instead of starting.
+- Progress lives in each player's browser (`localStorage`), so there is no server state
+  to migrate; a release that changes how a level plays bumps that level's `version`
+  (see `docs/mechanics.md`, Progress).
+
 ## Running tests
 
 ```bash

@@ -1,6 +1,6 @@
 // Rope vs no-rope A/B (task 120).
 //
-//   node dev/ab.mjs                       all 9 levels, both variants, 3 seeds
+//   node dev/ab.mjs                       every level, both variants, 3 seeds
 //   node dev/ab.mjs --seeds 5 --levels 7,8,9
 //
 // Both arms run the SAME seeds on the SAME page, switching only
@@ -15,10 +15,11 @@ import { join } from 'node:path';
 import { execSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { startServer, PROJECT_ROOT } from './serve.mjs';
+import { LEVELS as ALL_LEVELS } from '../js/levels.js';
 
 const argv = process.argv.slice(2);
 const arg = (f, d) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : d; };
-const LEVELS = arg('--levels', '1,2,3,4,5,6,7,8,9').split(',').map(Number);
+const LEVELS = arg('--levels', ALL_LEVELS.map(l => l.id).join(',')).split(',').map(Number);
 const VARIANTS = arg('--variants', 'standard,heavy').split(',');
 const SEED_COUNT = Number(arg('--seeds', 3));
 const ROPE_N = Number(arg('--rope', 10));

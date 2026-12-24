@@ -14,8 +14,12 @@
  * particle burst all read the raw uncapped value, so a monster hit still feels
  * enormous while removing 40 HP - and the feedback constants in main.js stay
  * tuned against raw damage, exactly as they were.
+ *
+ * 0.40 -> 0.50 on 2026-10-11 with the speed-cubed curve (hitDamage): the game
+ * now asks for fewer, bigger hits, so a big hit is worth half the rat and two
+ * clear a level. The bound is still needed - cubing lengthens the tail.
  */
-export const MAX_HIT_DAMAGE_FRACTION = 0.40;
+export const MAX_HIT_DAMAGE_FRACTION = 0.50;
 
 /**
  * The per-hit ceiling for a hit that lands on a wedge's SPIKE.
@@ -61,7 +65,7 @@ export const SPIKE_DIRECTIONS = {
  *
  * Returned in canvas orientation, centred on (0,0), for `Bodies.fromVertices`.
  * Convex on purpose: Matter decomposes concave vertex sets with poly-decomp,
- * which this project deleted in task 100 as a dead CDN tag.
+ * which this project deleted in task 100 (2026-09-19) as a dead CDN tag.
  */
 export function wedgeVerts(size, spikeDir) {
   const a = SPIKE_DIRECTIONS[spikeDir];
@@ -136,24 +140,48 @@ export function isSpikeHit(approach, spikeDir, window = SPIKE_WINDOW) {
  * Only Long Reach (L6) uses heavy, and no unzoned level does, so this moves one
  * level. Light and medium are left alone on purpose - they are on target, and
  * medium's 20% per-run on unzoned L9 rests on 5 runs, too thin to tune against.
+ *
+ * PROVISIONAL x0.70 on 2026-09-27 (45/70/105 -> 32/49/74), for the heavy feel
+ * (heft 25). A heavier rat arrives at shields ~0.72x as fast - 86 contacts at
+ * the new physics, arrival median 35-37 against the 50 above - and at the old
+ * thresholds light broke on 17% of contacts and medium on 9%. The physics
+ * slowed every approach alike, so the table is scaled as a whole: the scale
+ * moved, not the shape (L0542), and each level's shieldSpeedScale keeps meaning
+ * what its layout allows. Scaled a little past 0.72 so it errs easy (rule 8).
+ *
+ * CONFIRMED on the task-205 playtest (2026-09-27, 137 human contacts, 157 runs
+ * at the heavy feel): every light shield broke in 100% of runs (L8 10/10, L10
+ * 9/9, L13 10/10), L9's medium in 9/9 - at or a little easier than the
+ * pre-change aims (light ~94%, medium ~77%), which rule 8 prefers. Light and
+ * medium are kept. One flag, not acted on: L10's medium broke in only 3 of 5
+ * runs (36.75 scaled, arrival p50 36) - below rule 6's 80% if it gates the
+ * level, but 5 runs is too thin to tune; re-check it first next playtest.
+ *
+ * HEAVY 74 -> 56, because no heavy contact exists at the new physics and the
+ * fastest contact of ANY tier is now 62.94 - so 74 would be the unreachable
+ * tier this comment opens with, waiting for the first level to place one. No
+ * level uses heavy today; 56 keeps the ordering and stays reachable. Measure
+ * it on human play before any level places a heavy shield.
  */
 export const SHIELD_TIERS = {
-  light:  { breakSpeed: 45, material: 'glass' },
-  medium: { breakSpeed: 70, material: 'wood'  },
-  heavy:  { breakSpeed: 105, material: 'steel' },
+  light:  { breakSpeed: 32, material: 'glass' },
+  medium: { breakSpeed: 49, material: 'wood'  },
+  heavy:  { breakSpeed: 56, material: 'steel' },
 };
 
-/** The fastest shield contact ever recorded (2026-09-13, 106 contacts). A tier
- *  above this is unreachable rather than hard, which is the bug that produced
- *  the 180 tier; the suite guards every tier against it. */
-export const MAX_OBSERVED_CONTACT_SPEED = 150.8;
+/** The fastest shield contact recorded at the current physics. A tier above
+ *  this is unreachable rather than hard, which is the bug that produced the
+ *  180 tier; the suite guards every tier against it. 62.94 on 2026-09-27 (120
+ *  unzoned contacts at the heavy feel, L13). Was 150.8 at the old physics
+ *  (2026-09-13, 106 contacts) - a ceiling from other physics guards nothing. */
+export const MAX_OBSERVED_CONTACT_SPEED = 62.94;
 
-/** The same figure for contacts inside a movement zone (2026-09-17, 132
- *  contacts): light 104.6, medium 85.9, heavy 98.5. Zones roughly halve arrival
- *  speed, so the unzoned 150.8 is a near-vacuous ceiling for a zoned level -
- *  it would wave through a heavy tier of 200 at scale 0.75. Zoned levels are
- *  guarded against this number instead. */
-export const MAX_OBSERVED_ZONED_CONTACT_SPEED = 104.6;
+/** The same figure for contacts inside a movement zone: 65.94 on 2026-09-27
+ *  (L10, only 17 contacts - thin, and higher than the unzoned figure only
+ *  because of that). Was 104.6 at the old physics (2026-09-17, 132 contacts).
+ *  Zoned levels are guarded against this number, with the hardest tier the
+ *  level actually places. */
+export const MAX_OBSERVED_ZONED_CONTACT_SPEED = 65.94;
 
 /**
  * Fill in a shield's material and breakSpeed from its tier. Returns a shallow
@@ -177,7 +205,13 @@ export const MAX_OBSERVED_ZONED_CONTACT_SPEED = 104.6;
  * so the SHAPE of the arrival distribution changes rather than just its scale.
  */
 export function resolveShieldTier(td, shieldSpeedScale = 1) {
-  if (!td || !td.isShield || !td.shieldTier) return td;
+  if (!td || !td.isShield) return td;
+  // A shield with no tier used to pass through untouched, with no breakSpeed -
+  // a shield that breaks on any contact or never, depending on who reads it.
+  // The suite rejects it in level data; this stops it at runtime too.
+  if (!td.shieldTier) {
+    throw new Error('A shield must name a shieldTier (light, medium, heavy) - never a raw breakSpeed or material');
+  }
   const tier = SHIELD_TIERS[td.shieldTier];
   if (!tier) {
     throw new Error(`Unknown shieldTier "${td.shieldTier}" - expected one of ${Object.keys(SHIELD_TIERS).join(', ')}`);
@@ -187,6 +221,65 @@ export function resolveShieldTier(td, shieldSpeedScale = 1) {
     material: tier.material,
     breakSpeed: tier.breakSpeed * shieldSpeedScale,
   };
+}
+
+/**
+ * Blade tiers (2026-10-05): a level writes `bladeTier`, never a raw cutSpeed -
+ * one dial, and the tier also decides how the blade is DRAWN, so its danger can
+ * be read before it is met (rule 9; shield tiers were pointless until they were
+ * tinted). Danger is inverse to the threshold: a SHARP blade cuts at a lower
+ * speed and must look the more dangerous; a DULL one lets the tail through
+ * unless it is whipped.
+ *
+ * dull 130: L12 was 165 at the heavy feel but could not fire with the hand
+ * limit (layout 6: 6 runs, max crossing 152, p90 128, 0 cut). 140 then cut 1
+ * of 5 runs (layout 7), every run's fastest crossing falling in 120-142, and
+ * the player judged it still too generous; 130 would have cut 3 of those 5,
+ * and rule 7 was rewritten to match (a teaching blade bites; the cut rate
+ * falls as the player learns). L13's overhead blade (never crossed at the hand
+ * limit) shares the tier. sharp 50: L13's floor blade, deliberately brutal by
+ * the player's choice.
+ */
+export const BLADE_TIERS = {
+  dull:  { cutSpeed: 130 },
+  sharp: { cutSpeed: 50 },
+};
+
+/**
+ * Fill in a blade's cutSpeed from its tier. Returns a shallow copy. Throws on a
+ * missing or unknown tier rather than defaulting: a silent default would draw
+ * a blade whose look says nothing about what it does.
+ */
+export function resolveBladeTier(bd) {
+  const tier = BLADE_TIERS[bd?.bladeTier];
+  if (!tier) {
+    throw new Error(`Unknown bladeTier "${bd?.bladeTier}" - expected one of ${Object.keys(BLADE_TIERS).join(', ')}`);
+  }
+  return { ...bd, cutSpeed: tier.cutSpeed };
+}
+
+/**
+ * The damage curve (2026-10-11, task 227): fewer, bigger hits. Damage goes as
+ * speed CUBED, so a tap does little and a built-up swing does a lot, and there
+ * is no longer a combo multiplier - it paid ~3x for rapid taps at the same
+ * speed (332 human hits, layouts 6-8), and with the 40% cap a 40 px/step tap
+ * at x2 combo reached the ceiling, so building speed bought nothing.
+ *
+ * DAMAGE_EXPONENT and DAMAGE_SCALE are ONE dial: change one, re-derive the
+ * other. 2160 anchors a 36 px/step contact at ~22 HP, a 25 px/step tap at ~7,
+ * and ~48 px/step at the 50 HP cap, before angle, material and rat factors.
+ * It was 4320 (cap at 60 px/step) until 2026-10-12: of 345 layout-9 human hits
+ * none reached 60 and only 3 reached 50 (p90 46), so levels took 7-18 hits.
+ * Halving the scale (x2 damage) replays those same hits at 3-9 a level.
+ * The feedback constants in main.js (SHAKE_GATE, damageIntensity's divisor,
+ * the shake divisor) are in raw-damage units and are derived from this curve.
+ */
+export const DAMAGE_EXPONENT = 3;
+export const DAMAGE_SCALE = 2160;
+
+/** Raw (uncapped) damage for one hit. Pure. */
+export function hitDamage(speed, angleFactor = 1, yoyoDamage = 1, impactMultiplier = 1) {
+  return Math.pow(speed, DAMAGE_EXPONENT) * angleFactor * yoyoDamage * impactMultiplier / DAMAGE_SCALE;
 }
 
 /** Clamp a raw damage value to the per-hit ceiling. Pure; maxHp is passed in.
@@ -202,7 +295,7 @@ export function applyDamageCap(rawDamage, maxHp, fraction = MAX_HIT_DAMAGE_FRACT
  * `yoyoDamage` scales how much hitting this material hurts your own rat, which
  * is how you win; `restitution` is read by physics; the four colours and
  * `label` are drawn. That is the whole list - nothing else here affects play,
- * because targets in the nine campaign levels are indestructible.
+ * because targets in the campaign levels are indestructible.
  *
  * Six fields were removed on 2026-09-14 after an audit found no reader for any
  * of them: `strength` and `crackThreshold` fed evaluateImpact, whose result was

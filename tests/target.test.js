@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   getFragmentVerts, generateCrackPattern, MATERIALS,
-  applyDamageCap, MAX_HIT_DAMAGE_FRACTION,
+  applyDamageCap, MAX_HIT_DAMAGE_FRACTION, hitDamage, DAMAGE_EXPONENT,
   SHIELD_TIERS, resolveShieldTier, MAX_OBSERVED_CONTACT_SPEED,
+  BLADE_TIERS, resolveBladeTier,
   SPIKE_CAP_FRACTION, SPIKE_WINDOW, SPIKE_DIRECTIONS, wedgeVerts, isSpikeHit,
 } from '../js/target.js'
 
@@ -108,6 +109,50 @@ describe('generateCrackPattern', () => {
 // outright. Asserted against MAX_HIT_DAMAGE_FRACTION rather than the
 // literal 40, so retuning the fraction stays legal (L0352).
 // -------------------------------------------------------------------
+// -------------------------------------------------------------------
+// hitDamage — fewer, bigger hits (2026-10-11). Anchors are the design's
+// promises in HP before angle/material/rat factors: a typical tap does a
+// little, a built-up swing reaches the cap.
+// -------------------------------------------------------------------
+describe('hitDamage', () => {
+  const HP = 100
+
+  it('a slow 25 px/step tap does a little damage (under 10 HP)', () => {
+    expect(hitDamage(25)).toBeGreaterThan(5)
+    expect(hitDamage(25)).toBeLessThan(10)
+  })
+
+  it('a 36 px/step contact does about 22 HP', () => {
+    expect(hitDamage(36)).toBeGreaterThan(19)
+    expect(hitDamage(36)).toBeLessThan(25)
+  })
+
+  it('a built-up 48 px/step contact (the top tenth of human hits) reaches the ordinary cap', () => {
+    expect(applyDamageCap(hitDamage(48), HP)).toBe(HP * MAX_HIT_DAMAGE_FRACTION)
+    expect(hitDamage(44)).toBeLessThan(HP * MAX_HIT_DAMAGE_FRACTION)
+  })
+
+  it('goes as the cube of speed - doubling speed is worth 8x', () => {
+    expect(DAMAGE_EXPONENT).toBe(3)
+    expect(hitDamage(40) / hitDamage(20)).toBeCloseTo(8, 10)
+  })
+
+  it('scales linearly with angle, material and rat', () => {
+    const base = hitDamage(40)
+    expect(hitDamage(40, 0.5)).toBeCloseTo(base * 0.5, 10)
+    expect(hitDamage(40, 1, 1.15)).toBeCloseTo(base * 1.15, 10)
+    expect(hitDamage(40, 1, 1, 1.4)).toBeCloseTo(base * 1.4, 10)
+  })
+
+  it('does nothing at zero speed', () => {
+    expect(hitDamage(0)).toBe(0)
+  })
+
+  it('a big hit is worth half the rat: two capped hits clear a level', () => {
+    expect(MAX_HIT_DAMAGE_FRACTION).toBe(0.5)
+  })
+})
+
 describe('applyDamageCap', () => {
   const HP = 100
   const ceiling = HP * MAX_HIT_DAMAGE_FRACTION
@@ -203,6 +248,24 @@ describe('SHIELD_TIERS', () => {
   })
 })
 
+describe('resolveBladeTier', () => {
+  it('fills in the tier cut speed and keeps the geometry', () => {
+    const out = resolveBladeTier({ x: 0.5, y: 0.2, w: 340, h: 10, bladeTier: 'sharp' })
+    expect(out).toEqual({ x: 0.5, y: 0.2, w: 340, h: 10, bladeTier: 'sharp', cutSpeed: BLADE_TIERS.sharp.cutSpeed })
+  })
+
+  it('does not mutate the level data', () => {
+    const bd = { w: 10, h: 10, bladeTier: 'dull' }
+    resolveBladeTier(bd)
+    expect(bd.cutSpeed).toBeUndefined()
+  })
+
+  it('throws on a missing or unknown tier rather than defaulting', () => {
+    expect(() => resolveBladeTier({ w: 10, h: 10 })).toThrow(/bladeTier/)
+    expect(() => resolveBladeTier({ w: 10, h: 10, bladeTier: 'serrated' })).toThrow(/serrated/)
+  })
+})
+
 describe('resolveShieldTier', () => {
   it('fills material and breakSpeed from the tier', () => {
     const out = resolveShieldTier({ isShield: true, shieldTier: 'medium', w: 12, h: 88 })
@@ -235,6 +298,10 @@ describe('resolveShieldTier', () => {
     // A silent default would make the shield shatter on contact, which is worse
     // than the bug it replaces because it would look like it worked.
     expect(() => resolveShieldTier({ isShield: true, shieldTier: 'titanium' })).toThrow(/titanium/)
+  })
+
+  it('throws on a shield with no tier rather than leaving breakSpeed unset', () => {
+    expect(() => resolveShieldTier({ isShield: true, material: 'steel', breakSpeed: 90 })).toThrow(/shieldTier/)
   })
 
   it('the tier wins over any material the level also sets', () => {
@@ -400,6 +467,9 @@ describe('isSpikeHit', () => {
     const almost = SPIKE_WINDOW - 1e-6
     expect(isSpikeHit(almost, 'w')).toBe(true)
     expect(isSpikeHit(SPIKE_WINDOW + 0.01, 'w')).toBe(false)
+    // and symmetric: the window is as wide on the other side
+    expect(isSpikeHit(-almost, 'w')).toBe(true)
+    expect(isSpikeHit(-(SPIKE_WINDOW + 0.01), 'w')).toBe(false)
   })
 
   it('wraps around the angle discontinuity rather than failing there', () => {

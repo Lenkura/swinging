@@ -8,7 +8,8 @@
     "gate": "node dev/gate.mjs",
     "batch": "node dev/run-batch.mjs",
     "shots": "node dev/shots.mjs",
-    "serve": "node dev/serve.mjs 8080"
+    "serve": "node dev/serve.mjs 8080",
+    "report": "node dev/report.mjs"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^2.0.0",

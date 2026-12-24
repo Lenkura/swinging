@@ -8,8 +8,21 @@
 // Reads state, never writes it: nothing here may influence gameplay.
 
 import { LAYOUT_VERSION } from '../levels.js';
+import { measureSpinUp, measureRecovery } from './spinup.js';
+import { describePhysics } from './settings.js';
 
-export const SCHEMA_VERSION = 1;
+// 2 (2026-09-26, task 198): `physics` settings block, and stretch, tugs,
+// spinUp and recovery in the summary. A v1 run has no `physics` - its settings
+// are UNKNOWN, not the shipped defaults: heft existed from 2026-09-22 and a v1
+// run could have used it.
+// 3 (2026-09-26): recovery re-defined (measured from the post-hit low, see
+// measureRecovery) and reported to 50 AND 100. Schema-2 recovery values are
+// wrong - near-universally 0 - and must not be pooled with these.
+export const SCHEMA_VERSION = 3;
+
+// Absolute speeds (px/step) - see spinup.js for why never a fraction of peak.
+export const SPINUP_SPEEDS = [50, 100, 200, 400];
+export const RECOVERY_SPEEDS = [50, 100];
 
 const RUN_STORE_KEY = 'yoyo_dev_runs';   // separate from yoyo_progress
 // Measured 2026-09-13, not estimated: a stored run is 1.4-2.3 KB (the raw
@@ -79,7 +92,7 @@ export function setMeta(extra) {
   meta = { ...meta, ...extra };
 }
 
-export function startRun({ level, levelName, variant, source = 'human', seed = null }) {
+export function startRun({ level, levelName, variant, source = 'human', seed = null, physics = null }) {
   hookErrors();
   capturedErrors.length = 0;
   run = {
@@ -93,13 +106,25 @@ export function startRun({ level, levelName, variant, source = 'human', seed = n
     // runs from different layouts must never be pooled. Absent = layout 1.
     layoutVersion: LAYOUT_VERSION,
     variant,
+    // The dev physics knobs this run was played on (heft, drag, taut, rope...).
+    // Group by these as well as by layoutVersion: a heft-25 run and a shipped
+    // run of the same level are different experiments (L0468).
+    physics,
     meta: { ...meta, userAgent: navigator.userAgent },
     hits: [],
     // Full-resolution values feed the stats; the stored series is downsampled.
     _speeds: [],
     _frameMs: [],
     _bend: [],
+    _stretch: [],
+    _swing: [],   // { t, vx, speed } per swinging frame, for spin-up and recovery
+    _pointerSpeed: [],
+    _handSpeed: [],
+    _handHeld: 0,
+    _prevPointer: null,
+    _prevHand: null,
     ropeContacts: 0,
+    ropeBumperContacts: 0,
     yanks: 0,
     series: { t: [], speed: [], hp: [] },
     _lastSampleT: -Infinity,
@@ -115,20 +140,39 @@ export function startRun({ level, levelName, variant, source = 'human', seed = n
  * @param rawFrameMs true wall-clock delta (NOT the clamped dt) - clamping would
  *   hide exactly the long frames we want to find.
  */
-export function sampleFrame({ dt, rawFrameMs, state, speed, normalizedSpeed, hp, ropeBend = 0, ropeContacts = 0, yanks = 0 }) {
+export function sampleFrame({ dt, rawFrameMs, state, speed, normalizedSpeed, hp, ropeBend = 0, ropeContacts = 0, ropeBumperContacts = 0, yanks = 0, vx = 0, stretch = null, pointer = null, hand = null }) {
   if (!run) return;
+  // Hand speed (task 212): px per SECOND, so a 60 Hz and a 165 Hz run compare.
+  // Held back = the hand is more than 1px from where the pointer asks it to be,
+  // which only happens while handcap is limiting it.
+  if (state === 'SWINGING' && pointer && hand && dt > 0) {
+    if (run._prevPointer) {
+      run._pointerSpeed.push(Math.hypot(pointer.x - run._prevPointer.x, pointer.y - run._prevPointer.y) / dt);
+      run._handSpeed.push(Math.hypot(hand.x - run._prevHand.x, hand.y - run._prevHand.y) / dt);
+      if (Math.hypot(pointer.x - hand.x, pointer.y - hand.y) > 1) run._handHeld++;
+    }
+    run._prevPointer = { x: pointer.x, y: pointer.y };
+    run._prevHand = { x: hand.x, y: hand.y };
+  }
   // Rope metrics: bend is total turning along the rope in radians, which is
   // what separates a real wrap from the rope merely touching something.
   if (state === 'SWINGING') {
     run._bend.push(ropeBend);
     run.ropeContacts = ropeContacts;
+    run.ropeBumperContacts = ropeBumperContacts;
     run.yanks = yanks;
+    if (stretch != null) run._stretch.push(stretch);
   }
   run._t += dt;
   run._frameMs.push(rawFrameMs);
   // Speed is only meaningful while swinging; sampling RESULT frames would
   // drag every percentile toward zero.
-  if (state === 'SWINGING') run._speeds.push(speed);
+  if (state === 'SWINGING') {
+    run._speeds.push(speed);
+    // Same clock as hit times (run._t after this frame's dt), so recovery can
+    // match each hit to the frames after it.
+    run._swing.push({ t: run._t, vx, speed });
+  }
 
   if (run._t - run._lastSampleT >= 1 / SERIES_HZ) {
     run._lastSampleT = run._t;
@@ -150,7 +194,14 @@ function mapValues(obj, fn) {
   return out;
 }
 
-export function endRun({ outcome, score, hitCount }) {
+/**
+ * @param {boolean} [send=true]  post the run to the dev server's capture route.
+ *   Pass false when the caller amends the run afterwards (calibration mode adds
+ *   its calibration block via amendLastRun) and call sendRun once it is final -
+ *   otherwise the server captures the run WITHOUT the amendment, which is what
+ *   happened to every calibration run from 2026-09-26 to 2026-09-28.
+ */
+export function endRun({ outcome, score, hitCount, taut = null, send = true }) {
   if (!run) return null;
   run.outcome = outcome;
   run.score = score;
@@ -158,6 +209,23 @@ export function endRun({ outcome, score, hitCount }) {
 
   const damaging = run.hits.filter(h => h.kind === 'damage');
   const longFrames = run._frameMs.filter(ms => ms > 33.4).length;
+
+  // Recovery is written onto each damaging hit, so a hit and its cost read
+  // together; the summary keeps the never-recovered count beside the stats.
+  // The killing hit (hpAfter 0) is excluded: the run ends on it, so it can
+  // never recover, and counting it would put a spurious "never" in every
+  // cleared run - hiding the real ones. It is counted as `final` instead.
+  const measurable = damaging.filter(h => !(h.hpAfter <= 0));
+  const recoveryBy = {};
+  for (const sp of RECOVERY_SPEEDS) {
+    const rec = measureRecovery(run._swing, measurable.map(h => h.t), sp);
+    measurable.forEach((h, i) => { (h.recovery ??= {})[sp] = rec[i]; });
+    const ok = rec.filter(r => r !== null);
+    // No recovered hits means no statistics - NOT summarise's zeros, which the
+    // report would read as "every hit cost nothing" when every hit cost all.
+    recoveryBy[sp] = { never: rec.length - ok.length, ...(ok.length ? summarise(ok) : { n: 0 }) };
+  }
+  const spin = measureSpinUp(run._swing, SPINUP_SPEEDS);
 
   run.summary = {
     outcome,
@@ -168,6 +236,11 @@ export function endRun({ outcome, score, hitCount }) {
     damagingHits: damaging.length,
     shieldBreaks: run.hits.filter(h => h.kind === 'shield-break').length,
     shieldBlocks: run.hits.filter(h => h.kind === 'shield-block').length,
+    // Contacts refused rather than scored (audit 2026-12-24): a target hit the
+    // shield-wins rule took because the rat met an intact shield on the way,
+    // and contacts inside the 0.35s hit cooldown. Absent - not 0 - on older runs.
+    shieldShadowed: run.hits.filter(h => h.kind === 'shield-shadowed').length,
+    cooldownSkips: run.hits.filter(h => h.kind === 'cooldown-skip').length,
     glancingHits: damaging.filter(h => h.angleFactor < 0.55).length,
     cleanHits: damaging.filter(h => h.angleFactor > 0.88).length,
     maxCombo: run.hits.reduce((m, h) => Math.max(m, h.combo || 0), 0),
@@ -180,20 +253,80 @@ export function endRun({ outcome, score, hitCount }) {
     frameMs: summarise(run._frameMs),
     ropeBend: summarise(run._bend),
     ropeContacts: run.ropeContacts,
+    // Task 237: is a bumper in the way? The rat's bumper contacts (each also a
+    // kind 'bumper' entry in hits) and the tail's (a subset of ropeContacts).
+    // Absent - not 0 - on runs recorded before these existed.
+    ratBumperHits: run.hits.filter(h => h.kind === 'bumper').length,
+    ropeBumperContacts: run.ropeBumperContacts,
     yanks: run.yanks,
     longFrames,
     longFramePct: run._frameMs.length ? round((longFrames / run._frameMs.length) * 100) : 0,
     errors: capturedErrors.length,
+    // --- schema 2 ---
+    // Tail length over rest, per swinging frame at draw time. null = no rope.
+    stretch: run._stretch.length ? {
+      ...summarise(run._stretch),
+      over15Pct: round((run._stretch.filter(s => s > 1.5).length / run._stretch.length) * 100),
+    } : null,
+    // taut pass: steps examined, steps that tugged the rat, and the
+    // away-from-tail velocity each tug removed. checks 0 = taut was off.
+    tugs: taut ? {
+      checks: taut.checks,
+      count: taut.tugs.length,
+      ratePct: taut.checks ? round((taut.tugs.length / taut.checks) * 100) : 0,
+      cut: summarise(taut.tugs),
+    } : null,
+    spinUp: { reached: spin.reached, swings: spin.swings },
+    // Pointer and hand speed in px/s (task 212), and the share of swinging
+    // frames the hand was held back by handcap. null on runs with no samples.
+    pointerSpeed: run._pointerSpeed.length ? summarise(run._pointerSpeed) : null,
+    handSpeed: run._handSpeed.length ? summarise(run._handSpeed) : null,
+    handHeldPct: run._pointerSpeed.length ? round((run._handHeld / run._pointerSpeed.length) * 100) : null,
+    // Seconds from each damaging hit back up to each speed; the killing hit is
+    // excluded (`final`), a hit that never got back is counted, not dropped.
+    recovery: {
+      hits: measurable.length,
+      final: damaging.length - measurable.length,
+      to: recoveryBy,
+    },
   };
   run.errors = [...capturedErrors];
 
   delete run._speeds; delete run._frameMs; delete run._bend; delete run._lastSampleT; delete run._t;
+  delete run._stretch; delete run._swing;
+  delete run._pointerSpeed; delete run._handSpeed; delete run._handHeld; delete run._prevPointer; delete run._prevHand;
 
   const finished = run;
   run = null;
   store(finished);
+  if (send) sendToServer(finished);
   logSummary(finished);
   return finished;
+}
+
+/** Post a finished (and fully amended) run to the capture route - see endRun's `send`. */
+export function sendRun(doc) {
+  if (doc) sendToServer(doc);
+}
+
+/**
+ * Hand the run to the dev server's capture route (task 200), fire-and-forget.
+ * Only `npm run serve` keeps it; the rigs' servers discard it, and any other
+ * server (python -m http.server) simply fails the request - either way the run
+ * is already in localStorage, so a failure here costs nothing and is ignored.
+ */
+function sendToServer(doc) {
+  try {
+    const body = JSON.stringify(doc);
+    fetch('/__telemetry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      // Survives the page closing straight after a run - but browsers refuse a
+      // keepalive body over 64 KB outright, and a long run can exceed that.
+      keepalive: body.length < 60000,
+    }).catch(() => {});
+  } catch { /* fetch unavailable - nothing to do */ }
 }
 
 /** True while a run is being recorded - lets the harness wait for completion. */
@@ -215,6 +348,11 @@ export function snapshot() {
     peakSpeed: run._speeds.length ? round(Math.max(...run._speeds)) : 0,
     peakBend: run._bend.length ? round(Math.max(...run._bend)) : 0,
     ropeContacts: run.ropeContacts,
+    ratBumperHits: run.hits.filter(h => h.kind === 'bumper').length,
+    ropeBumperContacts: run.ropeBumperContacts,
+    // Drift of each damaging hit on a moving target (task 237), so the gate can
+    // check it on a run that has not finished.
+    drifts: run.hits.filter(h => h.kind === 'damage' && 'drift' in h).map(h => h.drift),
     yanks: run.yanks,
     lastSpeed: run._speeds.length ? round(run._speeds[run._speeds.length - 1]) : 0,
     totalDamage: round(run.hits.reduce((a, h) => a + (h.damage || 0), 0)),
@@ -287,10 +425,13 @@ export function exportRuns() {
 
 // --- console reporting ---------------------------------------------------
 
+export { describePhysics };
+
 function logSummary(doc) {
   const s = doc.summary;
+  const spin = (s.spinUp?.reached || []).map(r => `${r.speed}:${r.reached ? `${r.t}s/${r.swings}sw` : '-'}`).join('  ');
   console.log(
-    `%c[run] L${doc.level} ${doc.levelName} - ${doc.variant} - ${doc.source}`,
+    `%c[run] L${doc.level} ${doc.levelName} - ${doc.variant} - ${doc.source} - ${describePhysics(doc.physics)}`,
     'font-weight:bold',
     `\n  outcome        ${s.outcome}  score ${s.score}`,
     `\n  hits           ${s.hitCount} total, ${s.damagingHits} damaging`
@@ -298,6 +439,11 @@ function logSummary(doc) {
     `\n  hits to clear  ${s.hitsToClear ?? '-'}   time ${s.timeToClearS ?? '-'}s   max combo ${s.maxCombo}`,
     `\n  speed          p50 ${s.speed.p50}  p90 ${s.speed.p90}  peak ${s.speed.max}`,
     `\n  damage/hit     p50 ${s.damage.p50}  max ${s.damage.max}`,
+    `\n  spin-up        ${spin}`,
+    `\n  recovery       ${RECOVERY_SPEEDS.map(sp => { const r = s.recovery.to[sp]; return `to ${sp}: p50 ${r.p50 ?? '-'}s max ${r.max ?? '-'}s never ${r.never}/${s.recovery.hits}`; }).join('   ')}`,
+    `\n  tail stretch   ${s.stretch ? `p50 ${s.stretch.p50}  p95 ${s.stretch.p95}  max ${s.stretch.max}  >1.5x ${s.stretch.over15Pct}%` : '-'}`,
+    `\n  taut tugs      ${s.tugs ? `${s.tugs.count}/${s.tugs.checks} steps (${s.tugs.ratePct}%)  cut p50 ${s.tugs.cut.p50} max ${s.tugs.cut.max}` : 'off'}`,
+    `\n  hand px/s      ${s.pointerSpeed ? `pointer p50 ${Math.round(s.pointerSpeed.p50)} p90 ${Math.round(s.pointerSpeed.p90)}  hand p90 ${Math.round(s.handSpeed.p90)}  held back ${s.handHeldPct}% of frames` : '-'}`,
     `\n  frame ms       p50 ${s.frameMs.p50}  p95 ${s.frameMs.p95}  long ${s.longFrames} (${s.longFramePct}%)`,
     `\n  errors         ${s.errors}`,
     `\n  __ratsmashTelemetry.exportRuns() to download ${getRuns().length} stored run(s)`

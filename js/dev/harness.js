@@ -127,14 +127,14 @@ export function initDev(injected) {
     setRopeConfig(cfg) { deps.setRopeConfig(cfg); },
     /** Physics sub-steps per frame - the anti-tunneling knob. */
     setSubSteps(n) { deps.setSubSteps(n); },
-    /** Max px the hand may travel per frame; 0 = uncapped (original). */
-    setHandMaxStep(n) { deps.setHandMaxStep(n); },
-    getHandMaxStep() { return deps.getHandMaxStep(); },
+    /** Max px per SECOND the hand may travel toward the pointer; 0 = none. */
+    setHandCap(n) { deps.setHandCap(n); },
+    getHandCap() { return deps.getHandCap(); },
 
     /** Start a level directly, bypassing the menus. */
-    beginRun({ level = 1, variant = 'standard', seed = null, source = 'bot' } = {}) {
+    beginRun({ level = 1, variant = 'standard', seed = null, source = 'bot', autoGrab = true } = {}) {
       const seeding = setSeed(seed);
-      deps.beginRun({ level, variant, source, seed });
+      deps.beginRun({ level, variant, source, seed, autoGrab });
       return { level, variant, seed, source, seeding };
     },
 
@@ -146,6 +146,13 @@ export function initDev(injected) {
       level = 1, variant = 'standard', seed = 1, policy = 'pump',
       timeoutMs = 60000, policyOpts = {}, source = 'bot', fixedDt = null,
       yankEvery = 0,   // seconds between yanks; 0 = never. Used by the exploit check.
+      openingGlide = 24,   // max px/frame for the hand until it first reaches its target; 0 = old teleport
+      // A rect {left, top, right, bottom} in canvas px - the level's movement
+      // zone, passed by the caller so this stays level-agnostic. When given, the
+      // live hand is checked against it on every swinging frame from the first
+      // one where it is inside (the grab can start it outside, and the opening
+      // glide brings it in). The result's `zone` says how often it was outside.
+      trackZone = null,
     } = {}) {
       deps.setFixedDt(fixedDt);
       // getLastRun() keeps returning the PREVIOUS run's document while a run is
@@ -160,6 +167,28 @@ export function initDev(injected) {
       const canvas = deps.canvas;
       const t0 = performance.now();
       let lastYankAt = -Infinity;
+      // Opening glide (2026-09-27). beginRun auto-grabs at the tail tip, and the
+      // policy's first target is usually far from it, so the bot's first pointer
+      // move used to TELEPORT the hand hundreds of px - something no player does,
+      // since a player picks the tail up where the pointer already is. With the
+      // tail held taut (taut 1.25, shipped) that jump drags the tail through
+      // whatever is in the way at hand speed: the gate's L12 case was cut on its
+      // first frame at 413 px/step against a 280 blade. Until the hand first
+      // reaches the policy's target it travels at most openingGlide px per
+      // frame; after that the policy drives it exactly as before. 0 = off.
+      let glide = openingGlide > 0 ? Physics.getPivot() : null;
+      // 1px of slack: the clamp puts the hand exactly ON the edge, and float
+      // round-off must not count as leaving.
+      const ZONE_SLACK = 1;
+      const zone = trackZone ? { entered: false, frames: 0, outside: 0, worstPx: 0 } : null;
+      const trackHand = () => {
+        const h = Physics.getPivot();
+        const r = trackZone;
+        const out = Math.max(r.left - h.x, h.x - r.right, r.top - h.y, h.y - r.bottom, 0);
+        if (!zone.entered) { if (out === 0) zone.entered = true; else return; }
+        zone.frames++;
+        if (out > ZONE_SLACK) { zone.outside++; zone.worstPx = Math.max(zone.worstPx, Math.round(out)); }
+      };
 
       await new Promise(resolve => {
         function frame() {
@@ -173,16 +202,28 @@ export function initDev(injected) {
             return;
           }
           if (st.gameState === 'SWINGING') {
+            if (zone) trackHand();
             const target = pickTarget();
             const move = step({
               rat: ratState(), target, t: elapsedS,
               stringLength: st.stringLength, rng, state: st,
             });
             if (move) {
-              sendPointer(canvas, move.x, move.y);
+              let to = move;
+              if (glide) {
+                const dx = move.x - glide.x, dy = move.y - glide.y;
+                const d = Math.hypot(dx, dy);
+                if (d <= openingGlide) {
+                  glide = null;   // arrived: the policy has the hand from here
+                } else {
+                  glide = { x: glide.x + (dx / d) * openingGlide, y: glide.y + (dy / d) * openingGlide };
+                  to = glide;
+                }
+              }
+              sendPointer(canvas, to.x, to.y);
               if (yankEvery > 0 && elapsedS - lastYankAt >= yankEvery) {
                 lastYankAt = elapsedS;
-                sendYank(canvas, move.x, move.y);
+                sendYank(canvas, to.x, to.y);
               }
             }
           }
@@ -204,6 +245,7 @@ export function initDev(injected) {
         // the live snapshot rather than a stale one from an earlier run.
         document: doc,
         liveSnapshot: doc ? null : Telemetry.snapshot(),
+        zone,
       };
     },
   };

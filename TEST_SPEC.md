@@ -17,7 +17,7 @@ standard rat's impulse at identical speed, because it folds in `mass`, which is
 otherwise inert since the player drives the pivot directly. Measured over real
 hits, standard could not shatter steel at all while heavy managed 23%.
 
-See CLAUDE.md → **Materials** for what a campaign material does now.
+See `docs/mechanics.md` → **Materials** for what a campaign material does now.
 
 ---
 
@@ -34,12 +34,12 @@ See CLAUDE.md → **Materials** for what a campaign material does now.
 | 2 | Returns 6-polygon set when count < 10 | Happy path | Medium |
 | 3 | Returns 6-polygon set at count = 6 (exact match) | Boundary | Medium |
 | 4 | Returns 6-polygon set at count = 9 (just below 10) | Boundary | Medium |
-| 5 | Returns 6-polygon set at count = 0 (steel has 0 fragments) | Unhappy path | Medium |
+| 5 | Returns 6-polygon set at count = 0 | Unhappy path | Medium |
 | 6 | Each polygon is an array of [x, y] vertex pairs | Structure | Medium |
 
 ### Edge cases and unhappy paths
 
-- count = 0 (steel material) — must not crash; returns 6-frag set
+- count = 0 — must not crash; returns 6-frag set (materials no longer carry a fragment count)
 - count = 11 — returns 10-frag set (threshold is ≥ 10, not exact)
 
 ---
@@ -79,8 +79,8 @@ See CLAUDE.md → **Materials** for what a campaign material does now.
 | 2 | Returns level object for valid id = 2 | Happy path | High |
 | 3 | Returns LEVELS[0] (fallback) for unknown id = 99 | Unhappy path | High |
 | 4 | Returns LEVELS[0] (fallback) for id = 0 | Boundary | High |
-| 5 | Returned level has required fields: id, name, pivot, targets, parScore, stringLength | Structure | High |
-| 6 | pivot has x and y fields (both numbers in 0–1 range) | Structure | Medium |
+| 5 | Every level has required fields: id, name, pivot, non-empty targets, parScore, stringLength | Structure | High |
+| 6 | Every pivot has x and y fields (both numbers in 0–1 range) | Structure | Medium |
 | 7 | Each target has shape, x, y, and exactly one appearance source (`material`, or `shieldTier` for shields) | Structure | Medium |
 
 ### Edge cases and unhappy paths
@@ -108,6 +108,10 @@ See CLAUDE.md → **Materials** for what a campaign material does now.
 | 6 | `saveProgress` advances `unlockedLevel` to levelId + 1 | Happy path | High |
 | 7 | `saveProgress` does not reduce `unlockedLevel` below current | Unhappy path | High |
 | 8 | `loadProgress` returns `{}` on corrupt (non-JSON) localStorage | Unhappy path | High |
+| 9 | A failed run (`completed: false`) neither scores nor unlocks | Unhappy path | High |
+| 10 | A score survives only while its `scoreKeys` entry equals the level's `scoreKey` (per-level versions, 2026-12-24); a layout-11 save without keys keeps its scores | Boundary | High |
+| 11 | Unlock progress survives any version change, capped at the level count | Boundary | High |
+| 12 | A malformed save (not an object, wrong-typed or negative scores, unknown levels, out-of-range or non-numeric unlock) degrades to the nearest sane result - one table-driven case each | Unhappy path | High |
 
 ### Setup requirements
 
@@ -116,28 +120,28 @@ See CLAUDE.md → **Materials** for what a campaign material does now.
 
 ---
 
-## Combo System (Push Mode)
+## Damage Curve
 
-**Source:** `js/main.js` — `comboCount`, `comboTimer`, `COMBO_WINDOW`
+**Source:** `js/target.js` — `hitDamage`, `DAMAGE_EXPONENT`, `DAMAGE_SCALE`, `MAX_HIT_DAMAGE_FRACTION`
 **Priority:** High
+
+The combo system was removed on 2026-10-11: it paid ~3× for rapid taps at the same speed.
+Damage now goes as speed cubed, so the game rewards fewer, bigger hits.
 
 ### Expected behaviours
 
 | # | Behaviour | Test type | Priority |
 |---|---|---|---|
-| 1 | First hit has multiplier 1.0× (comboCount = 0 pre-hit) | Happy path | High |
-| 2 | Second hit within window has multiplier 1.5× | Happy path | High |
-| 3 | Third hit within window has multiplier 2.0× | Happy path | High |
-| 4 | Multiplier caps at 3.0× (hit 5+) | Boundary | High |
-| 5 | comboCount resets to 0 after COMBO_WINDOW elapses with no hit | Unhappy path | High |
-| 6 | comboTimer resets to COMBO_WINDOW on each registered hit | Happy path | High |
-| 7 | Combo does not advance when hitCooldown is active (hit ignored) | Unhappy path | High |
-| 8 | comboCount resets on `startLevel()` | Boundary | Medium |
+| 1 | A slow 25 px/step tap does a little damage (5–10 HP); a 36 px/step contact does ~22 HP — before angle, material and rat factors | Happy path | High |
+| 2 | A 48 px/step contact (the top tenth of human contacts) reaches the 50 HP ordinary cap; 44 does not | Boundary | High |
+| 3 | Damage rises with the cube of speed: doubling speed multiplies it by 8 | Happy path | High |
+| 4 | angleFactor, yoyoDamage and impactMultiplier each scale damage linearly | Happy path | Medium |
+| 5 | The cap clamps the HP taken, not the raw value (feedback reads raw) | Boundary | High |
 
 ### Edge cases and unhappy paths
 
-- Two hits at exact COMBO_WINDOW boundary — combo should reset (timer ≤ 0 before second hit)
-- Combo multiplier formula: `Math.min(1 + comboCount * 0.5, 3.0)` where `comboCount` is pre-increment
+- A zero-speed contact does no damage
+- A spike hit uses `SPIKE_CAP_FRACTION` (0.65) instead of the ordinary 0.50 cap
 
 ---
 
@@ -171,7 +175,7 @@ Push mode is the only input mode. The pivot follows the pointer at all times (mo
 
 ## Push Mode Scoring
 
-**Source:** `js/main.js` — `calcPushScore(hits)`, `yoyoHp` drain logic, `hitCooldown`
+**Source:** `js/scoring.js` — `calcPushScore(hits, parHits = 1)`; `ratHp` drain and `hitCooldown` in `js/main.js`
 **Priority:** High
 
 ### Expected behaviours
@@ -186,15 +190,50 @@ Push mode is the only input mode. The pivot follows the pointer at all times (mo
 
 ### Notes
 
-- `calcPushScore` is a pure function: `Math.max(200, 3000 - (hits - 1) * 500)`
-- Damage formula (integration, deferred): `speed × angleFactor × material.yoyoDamage × impactMultiplier × comboMultiplier / 15`; HP floor is 0
-- Hit cooldown (integration, deferred): 0.35s; a second collision within the window must not decrement `yoyoHp` or increment `hitCount`
+- `calcPushScore` is a pure function: `Math.max(200, 3000 - (hits - parHits) * 500)`; the rows above use the default `parHits = 1`
+- Damage formula: `hitDamage` in `target.js` — `speed³ × angleFactor × material.yoyoDamage × impactMultiplier / DAMAGE_SCALE`, then capped; HP floor is 0 (see **Damage Curve**)
+- Hit cooldown (browser gate, not Vitest): 0.35s; a second collision within the window must not decrement `ratHp` or increment `hitCount` (it is recorded as a `cooldown-skip` under `?dev=1`)
 
 ---
 
-## Physics & Renderer (Integration — Deferred)
+## Level Data Rules
 
-**Source:** `js/physics.js`, `js/renderer.js`
-**Priority:** Low (deferred)
+**Source:** `js/levels.js` (`LEVELS`, `levelMechanics`), checked in `tests/levels.test.js`
+**Priority:** High
 
-These modules depend on the `Matter` global (loaded from CDN) and the Canvas 2D API. Unit-testing them would primarily test Matter.js, not our code. Covered via manual browser testing for now; integration tests require a headless browser environment (e.g., Playwright).
+The level data is checked as data, because a bad level fails only when played:
+
+- Level ids are unique positive integers; every wedge names a known `spikeDir`.
+- Shields name a known `shieldTier`; blades a known `bladeTier`; every target resolves to a known material.
+- A level with a `handZone` and shields declares `shieldSpeedScale`; no blade lies over the starting tail.
+- The tail-grab point is inside the movement zone for every rat variant; every target is within two-dimensional reach of the zone.
+- The level design rules of `docs/level-design.md`, as derived by `levelMechanics`.
+- Each level's data matches its fingerprint unless its `version` was bumped (per-level score versions).
+
+---
+
+## Tiers, Spikes and Pure Helpers
+
+**Source:** `js/target.js` — `resolveShieldTier` (incl. `shieldSpeedScale`), `resolveBladeTier`, `SHIELD_TIERS`, `wedgeVerts`, `isSpikeHit`, spike cap; `js/input.js` — `isGrabHit`, `clampToZone`
+**Priority:** High
+
+- A tier resolves to its own values; an unknown or missing tier throws rather than defaulting.
+- A wedge is convex; a spike hit is one within `SPIKE_WINDOW` of `spikeDir`.
+
+---
+
+## Dev Instruments
+
+**Source:** `js/dev/spinup.js` (`measureSpinUp`, `measureRecovery`); `dev/report-core.mjs` (`describePhysics`, grouping, `summariseGroup`, blade passes, `buildReport`, `parseRuns`, `dedupeRuns`)
+**Priority:** Medium
+
+Pure functions over recorded runs, so a tuning number is computed the same way in the browser, the report and the tests.
+
+---
+
+## Physics & Renderer (Browser Gate)
+
+**Source:** `js/physics.js`, `js/renderer.js`, and the wiring in `js/main.js`
+**Priority:** High
+
+These modules depend on the `Matter` global (loaded from CDN) and the Canvas 2D API, so Vitest does not load them. They are covered by the Playwright regression gate, `npm run gate` (`dev/gate.mjs`): seeded fixed-timestep bot runs that assert spawn invariants, hits and damage, the shield, blade, zone and moving-target rules, arena containment, that the defaults match `SHIPPED_PHYSICS`, and that every page resource loads with no errors.

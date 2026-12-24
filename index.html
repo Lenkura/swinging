@@ -48,6 +48,17 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js" integrity="sha512-0z8URjGET6GWnS1xcgiLBZBzoaS8BNlKayfZyQNKz4IRp+s7CKXx0yz7Eco2+TcwoeMBa5KMwmTX7Kus7Fa5Uw==" crossorigin="anonymous"></script>
+  <script>
+    // Matter is a classic script, so it has loaded or failed by now. Without it
+    // js/physics.js throws on import and the page would sit dead with no word why.
+    if (typeof Matter === 'undefined') {
+      var msg = document.createElement('div');
+      msg.id = 'load-error';
+      msg.setAttribute('role', 'alert');
+      msg.textContent = 'The physics library did not load, so the game cannot start. Check your connection (or any blocker for cdnjs.cloudflare.com) and reload the page.';
+      document.getElementById('game-container').appendChild(msg);
+    }
+  </script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

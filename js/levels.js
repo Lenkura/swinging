@@ -1,4 +1,4 @@
-export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab' };
+export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab', 4: 'The Gauntlet' };
 
 /**
  * Which campaign layout the level ids refer to. BUMP IT whenever a level id
@@ -20,8 +20,54 @@ export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab' };
  *     (2026-09-20). No level id changed, but L5 asks a different question of
  *     the player, so its hit-share numbers are not comparable across the
  *     boundary - which is the other thing this version guards.
+ * 5 = the heavy feel became the default physics (2026-09-27): a 25x lighter
+ *     tail, 1.5x air drag, the tail-length limit on. No level changed, but every
+ *     speed did, so scores and run data from 4 are not comparable - the same
+ *     rule, applied to physics: bump this whenever a level stops PLAYING the
+ *     same, not only when its id stops meaning the same level.
+ * 6 = the hand speed limit became the default (handcap 6000 px/s, 2026-10-05):
+ *     the hand can no longer jump, and peaks fell (~286 -> ~178 on levels).
+ * 7 = blade tiers (2026-10-05): L12's blade 165 -> 140 and L13's overhead
+ *     150 -> 140 ('dull'), and L10's hand zone widened 0.12 -> 0.18.
+ * 8 = the dull blade tier 140 -> 130 (2026-10-08): L12 and L13's overhead blade.
+ * 9 = fewer, bigger hits (2026-10-11): damage goes as speed cubed with no
+ *     combo and a 50% cap, so every hit means something different; L6 re-laid
+ *     as 'Wind-Up'; L13's floor blade shortened off the starting tail.
+ * 10 = damage doubled (2026-10-12): DAMAGE_SCALE 4320 -> 2160, because layout-9
+ *     play took 7-18 hits a level and human contacts never reached the old cap speed.
+ *     (Act 4's L14-16 were ADDED under 10 - new ids change no existing level.)
+ * 11 = Act 4 batch 1 retuned (2026-10-17): L14's panel light -> medium, L15's
+ *     drift 0.12 -> 0.08 and bumper 26 -> 34.
  */
-export const LAYOUT_VERSION = 4;
+export const LAYOUT_VERSION = 11;
+
+/**
+ * Saved high scores are versioned PER LEVEL (audit 2026-12-24). Until then one
+ * global LAYOUT_VERSION keyed them, so retuning any single level deleted every
+ * player's scores on all sixteen. LAYOUT_VERSION still keys telemetry; scores
+ * key on scoreKey(level) instead, which has two parts:
+ *
+ *  - RULES_VERSION: bump it for a change that makes EVERY level play
+ *    differently (physics, the damage curve, hit rules). Every score goes.
+ *  - a level's own `version` (absent = 1): bump it when that one level is
+ *    re-laid or retuned. Only its score goes.
+ *
+ * Either bump is also a LAYOUT_VERSION bump, for telemetry. The level-data
+ * fingerprint test in tests/levels.test.js fails when a level's data changes
+ * and its `version` does not.
+ */
+export const RULES_VERSION = 1;
+
+export function scoreKey(level) {
+  return `${RULES_VERSION}.${level?.version ?? 1}`;
+}
+
+// Saves written before per-level keys carry no `scoreKeys`. One stamped with
+// layout 11 was earned on exactly the levels as they stood when keys arrived,
+// which is key '1.1' for every level; any other layout's scores are dropped,
+// as they always were.
+const PRE_KEY_LAYOUT = 11;
+const PRE_KEY_SCORE_KEY = '1.1';
 
 export const LEVELS = [
   // ─────────────────────────────────────────────
@@ -30,7 +76,7 @@ export const LEVELS = [
   // then a mixed closer. There is no zone in this act, so once the tail is
   // grabbed the hand goes anywhere - `pivot` only sets where the rat starts.
   // The real levers here are rope length and where the target sits.
-  // Materials are flavour (CLAUDE.md > Level Design): each level teaches a
+  // Materials are flavour (docs/level-design.md): each level teaches a
   // swing, not a material.
   // ─────────────────────────────────────────────
   {
@@ -135,7 +181,7 @@ export const LEVELS = [
     // feedback: a spike should hurt more than a slab, and an affordance the
     // shape argues against has to be memorised rather than read.
     //
-    // A spike hit raises that hit's damage cap (0.40 -> 0.65 of max HP) rather
+    // A spike hit raises that hit's damage cap (the ordinary 0.50 -> 0.65 of max HP) rather
     // than multiplying damage; see SPIKE_CAP_FRACTION in target.js for why a
     // multiplier would have been invisible. Working if: >= 90% clear, and the
     // share of hits landing on the spike RISES across attempts - a flat share
@@ -158,26 +204,42 @@ export const LEVELS = [
     hint: 'That spike is the dangerous end. Swing PAST it and run the rat onto the point for a much deeper hit.',
   },
   {
-    // MIXED closer for Act 1: the first level with two targets, one on each side
-    // of a central start, and the right one drifting. The swing has to be
-    // reversed rather than repeated - built only from what L1-L4 taught.
-    // Working if: clears stay >= 90% but take longer than any teaching level.
+    // MIXED closer for Act 1: THE WIND-UP (re-laid 2026-10-11, task 229; was
+    // 'Both Ways'). Act 1 asks "can you build and aim speed?", and since damage
+    // went to speed cubed with no combo (task 227) that is the whole game: a
+    // tap does little, a built-up swing up to the cap.
+    //
+    // Why the old layout went: two targets either side of a central start made
+    // a ping-pong level - 91% of its hit gaps were under 0.6 s, the highest of
+    // any level, rewarded by the combo that no longer exists.
+    //
+    // The layout: ONE steel spike low on the right, its point facing WEST - into
+    // the open space - so the hit that pays is a big downswing arriving at the
+    // bottom of its arc (where a swing is fastest) travelling east onto the
+    // point, taking the spike's 65 HP cap. Everything left of it is open room to
+    // wind up, and the tail starts there. It bobs slowly (moving, taught in L4),
+    // so the release is timed as well as built. A longer tail (170) for a
+    // bigger arc. An open level cannot STOP a tap - the pointer is the hand -
+    // so the layout's job is to make the wind-up pay and give it room.
+    //
+    // Working if (stated before measuring): L6's median contact speed is the
+    // highest in Act 1, at least a third of its hits are spike hits, and
+    // runs clear in about 3 hits - against ~9 for tapping (the 2026-10-11 replay).
     id: 6,
     kind: 'mixed',
     act: 1,
-    name: 'Both Ways',
+    name: 'Wind-Up',
     background: ['#2e2a14', '#1a1608'],
     groundColor: '#100e04',
-    pivot: { x: 0.50, y: 0.36 },
-    stringLength: 130,
-    pushStringLength: 150,
+    pivot: { x: 0.18, y: 0.40 },
+    stringLength: 150,
+    pushStringLength: 170,
     targets: [
-      { shape: 'rectangle', w: 60, h: 80, x: 0.20, y: 0.62, material: 'wood' },
-      { shape: 'circle', r: 30, x: 0.80, y: 0.58, material: 'glass', movement: { axis: 'y', range: 0.05, period: 2.8 } },
+      { shape: 'wedge', size: 92, x: 0.78, y: 0.82, spikeDir: 'w', material: 'steel', movement: { axis: 'y', range: 0.04, period: 3.0 } },
     ],
     parScore: 2000,
     pushParScore: 3000,
-    hint: 'Targets on both sides. Reverse the swing - do not just keep going one way.',
+    hint: 'Wind the rat up in the open, then bring it down onto the spike. One big swing beats five small taps.',
   },
 
   // ─────────────────────────────────────────────
@@ -249,7 +311,7 @@ export const LEVELS = [
   },
   {
     // TEACHES the stronger shield: the same cage in medium (wood). Same shape as
-    // L7 on purpose, so the only thing that changed is how hard you must hit.
+    // L8 on purpose, so the only thing that changed is how hard you must hit.
     //
     // shieldSpeedScale 0.75 on an UNZONED level, deliberately. Rule 6 allows
     // medium as a gate only where it has been measured breakable, and the only
@@ -257,7 +319,7 @@ export const LEVELS = [
     // of contacts on the old Long Reach). The unscaled 70 is the value that
     // broke in 0 of 4 runs on the old L9, fastest arrival 69. Rule 8: start easy
     // and tune from human play. Working if: the cage breaks in >= 80% of runs
-    // and takes more contacts than L7's.
+    // and takes more contacts than L8's.
     id: 9,
     kind: 'teaching', teaches: 'shield-strong',
     act: 2,
@@ -281,10 +343,19 @@ export const LEVELS = [
   },
   {
     // MIXED closer for Act 2: zone AND shields together, and two targets. A
-    // narrow column takes away L6's sideways sweep, so speed has to come from
+    // narrow column takes away L7's sideways sweep, so speed has to come from
     // pumping up and down, and the two targets sit behind different tiers -
     // the player picks which to earn. Working if: slowest clears in Act 2
     // (the old Narrow Column measured 4.1 s median).
+    //
+    // Zone widened 0.12 -> 0.18 (2026-10-05), to the LEFT only, so the column's
+    // distance from the shields is unchanged. With the hand speed limit (layout
+    // 6) the 132px column became awkward: 4 runs took 6-11 hits and 12-43 s
+    // (3.5-25 s before), and the medium shield took 28 blocks for 3 breaks,
+    // contacts topping out at 40 against 36.75. Working if: still the slowest
+    // clears in Act 2, but no longer 3-10x slower - median clear under ~10 s.
+    // Measured 2026-10-08 (5 runs): median 14.5 s, 9 hits - over that line, and
+    // ACCEPTED by the player as "hard, which is okay". It is Act 2's closer.
     id: 10,
     kind: 'mixed',
     act: 2,
@@ -292,7 +363,7 @@ export const LEVELS = [
     background: ['#2a2018', '#181408'],
     groundColor: '#100e06',
     pivot: { x: 0.28, y: 0.38 },
-    handZone: { x: 0.38, y: 0.26, w: 0.12, h: 0.67 },
+    handZone: { x: 0.32, y: 0.26, w: 0.18, h: 0.67 },
     shieldSpeedScale: 0.75,   // zones halve arrival speed; see resolveShieldTier
     stringLength: 140,
     pushStringLength: 170,
@@ -357,6 +428,23 @@ export const LEVELS = [
     // often, so both the crossing rate and the speeds change. Bot runs cannot
     // settle it either - at a shared 120 the bot gave 0/8 where humans gave 45%.
     // Start easy, measure on human play. Working if: at most ~20% of runs cut.
+    //
+    // 280 -> 165 for the heavy feel (2026-09-27). At the new physics 280 could
+    // never fire: 689 human crossings over 11 runs, p90 97, MAX 180 - each run's
+    // fastest crossing was 106-180, including runs where the player tried to get
+    // cut ("can't deliberately fail"). The heavy rat drags the tail through
+    // SLOWER here (old physics p90 234), the opposite of what was predicted.
+    // A blade that cannot cut teaches nothing. 165 would have cut 3 of those 11
+    // runs (27%); some were deliberate attempts, so ordinary play should sit
+    // near the ~20% ceiling - and a cut can now be caused on purpose.
+    //
+    // 165 -> 140 (bladeTier 'dull', 2026-10-05). With the hand speed limit 165
+    // could not fire again: 6 runs, crossings p90 128, MAX 152, 0 cut.
+    //
+    // 140 -> 130 (2026-10-08): 140 cut 1 of 5 runs and the player found it
+    // still too generous - every run's fastest crossing was 120-142. Rule 7 was
+    // rewritten with it. Working if (the new rule): about a third to half of
+    // first attempts are cut, and the cut rate FALLS across a player's attempts.
     id: 12,
     kind: 'teaching', teaches: 'blade',
     act: 3,
@@ -370,7 +458,7 @@ export const LEVELS = [
       { shape: 'circle', r: 40, x: 0.70, y: 0.58, material: 'glass' },
     ],
     blades: [
-      { x: 0.605, y: 0.398, w: 237, h: 10, angle: -41, cutSpeed: 280 },
+      { x: 0.605, y: 0.398, w: 237, h: 10, angle: -41, bladeTier: 'dull' },
     ],
     parScore: 1800,
     pushParScore: 3000,
@@ -390,8 +478,14 @@ export const LEVELS = [
     // anything but a reliably breakable shield, and a finale should not hinge on
     // one break.
     //
-    // Blades: overhead at cutSpeed 90 (it cut 1 of 6 runs at tail speed 94 on
-    // 2026-09-19, and 0 of 6 on 2026-09-20), floor at 200.
+    // Blades: overhead at cutSpeed 150 - PROVISIONAL 2026-09-27, was 90 (it cut
+    // 1 of 6 runs at tail speed 94 on 2026-09-19, and 0 of 6 on 2026-09-20). At
+    // the heavy feel its only human cut came at 149; eased to err easy (rule 8)
+    // until the task-205 playtest measures it. The overhead blade was never the
+    // deliberately harsh one - see the floor blade below. 150 -> 140 on
+    // 2026-10-05 as bladeTier 'dull' (never crossed in 12 runs at the hand
+    // limit); the floor blade is 'sharp', so the two now LOOK different -
+    // the player's rule: different thresholds must read differently.
     //
     // THE FLOOR BLADE IS DELIBERATELY BRUTAL, and this is a design decision the
     // player took on 2026-09-20 with the measurement in front of them, not an
@@ -418,7 +512,7 @@ export const LEVELS = [
     stringLength: 150,
     pushStringLength: 170,
     blades: [
-      { x: 0.50, y: 0.20, w: 340, h: 10, cutSpeed: 90 },
+      { x: 0.50, y: 0.20, w: 340, h: 10, bladeTier: 'dull' },
       // The floor blade. Every run starts under it - the rat is picked up off
       // the ground below - so it is crossed at least once at near-zero speed,
       // which is exactly what a speed gate is for.
@@ -433,7 +527,22 @@ export const LEVELS = [
       // at 200. That is the widest bot-versus-human gap measured in this project:
       // the bot drops a slack tail through the low arc, a player keeps it up.
       // Never tune a blade on bot runs.
-      { x: 0.527, y: 0.771, w: 412, h: 10, cutSpeed: 50 },
+      //
+      // KEPT AT 50 for the heavy feel (2026-09-27), re-affirmed by the player
+      // when the recalibration proposed easing it to 90: the finale still means
+      // "never let the tail drop". Judged in the task-205 playtest by whether
+      // the cut rate FALLS across attempts, not by the rate itself.
+      //
+      // SHORTENED FROM THE LEFT 2026-10-11 (was x 0.527 w 412, spanning 374-786;
+      // now 430-786, right end unchanged). Its left end sat over the tail tip at
+      // 390, so the pick-up itself dragged the tail up through it: 9 of 19 floor
+      // cuts came before any hit, 0.4-1.6 s after the grab, and the cut rate did
+      // not fall across sessions (10/18, 5/12, 4/6) - by this blade's own test,
+      // unlearnable. That was a start trap, not "keep the tail up". Still sharp;
+      // the suite now forbids any blade over the starting tail. Working if: the
+      // floor cuts that remain come after play has started, and fall across
+      // attempts.
+      { x: 0.553, y: 0.771, w: 356, h: 10, bladeTier: 'sharp' },
     ],
     targets: [
       { shape: 'rectangle', w: 60, h: 86, x: 0.86, y: 0.56, material: 'steel', movement: { axis: 'x', range: 0.03, period: 2.0 } },
@@ -449,13 +558,160 @@ export const LEVELS = [
     pushParScore: 3000,
     hint: 'Everything at once. Find a way past the shields, and keep your tail off both blades.',
   },
+
+  // ─────────────────────────────────────────────
+  // ACT 4 — THE GAUNTLET
+  // Recombination: can you read an unfamiliar arrangement? Nothing new is
+  // taught. L14-19 are PAIR levels - one target each, and a pairing of two
+  // mechanics no earlier level has combined - judged each by its own number,
+  // not as a curve. L20-22 (the ramp) are designed from their measurements.
+  // Designed 2026-10-14 (task 173); see docs/level-design.md.
+  // ─────────────────────────────────────────────
+  {
+    // PAIR: spike + shield. L5's spike faces away from the hand, and here the
+    // point is ALSO glazed over: a light panel stands across it. The blunt west
+    // face is open and invites the lazy hit, which does ordinary damage; the
+    // deep hit needs the player to go round the target AND break in first.
+    // Neither half is new - the read is that the reward is hidden and armoured.
+    //
+    // One target, so rule 6 calls the panel a gate - but it gates only the
+    // POINT, not the level: the blunt face can clear it without a break. Light
+    // is the tier rule 6 always allows, and rule 8 says start easy.
+    //
+    // Working if (stated before measuring): >= 90% clear; the panel breaks in
+    // >= 80% of runs; and once it is broken, at least a third of the hits that
+    // follow are spike hits (L5's baseline was 38% on the flat-face version).
+    //
+    // Measured 2026-10-17 (5 runs, layout 10): all three met - 5/5 clear, 5/5
+    // broken, 13/17 hits after the break on the spike - but the light panel
+    // broke 0.3-0.7 s in, on the FIRST swing, every run, and the median clear of
+    // 2.7 s was the fastest in the game. The armour never happened. Now medium
+    // at the 0.75 scale (36.75): the only medium measured breakable (L9, rule
+    // 6), against first contacts of 32-57. Added aim: the panel survives the
+    // first contact in at least half the runs.
+    //
+    // Measured 2026-11-08 (5 runs, layout 11): 5/5 clear, 5/5 broken, 16/16 hits
+    // after the break on the spike, median clear 5.06 s. The added aim missed by
+    // one run - the panel survived first contact in 2/5 - and 3 glancing spike
+    // hits (10-16 damage, cause not traced) landed before it broke. ACCEPTED by
+    // the player as is.
+    id: 14,
+    kind: 'mixed',
+    act: 4,
+    name: 'Back Door',
+    background: ['#2c1a26', '#160c14'],
+    groundColor: '#100810',
+    pivot: { x: 0.18, y: 0.46 },
+    shieldSpeedScale: 0.75,   // medium at 36.75, as L9's - see the comment above
+    stringLength: 150,
+    pushStringLength: 160,
+    targets: [
+      { shape: 'wedge', size: 92, x: 0.58, y: 0.50, spikeDir: 'e', material: 'steel' },
+      // FLUSH with the point (tip at ~700 px, panel's west face at ~697), not
+      // spaced: a 12 px slot beside a free-standing panel is the L8 soft-lock.
+      { shape: 'rectangle', w: 14, h: 110, x: 0.640, y: 0.50, isShield: true, shieldTier: 'medium' },
+    ],
+    parScore: 2000,
+    pushParScore: 3000,
+    hint: 'The spike is boarded up. Break the board from behind, then run onto the point.',
+  },
+  {
+    // PAIR: moving + bumper. The target drifts up and down close behind a
+    // bumper. Twice a cycle it is hidden behind the bumper and a swing from the
+    // left snags the tail on it (L11's lesson); at the top and bottom of its
+    // drift there is a clear line past. So the moving target turns the bumper
+    // from a fixed obstacle into a timed window.
+    //
+    // The bumper sits CLOSE (68 px of gap, room for the rat): a first draft put
+    // it 240 px out, and in an open level the hand simply walks past a bumper
+    // that far from the target. There is still room to swing in from behind
+    // (~250 px right of the target) - finding that route is a fair read too.
+    //
+    // Range 0.12 is half again L4's 0.08, so the window is wide enough to see;
+    // period 2.6 s is slower than L4's 2.4 so it can be waited for.
+    //
+    // Working if: >= 90% clear, and median clear time ABOVE both L4's and
+    // L11's - the pair is harder than either part. If it is no slower than
+    // L11, the drift is not making the bumper matter and the range is the dial.
+    //
+    // Measured 2026-10-17 (3 runs, layout 10): missed - median clear 2.5 s
+    // against L11's 4.7, and no yanks; the bumper was not in the way. Range
+    // 0.12 -> 0.08 and bumper radius 26 -> 34, so the target spends more of each
+    // cycle hidden (gap to the target's face now 60 px, still room for the rat).
+    //
+    // Measured 2026-11-08 (5 runs, layout 11): 5/5 clear, 0 yanks, median clear
+    // 4.42 s (range 3.1-5.85). Up from 2.5 s, but still below L11's 4.74 (layout
+    // 10, 8 runs), so the "harder than either part" aim is not shown: count it
+    // as about L11's difficulty when setting the Act 4 ramp. ACCEPTED by the
+    // player as is.
+    id: 15,
+    kind: 'mixed',
+    act: 4,
+    name: 'Peekaboo',
+    background: ['#28182a', '#140a16'],
+    groundColor: '#0e0810',
+    pivot: { x: 0.18, y: 0.50 },
+    stringLength: 150,
+    pushStringLength: 160,
+    targets: [
+      { shape: 'circle', r: 38, x: 0.76, y: 0.54, material: 'wood', movement: { axis: 'y', range: 0.08, period: 2.6 } },
+    ],
+    bumpers: [
+      { x: 0.64, y: 0.54, radius: 34 },
+    ],
+    parScore: 2000,
+    pushParScore: 3000,
+    hint: 'The target hides behind the bumper. Wait for it to drift clear, then swing.',
+  },
+  {
+    // PAIR: zone + blade. The zone is a wide box like L7's, so speed comes from
+    // sweeping - and the obvious way to get MORE speed in a box is to loop the
+    // rat over the top. A dull blade runs just above the zone: a sideways pump
+    // never brings the tail near it, a big loop over the top drags the tail
+    // through it. The zone takes away where you can be; the blade takes away
+    // the move a boxed-in player reaches for.
+    //
+    // The tail starts on the ground, far below the blade (suite rule). Dull,
+    // the forgiving tier (rule 8). Target at the reach of a hand on the zone's
+    // right edge, as L7's is, so it can be hit without looping at all.
+    //
+    // Working if: >= 70% clear; the cut rate lands between 15% and 40% and
+    // FALLS across a player's attempts; glancing below Act 1's (it is zoned).
+    // Cut rate above 40% and flat means the blade sits where ordinary pumping
+    // goes - raise it; under 15% means nobody loops - lower it.
+    //
+    // Measured 2026-10-17 (5 runs, layout 10): 5/5 clear, 0 cut - the tail
+    // touched the blade in one run, fastest pass 95 against 130 - so under the
+    // 15% line. KEPT as is by the player: a mild level where the blade is a
+    // warning that shapes the swing, not a threat. The cut-rate aim is dropped;
+    // what is left to watch is that it stays a clean clear (>= 90%).
+    id: 16,
+    kind: 'mixed',
+    act: 4,
+    name: 'Tight Shave',
+    background: ['#2a1820', '#160a10'],
+    groundColor: '#10080a',
+    pivot: { x: 0.12, y: 0.62 },
+    handZone: { x: 0.06, y: 0.42, w: 0.36, h: 0.51 },
+    stringLength: 140,
+    pushStringLength: 150,
+    targets: [
+      { shape: 'rectangle', w: 70, h: 92, x: 0.55, y: 0.62, material: 'wood' },
+    ],
+    blades: [
+      { x: 0.24, y: 0.30, w: 400, h: 10, bladeTier: 'dull' },
+    ],
+    parScore: 2000,
+    pushParScore: 3000,
+    hint: 'Boxed in, with a blade overhead. Sweep for speed - loop over the top and you lose your tail.',
+  },
 ];
 
 const SAVE_KEY = 'yoyo_progress';
 
 /**
  * The mechanics a level uses, read from its data - the single definition the
- * level design rules in CLAUDE.md are checked against. Deriving them rather
+ * level design rules in docs/level-design.md are checked against. Deriving them rather
  * than declaring them is the point: a level cannot claim to teach one thing
  * while quietly containing another, which is exactly what the old Act 2 opener
  * did (it introduced the movement zone and shields in the same level).
@@ -491,28 +747,31 @@ export function loadProgress() {
     const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
     const result = {};
+    // A score survives only if it was earned on the level as it plays now:
+    // its recorded key must equal the level's current scoreKey. A retuned
+    // level loses its own score and no other.
+    const keys = raw.scoreKeys && typeof raw.scoreKeys === 'object' && !Array.isArray(raw.scoreKeys)
+      ? raw.scoreKeys : null;
+    const keyOf = id => keys ? keys[id]
+      : (raw.layoutVersion === PRE_KEY_LAYOUT ? PRE_KEY_SCORE_KEY : null);
     if (raw.highScores && typeof raw.highScores === 'object' && !Array.isArray(raw.highScores)) {
-      result.highScores = {};
+      const kept = {};
       for (const [k, v] of Object.entries(raw.highScores)) {
         const id = Number(k);
         const score = Number(v);
-        if (Number.isFinite(id) && Number.isFinite(score) && score >= 0) {
-          result.highScores[id] = score;
+        const level = LEVELS.find(l => l.id === id);
+        if (Number.isFinite(id) && Number.isFinite(score) && score >= 0
+          && level && keyOf(id) === scoreKey(level)) {
+          kept[id] = score;
         }
       }
+      if (Object.keys(kept).length) result.highScores = kept;
     }
+    // Unlock progress is kept across every change - a returning player should
+    // not be sent back to level 1 - but capped, since an old layout's count
+    // need not fit this one.
     if (typeof raw.unlockedLevel === 'number' && Number.isFinite(raw.unlockedLevel)) {
-      result.unlockedLevel = Math.max(1, Math.floor(raw.unlockedLevel));
-    }
-    // A save from another layout: its high scores belong to different levels,
-    // so they go. Unlock progress is kept - a returning player should not be
-    // sent back to level 1 - but capped, since the old layout's count need not
-    // fit this one. A save with no version predates the field: layout 1.
-    if ((raw.layoutVersion ?? 1) !== LAYOUT_VERSION) {
-      delete result.highScores;
-      if (result.unlockedLevel !== undefined) {
-        result.unlockedLevel = Math.min(result.unlockedLevel, LEVELS.length);
-      }
+      result.unlockedLevel = Math.min(Math.max(1, Math.floor(raw.unlockedLevel)), LEVELS.length);
     }
     return result;
   } catch {
@@ -534,6 +793,9 @@ export function saveProgress(levelId, score, { completed = true } = {}) {
   if (score > (data.highScores[levelId] || 0)) data.highScores[levelId] = score;
   data.unlockedLevel = Math.max(data.unlockedLevel || 1, levelId + 1);
   data.layoutVersion = LAYOUT_VERSION;
+  // loadProgress kept only current scores, so every key written is current.
+  data.scoreKeys = Object.fromEntries(Object.keys(data.highScores)
+    .map(id => [id, scoreKey(LEVELS.find(l => l.id === Number(id)))]));
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch {}
 }
 

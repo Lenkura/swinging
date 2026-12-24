@@ -10,7 +10,7 @@ function ctx() {
 }
 
 // Shared output bus: every sound routes through one gain (mute) into a
-// compressor, so stacked layers (shatter, high combos) squash instead of
+// compressor, so stacked layers (a shatter over a big hit) squash instead of
 // hard-clipping at the destination.
 function master() {
   const ac = ctx();
@@ -43,19 +43,22 @@ function noise(duration) {
   return src;
 }
 
-// rat squeak + wet thud on impact — all layers scale with combo count
-export function playHit(materialKey, intensity = 0.5, combo = 1) {
+// rat squeak + wet thud on impact. Layers scale with intensity; `big` (a hit
+// over the shake gate) adds the crunch. The combo used to drive the escalating
+// layers and gate the crunch at 3+; it was removed on 2026-10-11 (it paid for
+// rapid taps), and the crunch now marks a big hit instead - the thing the game
+// rewards. Every other layer keeps its old single-hit value.
+export function playHit(materialKey, intensity = 0.5, big = false) {
   const ac = ctx();
   const t = ac.currentTime;
-  const comboScale = Math.min(1 + (combo - 1) * 0.25, 2.8);
 
   // ── Squeak ────────────────────────────────────────────────────────────────
   // Sawtooth: richer harmonic content than triangle = more rodent character.
-  // Pitch climbs with combo then drops sharply — sounds like a harder hit.
-  const squeakPitch = 1300 + intensity * 600 + (combo - 1) * 220;
+  // Pitch climbs with intensity then drops sharply — sounds like a harder hit.
+  const squeakPitch = 1300 + intensity * 600;
   const osc = ac.createOscillator();
   osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(squeakPitch * comboScale, t);
+  osc.frequency.setValueAtTime(squeakPitch, t);
   osc.frequency.exponentialRampToValueAtTime(squeakPitch * 0.32, t + 0.11);
 
   // Lowpass shapes the sawtooth — keeps body, removes the very brightest aliasing
@@ -65,51 +68,51 @@ export function playHit(materialKey, intensity = 0.5, combo = 1) {
   sqLpf.frequency.exponentialRampToValueAtTime(squeakPitch * 0.6, t + 0.1);
 
   const sqGain = ac.createGain();
-  sqGain.gain.setValueAtTime(0.24 * comboScale, t);
+  sqGain.gain.setValueAtTime(0.24, t);
   sqGain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
 
   osc.connect(sqLpf); sqLpf.connect(sqGain); sqGain.connect(master());
   osc.start(t); osc.stop(t + 0.15);
 
   // ── Deep body thud ────────────────────────────────────────────────────────
-  // Lowpass noise — frequency and volume both grow with combo.
+  // Lowpass noise; volume grows with intensity.
   // Material determines the resonant character of the body hit.
   const thudCutoff = { glass: 160, wood: 95, steel: 55 }[materialKey] ?? 115;
   const thud = noise(0.18);
   const thudLpf = ac.createBiquadFilter();
   thudLpf.type = 'lowpass';
-  thudLpf.frequency.setValueAtTime(thudCutoff * (1.4 + combo * 0.3), t);
+  thudLpf.frequency.setValueAtTime(thudCutoff * 1.7, t);
   thudLpf.frequency.exponentialRampToValueAtTime(thudCutoff * 0.22, t + 0.15);
   const thudGain = ac.createGain();
-  thudGain.gain.setValueAtTime(0.65 * intensity * comboScale, t);
+  thudGain.gain.setValueAtTime(0.65 * intensity, t);
   thudGain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
   thud.connect(thudLpf); thudLpf.connect(thudGain); thudGain.connect(master());
   thud.start(t); thud.stop(t + 0.19);
 
   // ── Flesh/wet mid layer ───────────────────────────────────────────────────
   // Bandpass noise in the 200–600 Hz range — this is what makes it sound wet
-  // rather than a dry crack. Rises in prominence with combo.
+  // rather than a dry crack.
   const flesh = noise(0.12);
   const fleshBpf = ac.createBiquadFilter();
   fleshBpf.type = 'bandpass';
-  fleshBpf.frequency.setValueAtTime(280 + combo * 75, t);
+  fleshBpf.frequency.setValueAtTime(355, t);
   fleshBpf.frequency.exponentialRampToValueAtTime(160, t + 0.1);
   fleshBpf.Q.value = 1.4;
   const fleshGain = ac.createGain();
-  fleshGain.gain.setValueAtTime(0.35 * intensity * comboScale, t);
+  fleshGain.gain.setValueAtTime(0.35 * intensity, t);
   fleshGain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
   flesh.connect(fleshBpf); fleshBpf.connect(fleshGain); fleshGain.connect(master());
   flesh.start(t); flesh.stop(t + 0.13);
 
-  // ── Crunch layer (combo 3+) ───────────────────────────────────────────────
+  // ── Crunch layer (big hits) ───────────────────────────────────────────────
   // Short mid-high burst with peaking EQ — adds the gristle and bite of a
-  // harder, angrier impact. Intensity grows linearly past combo 3.
-  if (combo >= 3) {
-    const crunchFactor = Math.min((combo - 2) * 0.4, 1.2);
+  // harder, angrier impact. At the strength a 3-combo used to give it.
+  if (big) {
+    const crunchFactor = 0.4;
     const crunch = noise(0.08);
     const crunchPk = ac.createBiquadFilter();
     crunchPk.type = 'peaking';
-    crunchPk.frequency.value = 700 + combo * 90;
+    crunchPk.frequency.value = 970;
     crunchPk.Q.value = 2.5;
     crunchPk.gain.value = 14;
     const crunchGain = ac.createGain();
@@ -184,7 +187,6 @@ export function playShatter() {
   squeal.start(); squeal.stop(t + 0.24);
 }
 
-// dull metallic clang — used for shield hits that don't break (TOO SLOW!)
 /**
  * Blade scrape - a crossing too slow to cut. Deliberately thin and short: it
  * fires whenever the tail brushes a blade, so it has to sit under the whoosh
@@ -205,6 +207,7 @@ export function playBladeGraze(intensity = 0.5) {
   src.start(t); src.stop(t + 0.1);
 }
 
+// dull metallic clang — used for shield hits that don't break (TOO SLOW!)
 export function playShieldBlock() {
   const ac = ctx();
   const t = ac.currentTime;
@@ -274,27 +277,6 @@ export function playShieldBreak() {
   thud.start(t); thud.stop(t + 0.09);
 }
 
-// escalating squeaks per combo tier — square wave for a ratty bite
-export function playComboTone(comboCount) {
-  if (comboCount < 2) return;
-  const ac = ctx();
-  const freq = Math.min(380 * Math.pow(1.38, comboCount - 2), 2200);
-
-  const osc = ac.createOscillator();
-  osc.type = 'square';
-  osc.frequency.setValueAtTime(freq, ac.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(freq * 0.7, ac.currentTime + 0.09);
-
-  const gain = ac.createGain();
-  gain.gain.setValueAtTime(0.1, ac.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.11);
-
-  osc.connect(gain);
-  gain.connect(master());
-  osc.start();
-  osc.stop(ac.currentTime + 0.12);
-}
-
 // Continuous swing whoosh — one looping noise source whose loudness and
 // brightness follow the normalized (0-1) swing speed each frame. Tracks the
 // meter value rather than absolute px/step, so it inherits the meter's
@@ -321,8 +303,11 @@ export function updateWhoosh(normalizedSpeed) {
   const t = ctx().currentTime;
   // Dead zone below ~12% keeps an idle hanging rat silent
   const s = Math.max(0, normalizedSpeed - 0.12) / 0.88;
-  whoosh.gain.gain.setTargetAtTime(Math.pow(s, 1.6) * 0.5, t, 0.06);
-  whoosh.lpf.frequency.setTargetAtTime(200 + s * 2400, t, 0.06);
+  // Ceiling 0.2 (was 0.5) and a darker top (1400 Hz, was 2400), 2026-10-12: the
+  // meter saturates at pushMaxSpeed (140-165) while human swings peak at 270-440,
+  // so the whoosh sat at its ceiling for most of every swing and buried the hits.
+  whoosh.gain.gain.setTargetAtTime(Math.pow(s, 1.6) * 0.2, t, 0.06);
+  whoosh.lpf.frequency.setTargetAtTime(200 + s * 1200, t, 0.06);
 }
 
 export function stopWhoosh() {

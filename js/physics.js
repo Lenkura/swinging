@@ -1,5 +1,5 @@
-import { MATERIALS, generateCrackPattern, resolveShieldTier, wedgeVerts } from './target.js';
-import { RAT_VARIANTS } from './rat.js';
+import { MATERIALS, generateCrackPattern, resolveShieldTier, resolveBladeTier, wedgeVerts } from './target.js';
+import { RAT_VARIANTS, tailBaseLocal, tailBaseWorld } from './rat.js';
 
 const { Engine, Bodies, Body, Composite, Constraint, Events, World, Query } = Matter;
 
@@ -54,7 +54,9 @@ let bladeBodies = [];
 let ropeCut = false;
 let ropeBodies = [];
 let ropeConstraints = [];
+let ropeRestLength = 0;   // buildRope's length - enforceTautRope's segment length
 let ropeContactCount = 0;
+let ropeBumperContactCount = 0;   // the bumper share of ropeContactCount (task 237)
 let ratSweepCount = 0;    // rat crossings caught by sweepRat (see there)
 let simClock = 0;         // seconds of simulated time, for graze cooldowns
 let stepCount = 0;        // physics steps this run, for per-step dedupe
@@ -110,6 +112,32 @@ export function init(width, height) {
   Events.on(engine, 'collisionStart', onCollision);
 }
 
+/** Does the rat overlap any shield still standing? Same positions the contact
+ *  was detected at - this runs inside the engine's collision event. */
+function touchingIntactShield(rat) {
+  const shields = targetBodies.filter(b => b.plugin.isShield);
+  return shields.length > 0 && Query.collides(rat, shields).length > 0;
+}
+
+// Where the rat was when the current physics step began - set in step() just
+// before Engine.update, so the collision handler can see the path it took.
+let ratStepStart = null;
+
+/**
+ * Did the rat's CENTRE pass through a shield still standing on its way from
+ * `from` to `to`? The tunnel case (2026-09-27): at 64 px/step the rat cleared a
+ * 14px cage panel between two steps without ever touching it and landed on the
+ * target, so touchingIntactShield saw nothing. A centre-line ray, not one as
+ * wide as the rat, so a rat that merely passes beside a panel's edge on its way
+ * through an opening (L10's column is open above and below) is not refused.
+ */
+function crossedIntactShield(from, to) {
+  if (!from) return false;
+  const shields = targetBodies.filter(b => b.plugin.isShield);
+  if (!shields.length || Math.hypot(to.x - from.x, to.y - from.y) < 1) return false;
+  return Query.ray(shields, from, to, 1).length > 0;
+}
+
 function onCollision(event) {
   for (const pair of event.pairs) {
     const { bodyA, bodyB } = pair;
@@ -126,7 +154,7 @@ function onCollision(event) {
       // detectBladeCuts covers the fast ones the engine would miss entirely.
       if (other.label === 'blade') {
         const seg = bodyA.label === 'rope' ? bodyA : bodyB;
-        if (fastEnoughToCut(other, seg)) {
+        if (fastEnoughToCut(other, segSpeed(seg))) {
           cutRope({ x: other.position.x, y: other.position.y }, segSpeed(seg), other);
         } else {
           grazeBlade(other, seg.position, segSpeed(seg));
@@ -134,6 +162,22 @@ function onCollision(event) {
         continue;
       }
       if (other.label === 'target' || other.label === 'bumper') ropeContactCount++;
+      if (other.label === 'bumper') ropeBumperContactCount++;
+      continue;
+    }
+
+    // Rat meets a bumper (task 237). Matter resolves the bounce itself; this
+    // only reports it, so "was the bumper in the way?" is measured rather than
+    // inferred from yanks - L15's verdict leaned on 0 yanks, and in the human
+    // playtests only one run has ever yanked. collisionStart fires before the
+    // resolver, so the velocity is the arrival speed, as for target hits.
+    if ((isYoyoA && bodyB.label === 'bumper') || (isYoyoB && bodyA.label === 'bumper')) {
+      const rat = isYoyoA ? bodyA : bodyB;
+      const bumper = isYoyoA ? bodyB : bodyA;
+      emit('bumper-contact', {
+        speed: Math.hypot(rat.velocity.x, rat.velocity.y),
+        bumperIndex: bumper.plugin.index,
+      });
       continue;
     }
 
@@ -155,7 +199,26 @@ function onCollision(event) {
     if ((isYoyoA && isTargetB) || (isYoyoB && isTargetA)) {
       const target = isTargetA ? bodyA : bodyB;
       const yoyo = isYoyoA ? bodyA : bodyB;
+      // The shield wins (2026-09-27, the player's policy). A contact with a real
+      // target does not count while the rat overlaps any INTACT shield. Found by
+      // the gate: L8 took damage through an intact cage. Matter had listed
+      // ['TARGET', 'SHIELD'] in one step - the rat went through a flush 14px
+      // panel and 6px into the target within one 38px step - and main.js counts
+      // the first contact per cooldown, so list order decided it. Checking the
+      // overlap, rather than reordering this batch, also covers a rat already
+      // pressed against a panel from an earlier step: that contact is not
+      // re-reported, so a reorder would never see it. A shield broken this step
+      // has already left targetBodies, so it no longer counts as intact.
+      // And a contact the rat reached by passing THROUGH a standing shield this
+      // step, touching it or not, does not count either - see crossedIntactShield.
       const speed = Math.sqrt(yoyo.velocity.x ** 2 + yoyo.velocity.y ** 2);
+      if (!target.plugin.isShield
+        && (touchingIntactShield(yoyo) || crossedIntactShield(ratStepStart, yoyo.position))) {
+        // Refused, but reported: how often the shield-wins rule takes a hit
+        // from the player is a tuning number, and silence would hide it.
+        emit('hit-shielded', { speed, material: target.plugin.materialKey });
+        continue;
+      }
       const material = MATERIALS[target.plugin.materialKey];
 
       const normal = pair.collision?.normal;
@@ -197,30 +260,6 @@ function clampRopeSpeed() {
   }
 }
 
-/**
- * Manual continuous collision detection for the rope.
- *
- * After the engine has moved the segments, sweep each one from where it was to
- * where it now is. If that path crosses an obstacle the discrete test missed,
- * binary-search the last point on the path that is still outside, put the
- * segment there, and kill its velocity so the ordinary solver takes over from
- * a legal position on the next step.
- *
- * Segments that moved less than their own radius are skipped - the discrete
- * test already handles those, and that skip is what keeps this cheap.
- */
-/**
- * Swept detection for blades. Detect-only: unlike sweepRopeSegments it never
- * repositions anything, because a blade severs the tail rather than blocking it.
- *
- * This pass is not optional. The existing rope sweep queries only targets and
- * bumpers, so without this a segment travelling faster than the blade is wide
- * would pass straight through between steps and the cut would silently fail -
- * a hazard that kills only sometimes reads as arbitrary, which is worse for a
- * fail state than one that never fires. Both the segment paths and the LINES
- * between adjacent segments are tested, for the same reason resolveRopeLinks
- * exists: the rope is a chain of circles with gaps a thin blade can sit inside.
- */
 /**
  * A crossing that was too slow to cut.
  *
@@ -270,53 +309,62 @@ function grazeBlade(blade, at, speed) {
   });
 }
 
-function detectBladeCuts(prev) {
+/**
+ * Swept detection for blades. Detect-only: unlike sweepRopeSegments it never
+ * repositions anything, because a blade severs the tail rather than blocking it.
+ *
+ * This pass is not optional. The existing rope sweep queries only targets and
+ * bumpers, so without this a segment travelling faster than the blade is wide
+ * would pass straight through between steps and the cut would silently fail -
+ * a hazard that kills only sometimes reads as arbitrary, which is worse for a
+ * fail state than one that never fires. Both the segment paths and the LINES
+ * between adjacent segments are tested, for the same reason resolveRopeLinks
+ * exists: the rope is a chain of circles with gaps a thin blade can sit inside.
+ *
+ * @param prev    segment positions at the start of the step
+ * @param speeds  segment speeds after Engine.update and the taut clamp but
+ *                BEFORE the sweeps, which zero a stopped segment's velocity
+ */
+function detectBladeCuts(prev, speeds) {
   if (!bladeBodies.length || !ropeBodies.length || ropeCut) return;
   const r = ropeConfig.radius;
+  const speedOf = i => speeds?.[i] ?? segSpeed(ropeBodies[i]);
 
   for (let i = 0; i < ropeBodies.length; i++) {
     const from = prev[i];
     if (!from) continue;
-    const seg = ropeBodies[i];
-    const to = seg.position;
-    const hit = Query.ray(bladeBodies, from, to, r * 2)[0];
-    if (hit) {
-      if (fastEnoughToCut(hit.body, seg)) {
-        return cutRope({ x: to.x, y: to.y }, segSpeed(seg), hit.body);
-      }
-      grazeBlade(hit.body, to, segSpeed(seg));
-    }
+    const to = ropeBodies[i].position;
+    const speed = speedOf(i);
+    if (judgeCrossing(Query.ray(bladeBodies, from, to, r * 2), { x: to.x, y: to.y }, speed)) return;
   }
 
   for (let i = 0; i < ropeBodies.length - 1; i++) {
-    const a = ropeBodies[i];
-    const b = ropeBodies[i + 1];
-    const hit = Query.ray(bladeBodies, a.position, b.position, r)[0];
-    if (hit && !fastEnoughToCut(hit.body, a) && !fastEnoughToCut(hit.body, b)) {
-      grazeBlade(hit.body, { x: (a.position.x + b.position.x) / 2, y: (a.position.y + b.position.y) / 2 },
-        Math.max(segSpeed(a), segSpeed(b)));
-    }
-    if (hit && (fastEnoughToCut(hit.body, a) || fastEnoughToCut(hit.body, b))) {
-      return cutRope(
-        { x: (a.position.x + b.position.x) / 2, y: (a.position.y + b.position.y) / 2 },
-        Math.max(segSpeed(a), segSpeed(b)), hit.body);
-    }
+    const a = ropeBodies[i].position;
+    const b = ropeBodies[i + 1].position;
+    const speed = Math.max(speedOf(i), speedOf(i + 1));
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    if (judgeCrossing(Query.ray(bladeBodies, a, b, r), mid, speed)) return;
   }
+}
+
+// One crossing may pass more than one blade. Every blade the crossing touched
+// is tested, and the crossing cuts if it reaches ANY of their thresholds -
+// testing only the first in list order (as until audit 2026-12-24) could judge
+// a whip against a stiffer neighbour and record a cut as a graze. A crossing
+// that cuts none is a graze of the first blade, as before. True = cut.
+function judgeCrossing(hits, point, speed) {
+  if (!hits.length) return false;
+  const cutter = hits.find(h => fastEnoughToCut(h.body, speed));
+  if (cutter) {
+    cutRope(point, speed, cutter.body);
+    return true;
+  }
+  grazeBlade(hits[0].body, point, speed);
+  return false;
 }
 
 const segSpeed = s => Math.hypot(s.velocity.x, s.velocity.y);
 
-/**
- * A blade cuts only when the tail crosses it fast enough.
- *
- * It killed on ANY contact at first, and that was measured as wrong: across 24
- * bot runs roughly half ended in a cut no matter where the blades were placed,
- * because the tail hangs from a hand that teleports to the pointer - so "never
- * touch this" makes a blade an instant-death region rather than an obstacle, and
- * repositioning it cannot help. A speed gate turns it into "do not whip into
- * it", which is a test of control and therefore what Act 3 is actually for.
- * Mirrors how a shield gates on rat speed.
- */
 /**
  * The fastest segment anywhere on the tail, right now.
  *
@@ -335,9 +383,21 @@ function maxTailSpeed() {
   return max;
 }
 
-function fastEnoughToCut(blade, segment) {
-  const threshold = blade.plugin.cutSpeed ?? DEFAULT_CUT_SPEED;
-  return Math.hypot(segment.velocity.x, segment.velocity.y) >= threshold;
+/**
+ * A blade cuts only when the tail crosses it fast enough.
+ *
+ * It killed on ANY contact at first, and that was measured as wrong: across 24
+ * bot runs roughly half ended in a cut no matter where the blades were placed,
+ * because the tail hangs from a hand that teleports to the pointer - so "never
+ * touch this" makes a blade an instant-death region rather than an obstacle, and
+ * repositioning it cannot help. A speed gate turns it into "do not whip into
+ * it", which is a test of control and therefore what Act 3 is actually for.
+ * Mirrors how a shield gates on rat speed.
+ *
+ * @param speed  the crossing segment's speed, px per 60 Hz step (Matter's unit)
+ */
+function fastEnoughToCut(blade, speed) {
+  return speed >= blade.plugin.cutSpeed;
 }
 
 /**
@@ -366,6 +426,18 @@ function cutRope(at, speed = 0, blade = null) {
   });
 }
 
+/**
+ * Manual continuous collision detection for the rope.
+ *
+ * After the engine has moved the segments, sweep each one from where it was to
+ * where it now is. If that path crosses an obstacle the discrete test missed,
+ * binary-search the last point on the path that is still outside, put the
+ * segment there, and kill its velocity so the ordinary solver takes over from
+ * a legal position on the next step.
+ *
+ * Segments that moved less than their own radius are skipped - the discrete
+ * test already handles those, and that skip is what keeps this cheap.
+ */
 function sweepRopeSegments(prev) {
   if (!ropeBodies.length) return;
   const obstacles = targetBodies.concat(bumperBodies);
@@ -390,6 +462,7 @@ function sweepRopeSegments(prev) {
       const pt = { x: from.x + dx * mid, y: from.y + dy * mid };
       if (Query.point(obstacles, pt).length) blocked = mid; else free = mid;
     }
+    if (bumperBodies.length && Query.ray(bumperBodies, from, seg.position, r * 2).length) ropeBumperContactCount++;
     Body.setPosition(seg, { x: from.x + dx * free, y: from.y + dy * free });
     Body.setVelocity(seg, { x: 0, y: 0 });
     ropeContactCount++;
@@ -422,6 +495,7 @@ function resolveRopeLinks(prev) {
     // Already crossing before the step: rewinding cannot help, and forcing it
     // would freeze the rope against the obstacle.
     if (Query.ray(obstacles, pa, pb, w).length) continue;
+    if (bumperBodies.length && Query.ray(bumperBodies, a.position, b.position, w).length) ropeBumperContactCount++;
 
     let free = 0, blocked = 1;
     for (let k = 0; k < 6; k++) {
@@ -476,8 +550,10 @@ function sweepRat(prev) {
   // Under its own radius, discrete collision cannot have been skipped over.
   if (Math.hypot(dx, dy) <= r) return;
   // Already overlapping: Matter is resolving this contact itself, and rewinding
-  // would fight it.
-  if (Query.point(obstacles, ratBody.position).length) return;
+  // would fight it - UNLESS the rat got there by passing through a standing
+  // shield, in which case the overlap is the tunnel, not a contact, and leaving
+  // it would strand the rat inside the cage (2026-09-27, seed 60 on L8).
+  if (Query.point(obstacles, ratBody.position).length && !crossedIntactShield(prev, ratBody.position)) return;
   if (!Query.ray(obstacles, prev, ratBody.position, r * 2).length) return;
 
   let free = 0, blocked = 1;
@@ -490,13 +566,107 @@ function sweepRat(prev) {
   ratSweepCount++;
 }
 
+/**
+ * Maximum tail length (task 195; shipped on at taut 1.25 since 2026-09-27,
+ * ?dev=1&taut=N overrides it).
+ *
+ * Why it exists: the hand is the pointer, so it can jump hundreds of px in one
+ * frame, and Matter's constraints then leave the chain stretched while they
+ * catch up - measured 2.5x rest after a 150px+ hand jump. At heft 1 that lasts
+ * 1-3 frames and sits 76% in the hand->first-segment link, too brief to see. At
+ * heft 25 a 500:1 rat-to-segment ratio defeats the solver, the stretch spreads
+ * along the chain and lasts up to 21 frames, and the tail visibly doubles. More
+ * constraint iterations (150, 400) and 4 sub-steps changed nothing measurable.
+ *
+ * One forward pass from the hand to the rat. Each link is held to rest x taut;
+ * the two zero-rest joins (hand->segment 0, last segment->tail base) are
+ * allowed (taut - 1) x one segment length. Because every body is fixed against
+ * a parent that is already final, one pass bounds every link - no iteration.
+ *
+ *  - A clamped segment keeps the move as velocity, as a solved constraint
+ *    would, so the tail follows the hand rather than being dragged dead.
+ *  - A clamped RAT is pulled in, and the part of its velocity carrying it away
+ *    from the tail is replaced by the tail's own: the taut-rope tug. The hand
+ *    is infinitely strong, so a yanked rat comes along at once (the player's
+ *    choice, 2026-09-25); momentum across the tail - the swing, where heft's
+ *    heaviness lives - is left alone.
+ */
+function enforceTautRope() {
+  if (!stringConstraint || !ratBody || ropeBodies.length === 0 || ratBody.isStatic) return;
+  tautChecks++;
+  const segLen = ropeRestLength / ropeBodies.length;
+  const joinMax = (taut - 1) * segLen;
+  const linkMax = taut * segLen;
+
+  let parent = stringConstraint.pointA;   // the hand
+  for (let i = 0; i < ropeBodies.length; i++) {
+    const seg = ropeBodies[i];
+    const max = i === 0 ? joinMax : linkMax;
+    const dx = seg.position.x - parent.x, dy = seg.position.y - parent.y;
+    const d = Math.hypot(dx, dy);
+    if (d > max && d > 0) {
+      const k = max / d;
+      const mx = parent.x + dx * k - seg.position.x;
+      const my = parent.y + dy * k - seg.position.y;
+      const v = seg.velocity;
+      // KNOWN (audit 2026-12-24, deferred): mx,my is a distance moved in THIS
+      // step, but Matter's velocity is px per 60 Hz step (Body._baseDelta), so
+      // the share of the move kept depends on frame rate - 0.36x on the
+      // player's 165 Hz display, 1x for the 60 Hz bots, 2x at 30 fps. Pinning it
+      // to 165 Hz cut the 60 Hz pump bot's peak speed 100 -> 40 and failed the
+      // gate's L8 shield case, so the fix waits for a playtest-backed decision.
+      Body.setPosition(seg, { x: seg.position.x + mx, y: seg.position.y + my });
+      Body.setVelocity(seg, { x: v.x + mx, y: v.y + my });
+    }
+    parent = { x: seg.position.x, y: seg.position.y };
+  }
+
+  // Tail base in world space - the same offset buildRope's last constraint uses.
+  const { x: baseX, y: baseY } = tailBaseWorld(ratBody.position, ratBody.angle, ratBody.plugin.radius);
+  const last = ropeBodies[ropeBodies.length - 1];
+  const dx = baseX - last.position.x, dy = baseY - last.position.y;
+  const d = Math.hypot(dx, dy);
+  if (d <= joinMax || d === 0) return;
+
+  const nx = dx / d, ny = dy / d;   // unit vector from the tail out to the rat
+  const pull = d - joinMax;
+  Body.setPosition(ratBody, { x: ratBody.position.x - nx * pull, y: ratBody.position.y - ny * pull });
+  const v = ratBody.velocity, lv = last.velocity;
+  const away = v.x * nx + v.y * ny;
+  const tailAway = lv.x * nx + lv.y * ny;
+  const cut = away > tailAway ? away - tailAway : 0;
+  if (cut > 0) Body.setVelocity(ratBody, { x: v.x - nx * cut, y: v.y - ny * cut });
+  tautTugs.push(Math.round(cut * 100) / 100);
+}
+
+/**
+ * Current tail length over its rest length (task 198): hand -> every segment
+ * -> the rat's tail base, against the chain's rest length ((n-1) segment
+ * lengths; the hand and tail-base joins rest at 0). 1 = at rest length. Read
+ * right after the step, which is what the renderer draws, so this is the
+ * stretch the player sees. null with no hand-held rope.
+ */
+export function getRopeStretch() {
+  if (!stringConstraint || !ratBody || ropeBodies.length < 2 || !ropeRestLength) return null;
+  const hand = stringConstraint.pointA;
+  const { x: baseX, y: baseY } = tailBaseWorld(ratBody.position, ratBody.angle, ratBody.plugin.radius);
+  let path = Math.hypot(ropeBodies[0].position.x - hand.x, ropeBodies[0].position.y - hand.y);
+  for (let i = 1; i < ropeBodies.length; i++) {
+    const a = ropeBodies[i - 1].position, b = ropeBodies[i].position;
+    path += Math.hypot(b.x - a.x, b.y - a.y);
+  }
+  const last = ropeBodies[ropeBodies.length - 1].position;
+  path += Math.hypot(baseX - last.x, baseY - last.y);
+  const rest = (ropeBodies.length - 1) * (ropeRestLength / ropeBodies.length);
+  return path / rest;
+}
+
 export function step(delta) {
   simClock += delta / 1000;
   stepCount++;
   const dt = subSteps === 1 ? delta : delta / subSteps;
-  const fraction = subSteps === 1 ? 1 : 1 / subSteps;
   for (let i = 0; i < subSteps; i++) {
-    advanceHand(fraction);
+    advanceHand(dt / 1000);   // elapsed time, so the limit is per second on any screen
     clampRopeSpeed();
     const prev = ropeConfig.ccd && ropeBodies.length
       ? ropeBodies.map(s => ({ x: s.position.x, y: s.position.y }))
@@ -506,11 +676,99 @@ export function step(delta) {
     const prevRat = ropeConfig.ccd && ratBody
       ? { x: ratBody.position.x, y: ratBody.position.y }
       : null;
+    // For the collision handler, which runs inside Engine.update: always set,
+    // whatever ccd is, because refusing a hit through a shield is a rule of the
+    // game rather than part of the optional sweep.
+    ratStepStart = ratBody ? { x: ratBody.position.x, y: ratBody.position.y } : null;
     Engine.update(engine, dt);
-    if (prev) { sweepRopeSegments(prev); resolveRopeLinks(prev); detectBladeCuts(prev); }
+    // Before the sweeps, so a segment or rat pulled through a shield or blade by
+    // a tug is swept along the path it actually took.
+    if (taut > 0) enforceTautRope();
+    // Speeds as the step left them, before the sweeps: a sweep that stops a
+    // segment at a target or bumper zeroes its velocity, and a tail that whipped
+    // through a blade and into the obstacle in one step must still be cut.
+    const speeds = prev ? ropeBodies.map(segSpeed) : null;
+    if (prev) { sweepRopeSegments(prev); resolveRopeLinks(prev); detectBladeCuts(prev, speeds); }
     if (prevRat) sweepRat(prevRat);
   }
 }
+
+/**
+ * Dev-only mass experiment (?dev=1&heft=N). Scales the rat's mass while the
+ * TAIL stays at its unscaled weight, because the ratio is the dial and the
+ * absolute mass is not.
+ *
+ * Measured 2026-09-21, 12 seeded runs per setting: scaling the rat alone with
+ * the tail coupled to it (segMass = ratMass x massFrac) changes precisely
+ * nothing - at 5x mass all twelve peak speeds came back identical to the digit,
+ * because gravity is an acceleration, rigid constraints resolve ratios and
+ * Matter's frictionAir is a velocity multiplier, so uniform mass scaling
+ * cancels everywhere. That is why docs/mechanics.md records mass as nearly inert.
+ *
+ * Break the coupling and it is a strong dial - rat mass against a light tail
+ * (measured on the PRE-2026-09-27 rope, massFrac 0.05, bot runs):
+ *   heft 1   peak 174, median 61, 3 hits, 2.4s
+ *   heft 2   peak 130, median 47, 4 hits, 3.3s
+ *   heft 3   peak 109, median 46, 4 hits, 3.3s
+ *   heft 5   peak  85, median 37, 5 hits, 5.9s
+ *
+ * SHIPPED AT 25 since 2026-09-27 - the heavy feel, chosen by the player on 69
+ * human runs (with drag 1.5, baked into rat.js, and taut 1.25). Shipped as heft
+ * itself, not converted to a lighter tail: see ropeConfig.massFrac for why the
+ * two are not the same physics. ?heft=N overrides it absolutely - heft=1 is the
+ * pre-2026-09-27 light rat. Any other value is again a campaign-wide
+ * recalibration: shield tiers, blade cut speeds, parHits and the speed meter are
+ * all keyed to absolute speeds.
+ *
+ * "Mass is inert" (the 5x test above) is weaker than it reads. Uniform scaling
+ * does move trajectories - doubling every mass diverged by up to 1.2px within 10
+ * frames, as much as any real change - and the "identical to the digit" peaks
+ * were the bot's first-frame grab jump, which comes before any divergence. Treat
+ * mass as NEARLY inert statistically, never as exactly inert.
+ */
+export const SHIPPED_HEFT = 25;
+let heft = SHIPPED_HEFT;
+export function setHeft(n) { heft = Number(n) > 0 ? Number(n) : SHIPPED_HEFT; }
+export function getHeft() { return heft; }
+
+/**
+ * Dev-only companion to heft (?dev=1&drag=N). Scales the rat's frictionAir.
+ *
+ * frictionAir removes a fixed fraction of velocity every step, so it sets where
+ * pumping and loss balance. The player chose drag 1.5 with heft 25 (2026-09-27);
+ * it is baked into rat.js's frictionAir, so drag is now a multiplier on the
+ * heavy feel's values - drag 1 is the shipped game.
+ */
+let drag = 1;
+// 0 is a legal experiment (no air drag at all), so this cannot use heft's
+// `|| 1` - but a bare `?drag=` must not become 0 by way of Number('').
+export function setDrag(n) {
+  const v = Number(n);
+  drag = n !== '' && n != null && Number.isFinite(v) && v >= 0 ? v : 1;
+}
+export function getDrag() { return drag; }
+
+/**
+ * Maximum tail length: no rope link may exceed its rest length x taut. See
+ * enforceTautRope. SHIPPED ON at 1.25 since 2026-09-27 - at heft 25 the rat
+ * outweighs each tail segment 500:1, and Matter's solver cannot hold the chain
+ * together without it (the tail stretched past double length).
+ * ?dev=1&taut=N overrides it; taut=0 turns it off, for A/B only.
+ */
+let taut = 1.25;
+export function setTaut(n) {
+  const v = Number(n);
+  taut = Number.isFinite(v) && v >= 1 ? v : 0;
+}
+export function getTaut() { return taut; }
+
+// Telemetry for the pass (task 198) - counted, never acted on. Every step the
+// pass examines is a check; a tug is a step that pulled the rat in, with the
+// away-from-tail velocity it removed (0 when none needed removing). All checks
+// are counted, not only the tugs, so a tug RATE is recoverable (L0541).
+let tautChecks = 0;
+let tautTugs = [];
+export function getTautStats() { return { checks: tautChecks, tugs: tautTugs.slice() }; }
 
 export function spawnRat(x, y, variantKey, asStatic = false) {
   if (ratBody) Composite.remove(world, ratBody);
@@ -519,11 +777,15 @@ export function spawnRat(x, y, variantKey, asStatic = false) {
     label: 'rat',
     restitution: v.restitution,
     friction: v.friction,
-    frictionAir: v.frictionAir,
+    frictionAir: v.frictionAir * drag,
     collisionFilter: { category: CAT.RAT, mask: MASK.RAT },
     plugin: { impactMultiplier: v.impactMultiplier, variantKey, radius: v.radius, isCircle: true, fragmentsSpawned: false },
   });
-  Body.setMass(ratBody, v.mass);
+  // The tail's share is taken from the UNHEFTED mass, so heft changes the rat's
+  // weight relative to its tail rather than scaling the whole system (which is
+  // a no-op - see setHeft).
+  ratBody.plugin.baseMass = v.mass;
+  Body.setMass(ratBody, v.mass * heft);
   if (asStatic) Body.setStatic(ratBody, true);
   Composite.add(world, ratBody);
   return ratBody;
@@ -541,7 +803,7 @@ export function attachString(pivotX, pivotY, length, stiffness = 1.0) {
   stringConstraint = Constraint.create({
     pointA: { x: pivotX, y: pivotY },
     bodyB: ratBody,
-    pointB: { x: -r * 0.85, y: r * 0.22 },
+    pointB: tailBaseLocal(r),
     length,
     stiffness,
     damping: 0.0,
@@ -573,7 +835,13 @@ let ropeConfig = {
   // reads as a chain rather than a tail. 5% with ~48 iterations clears 100% of
   // runs at peak 208-240 against a 315 baseline - a 25-30% momentum cost, which
   // is the hindrance the rope is for.
-  massFrac: 0.05,       // per segment, as a fraction of rat mass
+  //
+  // Of the rat's BASE mass (plugin.baseMass) - heft (25 since 2026-09-27) makes
+  // the rat 25x heavier against this tail. Do NOT fold heft in here as a 25x
+  // lighter tail (0.002): same ratio, but NOT the same physics - Matter is not
+  // exactly scale-invariant, and that form diverged from the played heft 25 by
+  // up to 2px within 10 frames (a rounding-level change stays near 1e-10).
+  massFrac: 0.05,       // per segment, as a fraction of the rat's base mass
   iterations: 48,       // engine.constraintIterations while a rope is attached
   stiffness: 1.0,
   // 5.0 measured best with link-level CCD: spacing is 13px, so a 10px-wide
@@ -621,10 +889,11 @@ export function buildRope(originX, originY, length, segments = 10, stiffness = r
   if (stringConstraint) { Composite.remove(world, stringConstraint); stringConstraint = null; }
 
   const segLen = length / segments;
+  ropeRestLength = length;
   const r = ratBody.plugin.radius;
   // Each segment carries a small share of the rat's mass: enough to drape and
   // to bleed momentum when it catches, not enough to dominate the pendulum.
-  const segMass = Math.max(0.0008, ratBody.mass * ropeConfig.massFrac);
+  const segMass = Math.max(0.0008, (ratBody.plugin.baseMass ?? ratBody.mass) * ropeConfig.massFrac);
 
   for (let i = 0; i < segments; i++) {
     // Circles, not thin rectangles: a 3px-thick box chain jitters and can
@@ -659,7 +928,7 @@ export function buildRope(originX, originY, length, segments = 10, stiffness = r
   ropeConstraints.push(Constraint.create({
     bodyA: ropeBodies[ropeBodies.length - 1],
     bodyB: ratBody,
-    pointB: { x: -r * 0.85, y: r * 0.22 },
+    pointB: tailBaseLocal(r),
     length: 0,
     stiffness,
     damping: 0,
@@ -695,6 +964,9 @@ export function anchorRope(x, y, stiffness = ropeConfig.stiffness) {
   ropeBodies.forEach(b => Body.setStatic(b, false));
   pivotTarget = { x, y };
   pivotActual = { x, y };
+  // The grab is where a run's telemetry starts, so the taut counters do too.
+  tautChecks = 0;
+  tautTugs = [];
   // Hand -> first segment. Length 0: the rope's own segments provide reach.
   stringConstraint = Constraint.create({
     pointA: { x, y },
@@ -719,6 +991,7 @@ export function attachRope(pivotX, pivotY, length, segments = 10, stiffness = ro
 
 export function detachRope() {
   ropeContactCount = 0;
+  ropeBumperContactCount = 0;
   ratSweepCount = 0;
   simClock = 0;
   stepCount = 0;
@@ -731,6 +1004,23 @@ export function detachRope() {
 
 export function getRopeBodies() { return ropeBodies; }
 export function getRopeContactCount() { return ropeContactCount; }
+/** Tail contacts with bumpers only - a subset of getRopeContactCount (task 237). */
+export function getRopeBumperContactCount() { return ropeBumperContactCount; }
+
+/**
+ * Where a moving target sits in its drift, -1..1 (task 237): its offset from
+ * the spawn position over the movement range, so -1 is the low-x / low-y end.
+ * Read from the body's position rather than from a clock: telemetry's run
+ * clock also runs before the grab and through hit-stop, while the target only
+ * moves during SWINGING, so a hit time cannot be turned back into a phase.
+ * null for a target that does not move.
+ */
+export function getDrift(body) {
+  const m = body?.plugin?.movement;
+  if (!m || !m.rangePx) return null;
+  const offset = m.axis === 'x' ? body.position.x - m.basePos.x : body.position.y - m.basePos.y;
+  return Math.max(-1, Math.min(1, offset / m.rangePx));
+}
 /** Rat crossings caught and rewound by sweepRat - diagnostic, read by rigs. */
 export function getRatSweepCount() { return ratSweepCount; }
 
@@ -794,12 +1084,17 @@ export function spawnTargets(levelTargets, shieldSpeedScale = 1) {
     const x = td.x * canvasW;
     const y = td.y * canvasH;
     const material = MATERIALS[td.material];
+    // Fail at level load, not on the first hit inside Matter's collision
+    // callback, where a typo would surface mid-swing (audit 2026-12-24).
+    if (!material) {
+      throw new Error(`Unknown material "${td.material}" - expected one of ${Object.keys(MATERIALS).join(', ')}`);
+    }
 
     let body;
     if (td.shape === 'wedge') {
       // An angle-rewarding target: blunt open face, armoured point. The shape
       // is convex on purpose - Matter falls back to poly-decomp for concave
-      // vertex sets, and that library was deleted in task 100.
+      // vertex sets, and that library was deleted in task 100 (2026-09-19).
       body = Bodies.fromVertices(x, y, [wedgeVerts(td.size, td.spikeDir)], {
         isStatic: true,
         label: 'target',
@@ -891,24 +1186,19 @@ export function updateMovingTargets(elapsed) {
  * the rope carries swept collision (task 124 took link crossings under 1%);
  * without it a blade would kill through contacts the renderer never drew.
  *
- * Kills on ANY tail contact rather than above a speed. That is the simpler rule
- * and reads clearly, but it is the aggressive choice and is meant to be measured
- * rather than assumed - the rope is the least directly controlled thing in the
- * game.
+ * Cuts only when the crossing segment's speed reaches the blade's `cutSpeed`,
+ * which its `bladeTier` supplies (BLADE_TIERS in target.js); a slower crossing
+ * is a graze. Blades killed on any contact until the speed gate - see
+ * fastEnoughToCut for why that was measured as wrong.
  */
-/**
- * Default tail speed a blade needs to cut. Rope segments whip far faster than
- * the rat - measured up to 432 px/step against the rat's 250-460 - so this sits
- * high enough that drifting into a blade is survivable and driving into one is
- * not. Per-blade override via `cutSpeed`.
- */
-export const DEFAULT_CUT_SPEED = 120;
-
 export function spawnBlades(levelBlades = []) {
   bladeBodies.forEach(b => Composite.remove(world, b));
   bladeBodies = [];
 
-  for (const bd of levelBlades) {
+  for (const raw of levelBlades) {
+    // The tier supplies the cut speed and, through plugin.tier, the look
+    // (resolveBladeTier in target.js). There is no default: it throws.
+    const bd = resolveBladeTier(raw);
     const body = Bodies.rectangle(bd.x * canvasW, bd.y * canvasH, bd.w, bd.h, {
       isStatic: true,
       label: 'blade',
@@ -917,7 +1207,7 @@ export function spawnBlades(levelBlades = []) {
       collisionFilter: { category: CAT.BLADE, mask: MASK.BLADE },
       // `index` so a record says WHICH blade: a level can carry two, and
       // telling them apart by threshold alone fails the moment two match.
-      plugin: { w: bd.w, h: bd.h, cutSpeed: bd.cutSpeed ?? DEFAULT_CUT_SPEED, index: bladeBodies.length },
+      plugin: { w: bd.w, h: bd.h, cutSpeed: bd.cutSpeed, tier: bd.bladeTier, index: bladeBodies.length },
     });
     Composite.add(world, body);
     bladeBodies.push(body);
@@ -949,7 +1239,7 @@ export function spawnBumpers(levelBumpers = []) {
   bumperBodies.forEach(b => Composite.remove(world, b));
   bumperBodies = [];
 
-  for (const bd of levelBumpers) {
+  for (const [index, bd] of levelBumpers.entries()) {
     const x = bd.x * canvasW;
     const y = bd.y * canvasH;
     const body = Bodies.circle(x, y, bd.radius, {
@@ -958,7 +1248,8 @@ export function spawnBumpers(levelBumpers = []) {
       restitution: 0.9,
       friction: 0.0,
       collisionFilter: { category: CAT.TARGET, mask: MASK.TARGET },
-      plugin: { radius: bd.radius },
+      // index: which bumper, for telemetry's bumper-contact events (task 237).
+      plugin: { radius: bd.radius, index },
     });
     Composite.add(world, body);
     bumperBodies.push(body);
@@ -1104,8 +1395,8 @@ function spawnRatFragments(yoyo, hitPoint, blastBonus = 1) {
     const dy = frag.position.y - hitPoint.y;
     const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
     // Lobbed scatter, not a burst: the old ×80 launch (~56-168 px/step) was
-    // tuned for non-colliding giblets and tunnels through the 50px walls and
-    // floor now that fragments collide. ×10 keeps the worst case (heavy
+    // tuned for non-colliding giblets and tunnelled through the then 50px walls
+    // and the 50px floor once fragments collided (the walls are 800px now). ×10 keeps the worst case (heavy
     // blastBonus 1.4, max roll, up-bias) arcing inside the canvas so pieces
     // land within the 0.85s IMPACT window instead of freezing off-screen.
     Body.setVelocity(frag, {
@@ -1132,30 +1423,49 @@ function spawnRatFragments(yoyo, hitPoint, blastBonus = 1) {
 // pointer instead of snapping to it: the cursor may outrun the hand, and the
 // hand catches up.
 //
-// 0 = uncapped, i.e. exactly the original behaviour. Dev-tunable only for now.
-let handMaxStep = 0;
+// 0 = uncapped, i.e. exactly the original behaviour.
+//
+// PER SECOND since 2026-09-28 (handcap, px/s). It was per FRAME (handMaxStep),
+// which made it a different limit on every screen: on the player's 165 Hz
+// display a given setting allowed about a third of the hand speed it did at
+// 60 Hz. Brought back to fix two snaps the player reported - a lagging heavy rat
+// yanked into catching up by the taut tail, and the hand teleporting when the
+// pointer re-enters the canvas from another side. The player chose to limit
+// flicks so that speed comes from winding up (see the 2026-09-28 decision); the
+// 2026-09-10/11 rejection was about flicks being the main speed source, which
+// the heavy feel changed.
+//
+// SHIPPED at 6000 px/s since 2026-10-05 (LAYOUT_VERSION 6) - the player's pick
+// by feel over 4000 and 2500 (2026-10-03). It roughly matches a typical hand's
+// p50-p75 (pointer p50 ~4400, p90 ~9000 px/s). ?dev=1&handcap=0 lifts it.
+let handCap = 6000;
 let pivotTarget = null;
 let pivotActual = null;
 
-export function setHandMaxStep(px) { handMaxStep = Math.max(0, px || 0); }
-export function getHandMaxStep() { return handMaxStep; }
+export function setHandCap(pxPerSecond) {
+  const v = Number(pxPerSecond);
+  handCap = Number.isFinite(v) && v > 0 ? v : 0;
+}
+export function getHandCap() { return handCap; }
+/** Where the pointer is asking the hand to be (the hand may be behind it). */
+export function getPivotTarget() { return pivotTarget ? { ...pivotTarget } : null; }
 
 export function updatePivot(x, y) {
   pivotTarget = { x, y };
-  if (handMaxStep <= 0) {
+  if (handCap <= 0) {
     pivotActual = { x, y };
     if (stringConstraint) stringConstraint.pointA = { x, y };
   }
 }
 
-/** Move the hand toward the pointer, at most handMaxStep * fraction px. */
-function advanceHand(fraction) {
-  if (handMaxStep <= 0 || !pivotTarget || !stringConstraint) return;
+/** Move the hand toward the pointer, at most handCap x seconds px. */
+function advanceHand(seconds) {
+  if (handCap <= 0 || !pivotTarget || !stringConstraint) return;
   if (!pivotActual) pivotActual = { ...stringConstraint.pointA };
   const dx = pivotTarget.x - pivotActual.x;
   const dy = pivotTarget.y - pivotActual.y;
   const dist = Math.hypot(dx, dy);
-  const maxD = handMaxStep * fraction;
+  const maxD = handCap * seconds;
   pivotActual = dist <= maxD
     ? { ...pivotTarget }
     : { x: pivotActual.x + (dx / dist) * maxD, y: pivotActual.y + (dy / dist) * maxD };
@@ -1228,6 +1538,11 @@ export function reset() {
   ropeBodies = [];
   ropeConstraints = [];
   ropeContactCount = 0;
+  ropeBumperContactCount = 0;
+  // Also zeroed in anchorRope, but a rope=0 run never anchors one, so without
+  // this it reported the previous rope run's tugs (audit 2026-12-24).
+  tautChecks = 0;
+  tautTugs = [];
   ratSweepCount = 0;
   simClock = 0;
   stepCount = 0;

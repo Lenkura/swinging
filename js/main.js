@@ -3,11 +3,11 @@ import * as Input from './input.js';
 import * as Renderer from './renderer.js';
 import * as Particles from './particles.js';
 import * as UI from './ui.js';
-import { RAT_VARIANTS } from './rat.js';
+import { RAT_VARIANTS, tailBaseWorld } from './rat.js';
 import { LEVELS, getLevel, saveProgress, loadProgress } from './levels.js';
-import { generateCrackPattern, applyDamageCap, isSpikeHit, SPIKE_CAP_FRACTION, MAX_HIT_DAMAGE_FRACTION } from './target.js';
-import { playHit, playShatter, playComboTone, playShieldBlock, playShieldBreak, playBladeGraze, startWhoosh, updateWhoosh, stopWhoosh } from './audio.js';
-import { calcPushScore, comboMultiplier } from './scoring.js';
+import { generateCrackPattern, applyDamageCap, hitDamage, isSpikeHit, SPIKE_CAP_FRACTION, MAX_HIT_DAMAGE_FRACTION } from './target.js';
+import { playHit, playShatter, playShieldBlock, playShieldBreak, playBladeGraze, startWhoosh, updateWhoosh, stopWhoosh } from './audio.js';
+import { calcPushScore } from './scoring.js';
 
 // --- Dev instrumentation (?dev=1) ---------------------------------------
 // Dynamically imported so a normal player never fetches js/dev/*. Every call
@@ -34,14 +34,25 @@ let devFixedDt = null;
 // is kept because dev/ab.mjs and future tuning need to compare against it.
 const ROPE_SEGMENTS = 10;
 let ropeSegments = ROPE_SEGMENTS;
-// Dev knobs, all defaulting to current behaviour: ?dev=1&rope=10&hand=40&subs=4
+// Dev knobs, all defaulting to the shipped game (js/dev/settings.js SHIPPED_PHYSICS):
+// ?dev=1&rope=10&handcap=6000&subs=1&heft=25&drag=1&taut=1.25
 if (DEV) {
   const q = new URLSearchParams(location.search);
   if (q.has('rope')) ropeSegments = Number(q.get('rope')) || 0;
-  if (q.has('hand')) Physics.setHandMaxStep(Number(q.get('hand')) || 0);
+  // Hand speed limit in px per SECOND (0 = none). Replaced the per-frame `hand`
+  // knob on 2026-09-28, whose meaning changed with the screen's refresh rate.
+  if (q.has('handcap')) Physics.setHandCap(q.get('handcap'));
   if (q.has('subs')) Physics.setSubSteps(Number(q.get('subs')) || 1);
   if (q.has('segcap')) Physics.setRopeConfig({ maxSegStep: Number(q.get('segcap')) || 0 });
   if (q.has('ccd')) Physics.setRopeConfig({ ccd: q.get('ccd') !== '0' });
+  // heft scales the rat's mass against a tail that stays light. 25 is shipped
+  // (the heavy feel); 1 is the old light rat. See setHeft.
+  if (q.has('heft')) Physics.setHeft(q.get('heft'));
+  // drag scales the rat's air friction - heft's companion, to hold the peak
+  // while the heavier rat is slow to wind up. 1 is shipped.
+  if (q.has('drag')) Physics.setDrag(q.get('drag'));
+  // taut caps tail stretch at rest length x N. 1.25 is shipped; 0 = off.
+  if (q.has('taut')) Physics.setTaut(q.get('taut'));
 }
 
 
@@ -52,9 +63,16 @@ canvas.width = CANVAS_W;
 canvas.height = CANVAS_H;
 
 const gameContainer = document.getElementById('game-container');
+// Only the canvas is scaled to fit the window. The DOM panels on top of it stay
+// at their CSS size, so browser zoom enlarges them and the level select can
+// scroll when it is taller than the window. Scaling the whole container (until
+// 2026-12-24) undid every zoom and cut the level select off on short screens.
+// Pointer input maps through the canvas's on-screen rect (input.js), so the
+// CSS size is free to differ from the 1100x620 drawing buffer.
 function fitToViewport() {
   const scale = Math.min(window.innerWidth / CANVAS_W, window.innerHeight / CANVAS_H, 1);
-  gameContainer.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  gameContainer.style.width = `${CANVAS_W * scale}px`;
+  gameContainer.style.height = `${CANVAS_H * scale}px`;
 }
 window.addEventListener('resize', fitToViewport);
 fitToViewport();
@@ -69,20 +87,30 @@ fitToViewport();
 // there is no jump left to make.
 const GRAB_RADIUS = 44;   // the tail tip is a 5px body; this is a touch target
 const RAT_MAX_HP = 100;
-// px²·step⁻² per HP — raise to nerf damage, lower to buff.
-// TUNING GROUP: three feedback constants below are expressed in raw damage units and so
-// are derived from this value — damageIntensity's 600, SHAKE_GATE (180) and the /120 shake
-// divisor. Lowering DAMAGE_SCALE raises damage, so those three scale in the SAME direction
-// by the SAME factor, in the same commit. At DAMAGE_SCALE 200 they were 240, 120 and 80.
-// Those three read rawDamage, NOT the capped value (see applyDamageCap in target.js), so
-// the per-hit cap does not silently mute them - it bounds play, not feel.
-const DAMAGE_SCALE = 80;
-// Screen shake and hit-stop fire above this raw damage. Set at the measured p90 of human
-// hits (182 over 880 hits, 2026-09-19), so roughly one hit in ten shakes: an event, not a
-// constant. It was 300, which fired on 3.9% of hits - while 54.5% of hits were taking the
-// full capped 40 HP, so the hits doing the most visible damage to the HP bar mostly got no
-// shake at all. See task 136.
-const SHAKE_GATE = 180;
+// TUNING GROUP: the damage curve lives in target.js (hitDamage: DAMAGE_EXPONENT and
+// DAMAGE_SCALE). Three feedback constants here are in raw-damage units and are derived
+// from that curve: damageIntensity's divisor (DAMAGE_INTENSITY_SCALE), SHAKE_GATE and
+// SHAKE_DIVISOR. Change the curve and re-derive all three in the same commit. They read
+// rawDamage, NOT the capped value (see applyDamageCap), so the cap bounds play, not feel.
+//
+// Re-derived 2026-10-11 for the speed-cubed curve by replaying 332 human hits (layouts
+// 6-8) through it: raw p50 9.5, p90 23.3, max 75. The old values (600 / 180 / 120) were
+// set at the pre-heavy-feel physics, where raw p90 was 182; at the heavy feel raw damage
+// peaked near 70, so shake and hit-stop had stopped firing on any hit at all.
+//
+// Re-derived 2026-10-12 when DAMAGE_SCALE halved (x2 damage) by replaying the 345
+// layout-9 human hits through the new curve: raw p50 16.8, p90 37.4, max 92. All three
+// rose with damage - a smaller DAMAGE_SCALE means BIGGER raw numbers, so bigger thresholds.
+// Then re-measured on the 187 layout-10 human hits themselves (raw p50 22.1, p90 54.4):
+// players arrived faster once speed paid (contact p50 33 -> 38), so 37 shook 24% of hits.
+//
+// Shake and hit-stop fire above SHAKE_GATE: the p90, so about one hit in ten shakes - an
+// event, not a constant (task 136).
+const SHAKE_GATE = 54;
+// p90 -> intensity 0.55, as before: the root spreads the common range and big hits saturate.
+const DAMAGE_INTENSITY_SCALE = 180;
+// 1.5px of shake at the gate, as the old /120 gave at its gate.
+const SHAKE_DIVISOR = 36;
 
 let gameState = 'PICKER';
 let currentLevelId = 1;
@@ -90,9 +118,6 @@ let selectedVariant = 'standard';
 let ratHp = RAT_MAX_HP;
 let hitCount = 0;
 let hitCooldown = 0;
-let comboCount = 0;
-let comboTimer = 0;
-const COMBO_WINDOW = 1.0;
 let hitLabel = { text: '', x: 0, y: 0, timer: 0, color: '#fff' };
 const HIT_LABEL_DURATION = 0.7;
 let shakeTimer = 0;
@@ -131,12 +156,12 @@ function computePivot(level) {
   };
 }
 
-// Square root, not linear. Raw damage is heavily right-skewed (880 human hits: p25 21,
-// p50 46, p90 182, max 1015), and a linear raw/600 left the median hit at 0.08 intensity
-// with 59% of hits below 0.10 - the burst scaling was effectively dead. The root spreads
-// the common range (p50 0.28, p90 0.55) while monster hits still saturate on top.
+// Square root, not linear. Raw damage is heavily right-skewed, and a linear scale left the
+// median hit near 0.08 intensity with most hits below 0.10 - the burst scaling was
+// effectively dead (880 hits, 2026-09-19). The root spreads the common range while big
+// hits still saturate on top; the divisor is in the tuning group above.
 function damageIntensity(damage) {
-  return Math.min(Math.sqrt(Math.max(damage, 0) / 600), 1); // 600 is in the tuning group
+  return Math.min(Math.sqrt(Math.max(damage, 0) / DAMAGE_INTENSITY_SCALE), 1);
 }
 
 // Three-part impact burst: red blood splash (rat), material-colored chunk
@@ -213,7 +238,16 @@ Physics.on('yoyo-hit-target', ({ target, yoyo, speed, hitPoint, material, angleF
   const af = angleFactor ?? 1.0;
   const variant = RAT_VARIANTS[yoyo.plugin?.variantKey || 'standard'];
 
-  if (gameState !== 'SWINGING' || hitCooldown > 0) return;
+  if (gameState !== 'SWINGING') return;
+  // Inside the cooldown a contact is ignored, as intended - but recorded, so
+  // the speeds of fast multi-contact swings are not thinned out of telemetry.
+  if (hitCooldown > 0) {
+    Telemetry.recordHit({
+      kind: 'cooldown-skip', speed, angleFactor: af, material: target.plugin.materialKey,
+      hitIndex: hitCount, hpAfter: ratHp,
+    });
+    return;
+  }
 
   // Shield hit — check break threshold
     if (target.plugin.isShield) {
@@ -235,14 +269,11 @@ Physics.on('yoyo-hit-target', ({ target, yoyo, speed, hitPoint, material, angleF
       return;
     }
 
-    const cm = comboMultiplier(comboCount);
-    comboCount++;
-    comboTimer = COMBO_WINDOW;
-
     // rawDamage drives how the hit FEELS - shake, hit-stop, particle burst - and
     // is deliberately unbounded, so a monster swing still reads as one. Only the
     // HP subtraction is capped, which is what stops a single hit ending a level.
-    const rawDamage = speed * speed * af * (material.yoyoDamage || 1.0) * (yoyo.plugin.impactMultiplier || 1.0) * cm / DAMAGE_SCALE;
+    // No combo multiplier since 2026-10-11: it paid for rapid taps (hitDamage).
+    const rawDamage = hitDamage(speed, af, material.yoyoDamage || 1.0, yoyo.plugin.impactMultiplier || 1.0);
     // A wedge rewards being run onto its SPIKE by raising THIS hit's
     // ceiling, not by multiplying damage: over half of all hits already clamp
     // at the ordinary cap, so a multiplier would be invisible exactly on the
@@ -254,18 +285,22 @@ Physics.on('yoyo-hit-target', ({ target, yoyo, speed, hitPoint, material, angleF
     ratHp = Math.max(0, ratHp - damage);
     hitCount++;
     hitCooldown = 0.35;
-    playHit(target.plugin.materialKey, Math.min(rawDamage / RAT_MAX_HP, 1), comboCount);
-    playComboTone(comboCount);
+    playHit(target.plugin.materialKey, Math.min(rawDamage / RAT_MAX_HP, 1), rawDamage > SHAKE_GATE);
 
     Telemetry.recordHit({
       kind: 'damage', speed, angleFactor: af, material: target.plugin.materialKey,
       // Both, on purpose: once damage is capped it reads as a flat ceiling, and
       // the tail that justified the cap would be invisible to the next analysis.
-      damage, rawDamage, combo: comboCount, multiplier: cm, hpAfter: ratHp, hitIndex: hitCount,
+      // combo/multiplier stay in the schema (always 0 and 1 since the combo was
+      // removed, 2026-10-11) so older run documents and the report still line up.
+      damage, rawDamage, combo: 0, multiplier: 1, hpAfter: ratHp, hitIndex: hitCount,
       // Recorded on every hit at a wedge, hit or miss of the face, so the
       // window and the raised cap can be tuned from the distribution rather
       // than from anecdote - and so "did players find the spike?" is answerable.
       ...(target.plugin.spikeDir ? { spikeDir: target.plugin.spikeDir, spikeHit } : {}),
+      // Where a moving target was in its drift, -1..1 (task 237) - so "did
+      // players wait for it?" is answerable. Absent on a target that does not move.
+      ...(target.plugin.movement ? { drift: Physics.getDrift(target) } : {}),
     });
 
     if (spikeHit) {
@@ -284,9 +319,9 @@ Physics.on('yoyo-hit-target', ({ target, yoyo, speed, hitPoint, material, angleF
     squashTimer = SQUASH_DURATION;
 
     if (rawDamage > SHAKE_GATE) {
-      // /120 keeps the shake at the gate at 1.5px, as /200 did at the old gate of
-      // 300. Left at /200 the new gate would open on a 0.9px shake nobody can see.
-      shakeIntensity = Math.min(rawDamage / 120, 10);
+      // 1.5px at the gate; a divisor left over from a different gate would open
+      // on a shake too small to see (task 136).
+      shakeIntensity = Math.min(rawDamage / SHAKE_DIVISOR, 10);
       shakeTimer = SHAKE_DURATION;
       hitStopTimer = 0.04 + 0.04 * intensity; // 40-80ms, same threshold as shake
     }
@@ -322,9 +357,10 @@ Physics.on('fragment-landed', ({ x, size }) => {
 const YANK_COOLDOWN = 0.6;
 let yankCooldown = 0;
 let yankCount = 0;
-// The yank is not a convenience: with the rope, Level 8 is unwinnable without
-// it (measured 6/6 failures, zero hits). Nothing else in the game teaches it,
-// so a prompt appears exactly when the player needs it.
+// The yank frees a snagged rope. It was found essential on the old nine-level
+// layout (its Level 8 failed 6/6 without it); no current level needs it, but a
+// snag can still happen anywhere. Nothing else in the game teaches it, so a
+// prompt appears exactly when the player needs it.
 const SNAG_SPEED = 25;      // px/step below which the swing is going nowhere
 const SNAG_SECONDS = 2.5;
 let stuckTimer = 0;
@@ -366,7 +402,27 @@ Physics.on('blade-graze', ({ x, y, speed, tailMax, cutSpeed, bladeIndex, feedbac
   playBladeGraze(closeness);
 });
 
+// A hit the shield-wins rule refused (the rat touched or passed through an
+// intact shield on its way in). Recorded only; nothing on screen changes.
+Physics.on('hit-shielded', ({ speed, material }) => {
+  if (gameState !== 'SWINGING') return;
+  Telemetry.recordHit({ kind: 'shield-shadowed', speed, material, hitIndex: hitCount, hpAfter: ratHp });
+});
+
+// The rat meeting a bumper (task 237): recorded only, the bounce is Matter's.
+// It is not a hit: hitCount and the hit cooldown are left alone.
+Physics.on('bumper-contact', ({ speed, bumperIndex }) => {
+  if (gameState !== 'SWINGING') return;
+  Telemetry.recordHit({ kind: 'bumper', speed, bumperIndex, hitIndex: hitCount, hpAfter: ratHp });
+});
+
 Physics.on('rope-cut', ({ x, y, speed, tailMax, cutSpeed, bladeIndex }) => {
+  // A cut before the swing starts means a blade lies over the resting tail,
+  // which the level rules forbid. Ignored as before, but logged as an error so
+  // telemetry and the gate (errors = 0) catch a level that breaks the rule.
+  if (gameState === 'READY') {
+    console.error(`rope cut in READY by blade ${bladeIndex}: a blade lies over the starting tail`);
+  }
   if (gameState !== 'SWINGING') return;
   gameState = 'IMPACT';
   lastOutcome = 'FAILED';
@@ -425,8 +481,6 @@ function startLevel() {
   stuckTimer = 0;
   snagHintShown = false;
   hitCooldown = 0;
-  comboCount = 0;
-  comboTimer = 0;
   hitLabel = { text: '', x: 0, y: 0, timer: 0, color: '#fff' };
   shakeTimer = 0;
   shakeIntensity = 0;
@@ -458,8 +512,7 @@ function startLevel() {
     const ratY = Physics.getGroundTop() - variant.radius;
     Physics.spawnRat(ratX, ratY, selectedVariant);
     // Tail base in body-local space, matching buildRope's pointB and drawRat.
-    const tailBaseX = ratX - variant.radius * 0.85;
-    const tailBaseY = ratY + variant.radius * 0.22;
+    const { x: tailBaseX, y: tailBaseY } = tailBaseWorld({ x: ratX, y: ratY }, 0, variant.radius);
     // buildRope lays segment 0 (the hand end) at the origin and runs the chain
     // toward the rat, so the origin is the far tip and the direction points back.
     tailTip = { x: tailBaseX + psl, y: tailBaseY };
@@ -491,11 +544,22 @@ function startLevel() {
 /** Hand control to the player: telemetry starts here, not at spawn. */
 function beginSwinging() {
   const level = currentLevel();
-  UI.setHint(level.hint || 'Move the mouse to swing the rat! Chain hits for a combo bonus.');
+  UI.setHint(level.hint || 'Move the mouse to swing the rat! Build up speed before you hit.');
   Telemetry.startRun({
     level: level.id, levelName: level.name, variant: selectedVariant,
     source: devSource, seed: devSeed,
+    physics: DEV ? {
+      heft: Physics.getHeft(), drag: Physics.getDrag(), taut: Physics.getTaut(),
+      rope: ropeSegments, subs: Physics.getSubSteps(), handcap: Physics.getHandCap(),
+      segcap: Physics.getRopeConfig().maxSegStep, ccd: Physics.getRopeConfig().ccd,
+    } : null,
   });
+  // A harness run's source and seed label that one run only. Left set, every
+  // later Retry / Next / level pick on the page was captured as 'calibration'
+  // or 'bot' with a stale seed, and filed outside the human tables (audit
+  // 2026-12-24).
+  devSource = 'human';
+  devSeed = null;
   startWhoosh();
   gameState = 'SWINGING';
 }
@@ -541,10 +605,6 @@ function gameLoop(timestamp) {
       Physics.step(dt * 1000);
       if (hitCooldown > 0) hitCooldown -= dt;
       if (yankCooldown > 0) yankCooldown -= dt;
-      if (comboTimer > 0) {
-        comboTimer -= dt;
-        if (comboTimer <= 0) comboCount = 0;
-      }
     }
     Particles.update(dt);
     // Airborne giblets shed blood drips on their spawn-time cadence
@@ -584,11 +644,8 @@ function gameLoop(timestamp) {
       bleedTick = 0.1;
       const strength = Math.max(0, bleedTimer / 1.6);
       const r = RAT_VARIANTS[selectedVariant].radius;
-      // Tail base offset, rotated with the body - the same anchor the rope hung
-      // from (physics.js attachRope: -r*0.85, r*0.22).
-      const ca = Math.cos(rat.angle), sa = Math.sin(rat.angle);
-      const bx = rat.position.x + (-r * 0.85) * ca - (r * 0.22) * sa;
-      const by = rat.position.y + (-r * 0.85) * sa + (r * 0.22) * ca;
+      // Tail base, rotated with the body - the same anchor the rope hung from.
+      const { x: bx, y: by } = tailBaseWorld(rat.position, rat.angle, r);
       Particles.emit(bx, by, {
         // Slow and short-lived on purpose: at spray speed the droplets outran
         // the rat and freckled the whole arena, which read as dust rather than
@@ -618,9 +675,11 @@ function gameLoop(timestamp) {
   const level = currentLevel();
   let angularSpeed = 0;
   let ratSpeed = 0;
+  let ratVx = 0;
   if (gameState === 'SWINGING') {
     const yb = Physics.getRatBody();
     if (yb) {
+      ratVx = yb.velocity.x;
       ratSpeed = Math.sqrt(yb.velocity.x ** 2 + yb.velocity.y ** 2);
       angularSpeed = Math.min(ratSpeed / RAT_VARIANTS[selectedVariant].pushMaxSpeed, 1);
     }
@@ -636,7 +695,7 @@ function gameLoop(timestamp) {
       UI.setHint('Rope snagged? Click to yank it free.');
       snagHintShown = true;
     } else if (stuckTimer === 0 && snagHintShown) {
-      UI.setHint(currentLevel().hint || 'Move the mouse to swing the rat! Chain hits for a combo bonus.');
+      UI.setHint(currentLevel().hint || 'Move the mouse to swing the rat! Build up speed before you hit.');
       snagHintShown = false;
     }
   }
@@ -646,7 +705,16 @@ function gameLoop(timestamp) {
     normalizedSpeed: angularSpeed, hp: ratHp,
     ropeBend: ropeSegments > 0 ? Physics.getRopeBend() : 0,
     ropeContacts: ropeSegments > 0 ? Physics.getRopeContactCount() : 0,
+    ropeBumperContacts: ropeSegments > 0 ? Physics.getRopeBumperContactCount() : 0,
     yanks: yankCount,
+    vx: ratVx,
+    // After the step, before the draw - the stretch the player sees.
+    // DEV-gated: without ?dev=1 telemetry is a no-op and players pay nothing.
+    stretch: DEV && ropeSegments > 0 && gameState === 'SWINGING' ? Physics.getRopeStretch() : null,
+    // Where the pointer asks the hand to be, and where the hand is - they differ
+    // only while handcap is holding the hand back (task 212).
+    pointer: DEV && gameState === 'SWINGING' ? Physics.getPivotTarget() : null,
+    hand: DEV && gameState === 'SWINGING' ? Physics.getPivot() : null,
   });
 
   // Pass constraint anchor as pivot so string + hand draw at mouse position
@@ -669,7 +737,6 @@ function gameLoop(timestamp) {
     angularSpeed,
     hpFraction: ratHp / RAT_MAX_HP,
     hitCount,
-    comboCount,
     hitLabel: { ...hitLabel, alpha: hitLabel.timer / HIT_LABEL_DURATION },
     shake: shakeTimer > 0 ? shakeIntensity * (shakeTimer / SHAKE_DURATION) : 0,
     flash: flashTimer > 0,
@@ -683,7 +750,10 @@ function showResult() {
   Input.detachFromCanvas();
   Physics.removeRat();
 
-  Telemetry.endRun({ outcome: lastOutcome, score: lastScore, hitCount });
+  Telemetry.endRun({
+    outcome: lastOutcome, score: lastScore, hitCount,
+    taut: Physics.getTaut() > 0 ? Physics.getTautStats() : null,
+  });
 
   const level = currentLevel();
   saveProgress(currentLevelId, lastScore, { completed: lastOutcome === 'SHATTER' });
@@ -717,17 +787,23 @@ if (DEV) {
     canvas,
     getState: () => ({
       gameState, level: currentLevelId, variant: selectedVariant,
-      hp: ratHp, maxHp: RAT_MAX_HP, hitCount, comboCount,
+      hp: ratHp, maxHp: RAT_MAX_HP, hitCount,
       stringLength, pivot: { ...pivot },
     }),
     setFixedDt: s => { devFixedDt = s; },
     setRopeSegments: n => { ropeSegments = n; },
     setRopeConfig: cfg => Physics.setRopeConfig(cfg),
     setSubSteps: n => Physics.setSubSteps(n),
-    setHandMaxStep: n => Physics.setHandMaxStep(n),
-    getHandMaxStep: () => Physics.getHandMaxStep(),
+    setHandCap: n => Physics.setHandCap(n),
+    setHeft: n => Physics.setHeft(n),
+    getHeft: () => Physics.getHeft(),
+    setDrag: n => Physics.setDrag(n),
+    getDrag: () => Physics.getDrag(),
+    setTaut: n => Physics.setTaut(n),
+    getTaut: () => Physics.getTaut(),
+    getHandCap: () => Physics.getHandCap(),
     getRopeSegments: () => ropeSegments,
-    beginRun({ level, variant, source, seed }) {
+    beginRun({ level, variant, source, seed, autoGrab = true }) {
       currentLevelId = level;
       selectedVariant = variant;
       devSource = source;
@@ -736,9 +812,12 @@ if (DEV) {
       UI.hideLevelSelect();
       startLevel();
       // Bots drive the pointer, not the picker, so they auto-grab and every rig
-      // (gate, batch, ab) keeps working without knowing READY exists.
+      // (gate, batch, ab) keeps working without knowing READY exists. A person
+      // (calibration) passes autoGrab: false and picks the tail up for real -
+      // an auto-grab leaves the hand at the tail tip, so their first mouse move
+      // teleports it to the cursor and whips the rat.
       const rope = Physics.getRopeBodies();
-      if (gameState === 'READY' && rope.length) {
+      if (autoGrab && gameState === 'READY' && rope.length) {
         grabTail(rope[0].position.x, rope[0].position.y);
       }
     },

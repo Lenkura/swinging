@@ -15,6 +15,8 @@ import { startServer } from './serve.mjs';
 // Safe to import in Node: levels.js has no module-scope dependencies, and its
 // localStorage use is inside functions this never calls.
 import { LEVELS } from '../js/levels.js';
+import { SHIPPED_PHYSICS, describePhysics } from '../js/dev/settings.js';
+import { TAIL_BASE, RAT_VARIANTS } from '../js/rat.js';
 
 const headed = process.argv.includes('--headed');
 const FIXED_DT = 1 / 60;
@@ -39,17 +41,72 @@ const CASES = [
   { purpose: 'the swing',        level: 1,  variant: 'standard', seed: 42,  maxHits: 30, yankEvery: 1.5 },
   { purpose: 'the swing, heavy', level: 1,  variant: 'heavy',    seed: 42,  maxHits: 30, yankEvery: 1.5 },
   { purpose: 'shield gate',      level: 8,  variant: 'standard', seed: 42,  maxHits: 45, yankEvery: 1.5, needsShieldBreak: true },
-  { purpose: 'bumper',           level: 11, variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5 },
-  { purpose: 'blade, uncut',     level: 12, variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5 },
+  // clearOptional (2026-10-12, task 231): a run that does not clear is not a
+  // failure on its own, because whether a tapping bot clears these two is luck.
+  // L7's seed timed out on two of three runs of the same code, and L11's flipped
+  // to a timeout at 89/100 damage when the shake gate moved - hit-stop pauses
+  // the sim, so a feedback constant changes the bot's whole trajectory. Humans
+  // clear both (L7 9/9, L11 3/3), so what these cases assert is the MECHANIC:
+  // hits land and do damage, nothing errors, the yank registers - and for L7,
+  // the hand never leaves the zone. A clear still runs every shatter check.
+  // The levels whose clear IS the point (L1 both rats, L8's break) stay strict.
+  { purpose: 'bumper',           level: 11, variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5, clearOptional: true },
+  // Was "blade, uncut" - asserting a bot clears L12 without a cut. Retired
+  // 2026-09-27: at the human-calibrated 165 the bot, which crosses at up to 216,
+  // is legitimately cut, and a blade is never tuned on bot swings. What the case
+  // proves now is the RULE, whatever the swing: crossings are recorded, a cut
+  // happens only above cutSpeed, and a lost run ends cleanly.
+  { purpose: 'blade speed rule', level: 12, variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5, bladeRule: true },
   // The movement zone. This slot held the L12 finale until its floor blade was
   // made deliberately lethal (the bot loses 8/8 there by design), then L9, the
   // mixed zone+shield level - which FAILED the gate twice after passing once,
   // the bot ending at rest with 24k rope contacts inside that narrow column.
   // A case that flaky asserts nothing, and L9 is where the bot is weakest
-  // (3 of 4 timeouts in an earlier batch) while humans cleared it 6/6. L6 is
+  // (3 of 4 timeouts in an earlier batch) while humans cleared it 6/6. L7 is
   // the zone in its simplest form and cleared in 3-4s in every probe.
-  { purpose: 'movement zone',    level: 7,  variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5 },
+  { purpose: 'movement zone',    level: 7,  variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5, clearOptional: true, zoneCheck: true },
+  // Task 237: hits on a moving target carry its drift. L4 is the moving target
+  // in its simplest form. Clear optional for the same reason as L7 and L11.
+  { purpose: 'moving target',    level: 4,  variant: 'standard', seed: 7,   maxHits: 45, yankEvery: 1.5, clearOptional: true },
 ];
+
+// Task 237's telemetry, checked on every case from the level's own data rather
+// than a list of ids: a level with bumpers must record contact with them (rat
+// or tail), a level without must record none, and a level with a moving target
+// must put a drift in -1..1 on its damaging hits while one without puts none.
+// `t` is the finished summary or the live snapshot; both carry these fields.
+function telemetry237Checks(check, levelId, t, drifts) {
+  const level = LEVELS.find(l => l.id === levelId);
+  const hasBumpers = (level?.bumpers || []).length > 0;
+  const moving = (level?.targets || []).some(x => x.movement);
+  const touched = (t.ratBumperHits || 0) + (t.ropeBumperContacts || 0);
+  if (hasBumpers) {
+    check('bumper contact recorded', touched > 0, `rat ${t.ratBumperHits}, tail ${t.ropeBumperContacts}`);
+  } else {
+    check('no bumper contact on a level without bumpers', touched === 0 && typeof t.ropeBumperContacts === 'number',
+      `rat ${t.ratBumperHits}, tail ${t.ropeBumperContacts}`);
+  }
+  if (moving) {
+    check('hits on a moving target carry a drift in -1..1',
+      drifts.length > 0 && drifts.every(d => typeof d === 'number' && d >= -1 && d <= 1), JSON.stringify(drifts));
+  } else {
+    check('no drift on a level without a moving target', drifts.length === 0, JSON.stringify(drifts));
+  }
+}
+
+const CANVAS_W = 1100, CANVAS_H = 620;
+// A clear-optional case gives up sooner: its clear asserts nothing, and 90s of
+// a stalled bot was half the gate's wall time.
+const DEADLINE_MS = 90000, CLEAR_OPTIONAL_DEADLINE_MS = 45000;
+
+// The level's movement zone in canvas px, the same arithmetic as input.js
+// clampToZone - derived from the level data, never copied from it.
+function zoneRect(levelId) {
+  const z = LEVELS.find(l => l.id === levelId)?.handZone;
+  if (!z) return null;
+  const left = z.x * CANVAS_W, top = z.y * CANVAS_H;
+  return { left, top, right: left + z.w * CANVAS_W, bottom: top + z.h * CANVAS_H };
+}
 
 const checks = [];
 const check = (name, pass, detail = '') => {
@@ -111,21 +168,28 @@ const t0 = Date.now();
   // The rat now starts on the ground and must be picked up by the tail before
   // the game will run at all, so the non-dev path has to perform the grab. The
   // position is computable rather than observed because the pre-grab pose is
-  // frozen (physics.js freezeForGrab): rat at pivot.x, tail base 0.85r to its
+  // frozen (physics.js freezeForGrab): rat at pivot.x, tail base at rat.js TAIL_BASE, to its
   // left, tip one rope-length beyond that. This path has no harness to ask.
   // Derived from the level data rather than copied from it. These were once
   // hardcoded as 0.22 / 130, and re-laying Act 1 silently invalidated them -
   // caught only because the HP-drop assertion below is a positive check. A copy
   // of a value the artifact already holds is a copy that will drift.
   const L1 = LEVELS.find(l => l.id === 1);
-  const RAT_R = 18, GROUND_INSET = 40;   // standard variant; drawGround's inset
-  const tipX = L1.pivot.x * 1100 - RAT_R * 0.85 + (L1.pushStringLength || L1.stringLength);
-  const tipY = 620 - GROUND_INSET - RAT_R + RAT_R * 0.22;
+  // GROUND_INSET mirrors physics.js GROUND_TOP_INSET, which Node cannot import:
+  // physics.js needs the browser's Matter global.
+  const RAT_R = RAT_VARIANTS.standard.radius, GROUND_INSET = 40;
+  const tipX = L1.pivot.x * 1100 + TAIL_BASE.x * RAT_R + (L1.pushStringLength || L1.stringLength);
+  const tipY = 620 - GROUND_INSET - RAT_R + TAIL_BASE.y * RAT_R;
+  // The hint bar is the grab's direct, deterministic evidence: READY shows the
+  // pick-up prompt, and beginSwinging replaces it with the level's hint.
+  const readHint = () => page.evaluate(() => document.getElementById('hint-text')?.textContent ?? '');
+  const hintBefore = await readHint();
   await page.mouse.click(
     rect.left + tipX * (rect.width / 1100),
     rect.top + tipY * (rect.height / 620)
   );
   await page.waitForTimeout(120);
+  const hintAfter = await readHint();
 
   // What the non-dev path actually needs to prove is that the seam - a
   // top-level await, a dynamic import and no-op call sites - did not break
@@ -168,16 +232,22 @@ const t0 = Date.now();
   // without the flag - so this open-loop sweep connects by luck: observed
   // 1.9%, 49%, 7.5% and 3.1% across runs of the same code. Any threshold
   // would be fitting the check to that noise. The hit path itself is covered
-  // by the four seeded bot cases below, which execute the same handler.
+  // by the seeded bot cases below, which execute the same handler.
   console.log(`  INFO  HP drop this run: ${hpBefore.toFixed(3)} -> ${hpAfter.toFixed(3)}`);
 
-  // This one IS asserted, unlike the drop magnitude above, because the grab is
-  // a hard prerequisite: a frozen rat cannot take a single hit, so any HP loss
-  // at all proves the pick-up was accepted. It is the positive invariant for the
-  // new mandatory affordance (L0101) - a silently missed grab would otherwise
+  // The grab IS asserted - it is a hard prerequisite, the positive invariant for
+  // the mandatory affordance (L0101): a silently missed grab would otherwise
   // leave every check below passing against a game that never started.
-  check('tail grab started the game (HP dropped at all)', hpAfter < hpBefore - 0.001,
-    `${hpBefore.toFixed(3)} -> ${hpAfter.toFixed(3)}`);
+  //
+  // It used to be proved by "HP dropped at all" after the sweep, which only
+  // works if the open-loop sweep lands a hit. That was luck (see above), and on
+  // 2026-09-27 the heavy feel made the luck run out: a fixed-rhythm sweep cannot
+  // drive a heft-25 rat (the same finding that retired the free-swing bot rig),
+  // and the check failed twice running on a game that had started fine. The
+  // hint bar proves the grab directly and deterministically instead.
+  check('READY shows the pick-up prompt', /grab/i.test(hintBefore), JSON.stringify(hintBefore));
+  check('tail grab started the game (hint left the pick-up prompt)',
+    hintAfter !== hintBefore && !/grab the rat/i.test(hintAfter), JSON.stringify(hintAfter));
 
   check('canvas animates under input (seam did not freeze the game)', h1 !== h2, `${h1} vs ${h2}`);
   check('no page errors in non-dev play', errors.length === 0, errors.join(' | '));
@@ -219,28 +289,84 @@ const t0 = Date.now();
       continue;
     }
 
+    const trackZone = c.zoneCheck ? zoneRect(c.level) : null;
+    if (c.zoneCheck) check('level has a movement zone to check', Boolean(trackZone));
     const res = await page.evaluate(
       o => window.__ratsmash.runBot(o),
-      { ...c, policy: 'pump', fixedDt: FIXED_DT, timeoutMs: 90000, source: 'gate' }
+      { ...c, policy: 'pump', fixedDt: FIXED_DT, source: 'gate', trackZone,
+        timeoutMs: c.clearOptional ? CLEAR_OPTIONAL_DEADLINE_MS : DEADLINE_MS }
     );
     const doc = res.document;
 
+    // Asserted on either outcome: it is the zone's whole job. `entered` guards
+    // the vacuous pass - a hand never seen inside would have 0 frames outside.
+    if (trackZone) {
+      const z = res.zone;
+      check('hand reached the zone', Boolean(z?.entered), JSON.stringify(z));
+      check('hand never left the zone', z?.entered && z.outside === 0,
+        `${z?.outside ?? '?'} of ${z?.frames ?? '?'} frames outside, worst ${z?.worstPx ?? '?'}px`);
+    }
+
     if (!doc) {
-      check(`run completes within deadline`, false, `timedOut=${res.timedOut} live=${JSON.stringify(res.liveSnapshot)}`);
+      const live = res.liveSnapshot;
+      if (c.clearOptional && res.timedOut && live) {
+        console.log(`  INFO  bot did not clear in ${CLEAR_OPTIONAL_DEADLINE_MS / 1000}s (clear optional): ${live.damagingHits} hits, ${Math.round(live.totalDamage)} damage`);
+        check('damaging hits recorded', live.damagingHits > 0, `${live.damagingHits}`);
+        check('damage is non-zero', live.totalDamage > 0, `${Math.round(live.totalDamage)}`);
+        check('speed sampled while swinging', live.peakSpeed > 0, `peak=${live.peakSpeed}`);
+        check('no errors captured in run', live.errors === 0, `${live.errors}`);
+        if (c.yankEvery > 0) check('yank input registered', live.yanks > 0, `${live.yanks}`);
+        telemetry237Checks(check, c.level, live, live.drifts || []);
+        check('no page errors', errors.length === before, errors.slice(before).join(' | '));
+      } else {
+        check(`run completes within deadline`, false, `timedOut=${res.timedOut} live=${JSON.stringify(live)}`);
+      }
       continue;
     }
     const s = doc.summary;
     check('run completes', !res.timedOut, `${s.timeToClearS}s`);
-    check('outcome is SHATTER', s.outcome === 'SHATTER', String(s.outcome));
-    check('damaging hits recorded', s.damagingHits > 0, `${s.damagingHits}`);
-    check('damage is non-zero', s.damage.max > 0, `max ${s.damage.max}`);
+    // The game's own defaults (SHIPPED_HEFT, ROPE_SEGMENTS, ...) and the table
+    // telemetry labels runs by (SHIPPED_PHYSICS) are two definitions of
+    // "shipped". The gate runs at the defaults, so its runs must read as
+    // shipped - and record every knob - or the table has drifted and runs on
+    // new physics would be pooled with the old (audit 2026-12-24).
+    {
+      const missing = Object.keys(SHIPPED_PHYSICS).filter(k => k !== 'tug' && !(k in (doc.physics || {})));
+      const label = describePhysics(doc.physics);
+      check('defaults match SHIPPED_PHYSICS', label === 'shipped' && missing.length === 0,
+        missing.length ? `not recorded: ${missing.join(', ')}` : label);
+    }
+    // A blade case may end either way; everything shatter-specific is then
+    // skipped rather than failed, and the blade rule is asserted instead.
+    const lostToBlade = Boolean(c.bladeRule) && s.outcome === 'FAILED';
+    if (c.bladeRule) {
+      const crossings = (doc.hits || []).filter(h => h.kind === 'blade-graze' || h.kind === 'rope-cut');
+      const grazes = crossings.filter(h => h.kind === 'blade-graze');
+      const cuts = crossings.filter(h => h.kind === 'rope-cut');
+      check('blade crossings recorded', crossings.length > 0, `${crossings.length}`);
+      check('every graze was at or below cutSpeed', grazes.every(h => h.speed <= h.cutSpeed),
+        grazes.filter(h => h.speed > h.cutSpeed).map(h => `${Math.round(h.speed)}>${h.cutSpeed}`).join(' '));
+      check('every cut was at or above cutSpeed', cuts.every(h => h.speed >= h.cutSpeed),
+        cuts.map(h => `${Math.round(h.speed)} vs ${h.cutSpeed}`).join(' '));
+      check('ends in a shatter or a clean blade loss', s.outcome === 'SHATTER' || (lostToBlade && cuts.length > 0),
+        `${s.outcome}, ${cuts.length} cut(s)`);
+      if (lostToBlade) check('a lost run scores nothing', s.score === 0, `${s.score}`);
+    } else {
+      check('outcome is SHATTER', s.outcome === 'SHATTER', String(s.outcome));
+    }
+    if (!lostToBlade) {
+      check('damaging hits recorded', s.damagingHits > 0, `${s.damagingHits}`);
+      check('damage is non-zero', s.damage.max > 0, `max ${s.damage.max}`);
+      check('score is positive', s.score > 0, `${s.score}`);
+      check(`hits within sane bound`, s.hitsToClear > 0 && s.hitsToClear <= c.maxHits, `${s.hitsToClear} (max ${c.maxHits})`);
+    }
     check('speed sampled while swinging', s.speed.n > 0 && s.speed.max > 0, `n=${s.speed.n} peak=${s.speed.max}`);
-    check('score is positive', s.score > 0, `${s.score}`);
-    check(`hits within sane bound`, s.hitsToClear > 0 && s.hitsToClear <= c.maxHits, `${s.hitsToClear} (max ${c.maxHits})`);
     check('no errors captured in run', s.errors === 0, `${s.errors}`);
     // The yank is the only way to free a snagged tail; with no level left that
     // is unwinnable without it, this is what proves the input still lands.
     if (c.yankEvery > 0) check('yank input registered', s.yanks > 0, `${s.yanks}`);
+    telemetry237Checks(check, c.level, s,
+      (doc.hits || []).filter(h => h.kind === 'damage' && 'drift' in h).map(h => h.drift));
     // A gate level cannot be won without a break, so SHATTER implies one - but
     // asserted separately so a failure names the shield path, not "no shatter".
     if (c.needsShieldBreak) {
@@ -256,18 +382,21 @@ const t0 = Date.now();
     }
 
     // Giblets (tasks 101-103): bodies spawn, carry piece types, and land.
-    const post = await page.evaluate(() => window.__ratsmash.state());
-    const types = new Set(post.fragmentPieces);
-    check('fragments spawned on shatter', post.fragments > 0, `${post.fragments}`);
-    check('fragments carry piece types', !types.has('none') && types.size > 0, [...types].join(','));
-    check('bone/organ/gut all present', ['bone', 'organ', 'gut'].every(t => types.has(t)), [...types].join(','));
+    // A run lost to a blade never shatters, so there is nothing to check.
+    if (!lostToBlade) {
+      const post = await page.evaluate(() => window.__ratsmash.state());
+      const types = new Set(post.fragmentPieces);
+      check('fragments spawned on shatter', post.fragments > 0, `${post.fragments}`);
+      check('fragments carry piece types', !types.has('none') && types.size > 0, [...types].join(','));
+      check('bone/organ/gut all present', ['bone', 'organ', 'gut'].every(t => types.has(t)), [...types].join(','));
+    }
 
     check('no page errors', errors.length === before, errors.slice(before).join(' | '));
   }
 
   // --- Arena containment ---------------------------------------------------
-  // The rat gets no continuous collision (only the rope is swept), so nothing
-  // keeps it inside except geometry thicker than it can cross in one step, and
+  // The rat's sweep (sweepRat) covers only targets and bumpers, so nothing
+  // keeps it inside the arena except geometry thicker than it can cross in one step, and
   // there was no ceiling at all until 2026-09-16 - the rat was observed leaving
   // the top of the canvas at y = -21.
   //

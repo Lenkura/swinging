@@ -6,12 +6,25 @@ export const RAT_VARIANTS = {
     mass: 4.5,
     restitution: 0.05,
     friction: 0.05,
-    frictionAir: 0.025,
+    // x1.5 with the heavy feel (2026-09-27, was 0.025) - drag 1.5 in the heft
+    // experiment. Written as the product so it is bit-identical to ?drag=1.5 on
+    // the old value: 0.025 * 1.5 is not the same double as 0.0375.
+    frictionAir: 0.025 * 1.5,
     impactMultiplier: 1.0,
-    parHits: 4,          // measured L1 median, 2026-09-13; was 5 from a bad prediction
+    // 5 for the heavy feel (2026-09-27, was 4). Set provisionally from the L1
+    // median of 9 runs, then CONFIRMED on the task-205 playtest: median 5 hits
+    // over 76 cleared runs across all 13 levels (L1 alone read 6, on 5 runs).
+    // (4 was the measured L1 median at the old physics, 2026-09-13.)
+    // Kept at 5 under fewer, bigger hits (layout 10, 2026-10-12): L1 median 5.5
+    // on 6 runs - L1 read one above par last time too.
+    parHits: 5,
     blastBonus: 1.0,
     maxSpeed: 1800,
-    pushMaxSpeed: 750,   // measured human free-swing peak 720 (96%), 2026-09-12
+    // 140 for the heavy feel with the hand limit (2026-10-08, was 750 - measured
+    // peak 720 at the old physics). Human free-swing calibration, layout 7: peaks
+    // 134 and 134, so the peak sits at 96% of the meter as before. At 750 the
+    // meter and the whoosh topped out at ~18%.
+    pushMaxSpeed: 140,
     color: '#8B5E3C',
     trimColor: '#C8A882',
     outlineColor: '#4A2C14',
@@ -31,12 +44,22 @@ export const RAT_VARIANTS = {
     mass: 11.5,
     restitution: 0.02,
     friction: 0.08,
-    frictionAir: 0.015,
+    frictionAir: 0.015 * 1.5,   // x1.5 with the heavy feel (2026-09-27, was 0.015); see standard
     impactMultiplier: 1.4,   // was 2.2; see the 2026-09-13 variant-difficulty decision
-    parHits: 3,          // measured L1 median, 2026-09-13 - matched the prediction exactly
+    // 4 for the heavy feel (2026-09-27, was 3). Set provisionally one below
+    // standard with no data, then CONFIRMED on the task-205 playtest: median 4
+    // hits over 70 cleared runs across all 13 levels, L1 also 4 (6 runs).
+    // (3 was the measured L1 median at the old physics, 2026-09-13.)
+    // Kept at 4 under fewer, bigger hits (layout 10, 2026-10-12): median 4 hits
+    // over 32 cleared runs across 9 levels, L1 3.5 (6 runs).
+    parHits: 4,
     blastBonus: 1.4,
     maxSpeed: 1200,
-    pushMaxSpeed: 785,   // measured human free-swing peak, 2026-09-12
+    // 165 for the heavy feel with the hand limit (2026-10-08, was 785 - the
+    // measured peak at the old physics). Calibration peaks 165 and 164 (layout 5,
+    // handcap 6000) and 139 and 154 (layout 7, the same physics): median 159,
+    // which sits at 96% of 165, the same ratio as standard.
+    pushMaxSpeed: 165,
     color: '#4A5240',
     trimColor: '#7A8A6A',
     outlineColor: '#1E221A',
@@ -50,3 +73,23 @@ export const RAT_VARIANTS = {
     spikes: 0,
   },
 };
+
+/**
+ * Where the tail joins the rat, in rat-local space as a fraction of its radius:
+ * behind (-x) and a little below (+y) the centre. One definition for the rope's
+ * anchor, the spawn layout, the drawing, the bleed and the rigs - it was copied
+ * into about eight places before (audit 2026-12-24).
+ */
+export const TAIL_BASE = Object.freeze({ x: -0.85, y: 0.22 });
+
+/** The tail base in rat-local space for radius `r`. */
+export function tailBaseLocal(r) {
+  return { x: TAIL_BASE.x * r, y: TAIL_BASE.y * r };
+}
+
+/** The tail base in world space for a rat at `pos`, turned by `angle`. */
+export function tailBaseWorld(pos, angle, r) {
+  const { x, y } = tailBaseLocal(r);
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  return { x: pos.x + x * cos - y * sin, y: pos.y + x * sin + y * cos };
+}
