@@ -1,4 +1,4 @@
-import { RAT_VARIANTS } from './rat.js';
+import { RAT_VARIANTS, tailBaseWorld } from './rat.js';
 import { MATERIALS } from './target.js';
 import * as Particles from './particles.js';
 import { GROUND_TOP_INSET } from './physics.js';
@@ -237,12 +237,8 @@ function strokeTaperedTail(pts, r, variant) {
 function drawTail(pivot, body, normalizedSpeed, constraint, variant, ropeBodies) {
   const r = body.plugin.radius;
   const angle = body.angle;
-  const cos = Math.cos(angle), sin = Math.sin(angle);
-
-  // Tail base in body-local space — matches attachString's pointB and drawRat's tail start
-  const baseLocalX = -r * 0.85, baseLocalY = r * 0.22;
-  const ex = body.position.x + baseLocalX * cos - baseLocalY * sin;
-  const ey = body.position.y + baseLocalX * sin + baseLocalY * cos;
+  // Tail base in world space - the rope's anchor (rat.js tailBaseWorld)
+  const { x: ex, y: ey } = tailBaseWorld(body.position, angle, r);
 
   const px = pivot.x, py = pivot.y;
 

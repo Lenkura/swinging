@@ -41,6 +41,34 @@ export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab', 4: 
  */
 export const LAYOUT_VERSION = 11;
 
+/**
+ * Saved high scores are versioned PER LEVEL (audit 2026-12-24). Until then one
+ * global LAYOUT_VERSION keyed them, so retuning any single level deleted every
+ * player's scores on all sixteen. LAYOUT_VERSION still keys telemetry; scores
+ * key on scoreKey(level) instead, which has two parts:
+ *
+ *  - RULES_VERSION: bump it for a change that makes EVERY level play
+ *    differently (physics, the damage curve, hit rules). Every score goes.
+ *  - a level's own `version` (absent = 1): bump it when that one level is
+ *    re-laid or retuned. Only its score goes.
+ *
+ * Either bump is also a LAYOUT_VERSION bump, for telemetry. The level-data
+ * fingerprint test in tests/levels.test.js fails when a level's data changes
+ * and its `version` does not.
+ */
+export const RULES_VERSION = 1;
+
+export function scoreKey(level) {
+  return `${RULES_VERSION}.${level?.version ?? 1}`;
+}
+
+// Saves written before per-level keys carry no `scoreKeys`. One stamped with
+// layout 11 was earned on exactly the levels as they stood when keys arrived,
+// which is key '1.1' for every level; any other layout's scores are dropped,
+// as they always were.
+const PRE_KEY_LAYOUT = 11;
+const PRE_KEY_SCORE_KEY = '1.1';
+
 export const LEVELS = [
   // ─────────────────────────────────────────────
   // ACT 1 — THE SEWER
@@ -719,28 +747,31 @@ export function loadProgress() {
     const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
     const result = {};
+    // A score survives only if it was earned on the level as it plays now:
+    // its recorded key must equal the level's current scoreKey. A retuned
+    // level loses its own score and no other.
+    const keys = raw.scoreKeys && typeof raw.scoreKeys === 'object' && !Array.isArray(raw.scoreKeys)
+      ? raw.scoreKeys : null;
+    const keyOf = id => keys ? keys[id]
+      : (raw.layoutVersion === PRE_KEY_LAYOUT ? PRE_KEY_SCORE_KEY : null);
     if (raw.highScores && typeof raw.highScores === 'object' && !Array.isArray(raw.highScores)) {
-      result.highScores = {};
+      const kept = {};
       for (const [k, v] of Object.entries(raw.highScores)) {
         const id = Number(k);
         const score = Number(v);
-        if (Number.isFinite(id) && Number.isFinite(score) && score >= 0) {
-          result.highScores[id] = score;
+        const level = LEVELS.find(l => l.id === id);
+        if (Number.isFinite(id) && Number.isFinite(score) && score >= 0
+          && level && keyOf(id) === scoreKey(level)) {
+          kept[id] = score;
         }
       }
+      if (Object.keys(kept).length) result.highScores = kept;
     }
+    // Unlock progress is kept across every change - a returning player should
+    // not be sent back to level 1 - but capped, since an old layout's count
+    // need not fit this one.
     if (typeof raw.unlockedLevel === 'number' && Number.isFinite(raw.unlockedLevel)) {
-      result.unlockedLevel = Math.max(1, Math.floor(raw.unlockedLevel));
-    }
-    // A save from another layout: its high scores belong to different levels,
-    // so they go. Unlock progress is kept - a returning player should not be
-    // sent back to level 1 - but capped, since the old layout's count need not
-    // fit this one. A save with no version predates the field: layout 1.
-    if ((raw.layoutVersion ?? 1) !== LAYOUT_VERSION) {
-      delete result.highScores;
-      if (result.unlockedLevel !== undefined) {
-        result.unlockedLevel = Math.min(result.unlockedLevel, LEVELS.length);
-      }
+      result.unlockedLevel = Math.min(Math.max(1, Math.floor(raw.unlockedLevel)), LEVELS.length);
     }
     return result;
   } catch {
@@ -762,6 +793,9 @@ export function saveProgress(levelId, score, { completed = true } = {}) {
   if (score > (data.highScores[levelId] || 0)) data.highScores[levelId] = score;
   data.unlockedLevel = Math.max(data.unlockedLevel || 1, levelId + 1);
   data.layoutVersion = LAYOUT_VERSION;
+  // loadProgress kept only current scores, so every key written is current.
+  data.scoreKeys = Object.fromEntries(Object.keys(data.highScores)
+    .map(id => [id, scoreKey(LEVELS.find(l => l.id === Number(id)))]));
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch {}
 }
 

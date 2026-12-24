@@ -84,7 +84,13 @@ in `localStorage` (`yoyo_dev_runs`, last 100 runs, separate from `yoyo_progress`
 `dev/runs/playtests/<date>.jsonl` and rewrites `dev/runs/playtests/report.md`.
 Nothing to export: at the end of a session, read `report.md`. The folder is
 gitignored by choice — machine-local, so a cleanup loses it; copy anything worth
-keeping into `history/calibration/human-runs-log.csv`.
+keeping into `history/calibration/human-runs-log.csv`. Every row there carries
+`layout_version` and `physics` (the run's `layoutVersion` and its
+`describePhysics` label), so rows from different layouts or settings are never
+pooled by accident. The rows before 2026-12-24 all date from 2026-09-07 to
+09-17: layout 1, recorded before runs stored their settings (`settings unknown`),
+so they say nothing about any level or tuning since. No later human runs were
+copied in.
 
 - **Capture is on only for `npm run serve`.** The gate, batch and A/B rigs start
   the same server with capture off — their runs are accepted and discarded, so bot

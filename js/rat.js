@@ -73,3 +73,23 @@ export const RAT_VARIANTS = {
     spikes: 0,
   },
 };
+
+/**
+ * Where the tail joins the rat, in rat-local space as a fraction of its radius:
+ * behind (-x) and a little below (+y) the centre. One definition for the rope's
+ * anchor, the spawn layout, the drawing, the bleed and the rigs - it was copied
+ * into about eight places before (audit 2026-12-24).
+ */
+export const TAIL_BASE = Object.freeze({ x: -0.85, y: 0.22 });
+
+/** The tail base in rat-local space for radius `r`. */
+export function tailBaseLocal(r) {
+  return { x: TAIL_BASE.x * r, y: TAIL_BASE.y * r };
+}
+
+/** The tail base in world space for a rat at `pos`, turned by `angle`. */
+export function tailBaseWorld(pos, angle, r) {
+  const { x, y } = tailBaseLocal(r);
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  return { x: pos.x + x * cos - y * sin, y: pos.y + x * sin + y * cos };
+}

@@ -3,7 +3,7 @@ import * as Input from './input.js';
 import * as Renderer from './renderer.js';
 import * as Particles from './particles.js';
 import * as UI from './ui.js';
-import { RAT_VARIANTS } from './rat.js';
+import { RAT_VARIANTS, tailBaseWorld } from './rat.js';
 import { LEVELS, getLevel, saveProgress, loadProgress } from './levels.js';
 import { generateCrackPattern, applyDamageCap, hitDamage, isSpikeHit, SPIKE_CAP_FRACTION, MAX_HIT_DAMAGE_FRACTION } from './target.js';
 import { playHit, playShatter, playShieldBlock, playShieldBreak, playBladeGraze, startWhoosh, updateWhoosh, stopWhoosh } from './audio.js';
@@ -510,8 +510,7 @@ function startLevel() {
     const ratY = Physics.getGroundTop() - variant.radius;
     Physics.spawnRat(ratX, ratY, selectedVariant);
     // Tail base in body-local space, matching buildRope's pointB and drawRat.
-    const tailBaseX = ratX - variant.radius * 0.85;
-    const tailBaseY = ratY + variant.radius * 0.22;
+    const { x: tailBaseX, y: tailBaseY } = tailBaseWorld({ x: ratX, y: ratY }, 0, variant.radius);
     // buildRope lays segment 0 (the hand end) at the origin and runs the chain
     // toward the rat, so the origin is the far tip and the direction points back.
     tailTip = { x: tailBaseX + psl, y: tailBaseY };
@@ -643,11 +642,8 @@ function gameLoop(timestamp) {
       bleedTick = 0.1;
       const strength = Math.max(0, bleedTimer / 1.6);
       const r = RAT_VARIANTS[selectedVariant].radius;
-      // Tail base offset, rotated with the body - the same anchor the rope hung
-      // from (physics.js attachRope: -r*0.85, r*0.22).
-      const ca = Math.cos(rat.angle), sa = Math.sin(rat.angle);
-      const bx = rat.position.x + (-r * 0.85) * ca - (r * 0.22) * sa;
-      const by = rat.position.y + (-r * 0.85) * sa + (r * 0.22) * ca;
+      // Tail base, rotated with the body - the same anchor the rope hung from.
+      const { x: bx, y: by } = tailBaseWorld(rat.position, rat.angle, r);
       Particles.emit(bx, by, {
         // Slow and short-lived on purpose: at spray speed the droplets outran
         // the rat and freckled the whole arena, which read as dust rather than

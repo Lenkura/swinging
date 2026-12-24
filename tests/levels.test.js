@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { getLevel, saveProgress, loadProgress, LEVELS, MECHANICS, levelMechanics, LAYOUT_VERSION } from '../js/levels.js'
+import { getLevel, saveProgress, loadProgress, LEVELS, MECHANICS, levelMechanics, LAYOUT_VERSION, RULES_VERSION, scoreKey } from '../js/levels.js'
 import { SHIELD_TIERS, BLADE_TIERS, MAX_OBSERVED_CONTACT_SPEED, MAX_OBSERVED_ZONED_CONTACT_SPEED, MATERIALS, resolveShieldTier } from '../js/target.js'
-import { RAT_VARIANTS } from '../js/rat.js'
+import { RAT_VARIANTS, TAIL_BASE } from '../js/rat.js'
 
 const SAVE_KEY = 'yoyo_progress'
 
@@ -196,9 +196,41 @@ describe('saveProgress', () => {
     expect(loadProgress().unlockedLevel).toBe(LEVELS.length)
   })
 
-  it('keeps high scores from a save of the current layout', () => {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ highScores: { 4: 2500 }, unlockedLevel: 7, layoutVersion: LAYOUT_VERSION }))
+  it('keeps high scores from a layout-11 save written before per-level keys', () => {
+    // Layout 11 is when keys arrived: its scores were earned on today's levels.
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ highScores: { 4: 2500 }, unlockedLevel: 7, layoutVersion: 11 }))
     expect(loadProgress().highScores[4]).toBe(2500)
+  })
+
+  // Per-level score versions (audit 2026-12-24): retuning one level must cost
+  // that level's score only, not every score in the save.
+  it('records the key each score was earned under', () => {
+    saveProgress(3, 1200)
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY))
+    expect(saved.scoreKeys).toEqual({ 3: scoreKey(getLevel(3)) })
+  })
+
+  it('a retuned level loses its own score and no other', () => {
+    const stale = `${RULES_VERSION}.0`   // as if L2's version had since moved on
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      highScores: { 1: 1000, 2: 2000 }, scoreKeys: { 1: scoreKey(getLevel(1)), 2: stale },
+      unlockedLevel: 3, layoutVersion: LAYOUT_VERSION + 5,
+    }))
+    const data = loadProgress()
+    expect(data.highScores).toEqual({ 1: 1000 })
+    expect(data.unlockedLevel).toBe(3)
+  })
+
+  it('a rules change drops every score', () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      highScores: { 1: 1000 }, scoreKeys: { 1: `${RULES_VERSION - 1}.1` }, layoutVersion: LAYOUT_VERSION,
+    }))
+    expect(loadProgress().highScores).toBeUndefined()
+  })
+
+  it('drops a score for a level id that no longer exists', () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ highScores: { 99: 1000 }, scoreKeys: { 99: '1.1' } }))
+    expect(loadProgress().highScores).toBeUndefined()
   })
 
   it('a save after migration keeps the unlock and records only new scores', () => {
@@ -258,8 +290,8 @@ describe('level blade authoring', () => {
       if (!l.blades) continue
       const psl = l.pushStringLength || l.stringLength
       const ratX = l.pivot.x * W
-      const left = Math.min(...radii.map(r => ratX - r * 0.85)) - MARGIN
-      const right = Math.max(...radii.map(r => ratX - r * 0.85 + psl)) + MARGIN
+      const left = Math.min(...radii.map(r => ratX + TAIL_BASE.x * r)) - MARGIN
+      const right = Math.max(...radii.map(r => ratX + TAIL_BASE.x * r + psl)) + MARGIN
       const top = GROUND_TOP - psl
       for (const b of l.blades) {
         const a = (b.angle || 0) * Math.PI / 180
@@ -275,6 +307,40 @@ describe('level blade authoring', () => {
   it('a dull blade lets more speed through than a sharp one', () => {
     // The look is the promise: whatever looks duller must never cut sooner.
     expect(BLADE_TIERS.dull.cutSpeed).toBeGreaterThan(BLADE_TIERS.sharp.cutSpeed)
+  })
+})
+
+describe('level score versions', () => {
+  // Each level's data, fingerprinted with the `version` it ships at. When a
+  // level's data changes this fails: bump that level's `version` (its saved
+  // score no longer applies) AND LAYOUT_VERSION (telemetry), then update its
+  // row here. A change that only edits comments does not trip it.
+  const FINGERPRINTS = {
+    1: [1, '1588933a'], 2: [1, '8cb0e210'], 3: [1, '0831b428'], 4: [1, '379a308f'],
+    5: [1, 'eb25201b'], 6: [1, '9d7e946d'], 7: [1, '48ed5b58'], 8: [1, '41d38494'],
+    9: [1, 'a23a9fd5'], 10: [1, '3622b171'], 11: [1, '934eb774'], 12: [1, '13fb6db4'],
+    13: [1, '8f491a2c'], 14: [1, '97fb920f'], 15: [1, '606d4d99'], 16: [1, 'af4ccf6a'],
+  }
+  const fnv = s => {
+    let h = 0x811c9dc5
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0 }
+    return h.toString(16).padStart(8, '0')
+  }
+
+  it('every level has a fingerprint row', () => {
+    expect(LEVELS.map(l => String(l.id)).sort()).toEqual(Object.keys(FINGERPRINTS).sort())
+  })
+
+  it('a level whose data changed has had its version bumped', () => {
+    for (const l of LEVELS) {
+      const { version, ...rest } = l
+      const [shippedVersion, shippedHash] = FINGERPRINTS[l.id]
+      const hash = fnv(JSON.stringify(rest))
+      if (hash !== shippedHash) {
+        expect(version ?? 1, `L${l.id} changed (${hash}) - bump its version and LAYOUT_VERSION, then update FINGERPRINTS`)
+          .toBeGreaterThan(shippedVersion)
+      }
+    }
   })
 })
 
@@ -383,11 +449,11 @@ describe('level movement zones', () => {
     top: z.y * H, bottom: (z.y + z.h) * H,
   })
 
-  // Mirrors startLevel: rat at pivot.x resting on the ground, tail base 0.85r
+  // Mirrors startLevel: rat at pivot.x resting on the ground, tail base at TAIL_BASE
   // to its left, tip one rope-length beyond that.
   const grabPoint = (level, radius) => ({
-    x: level.pivot.x * W - radius * 0.85 + (level.pushStringLength || level.stringLength),
-    y: GROUND_TOP - radius + radius * 0.22,
+    x: level.pivot.x * W + TAIL_BASE.x * radius + (level.pushStringLength || level.stringLength),
+    y: GROUND_TOP - radius + TAIL_BASE.y * radius,
   })
 
   it('there are zoned levels to check', () => {

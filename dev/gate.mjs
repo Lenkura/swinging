@@ -15,6 +15,8 @@ import { startServer } from './serve.mjs';
 // Safe to import in Node: levels.js has no module-scope dependencies, and its
 // localStorage use is inside functions this never calls.
 import { LEVELS } from '../js/levels.js';
+import { SHIPPED_PHYSICS, describePhysics } from '../js/dev/settings.js';
+import { TAIL_BASE } from '../js/rat.js';
 
 const headed = process.argv.includes('--headed');
 const FIXED_DT = 1 / 60;
@@ -166,7 +168,7 @@ const t0 = Date.now();
   // The rat now starts on the ground and must be picked up by the tail before
   // the game will run at all, so the non-dev path has to perform the grab. The
   // position is computable rather than observed because the pre-grab pose is
-  // frozen (physics.js freezeForGrab): rat at pivot.x, tail base 0.85r to its
+  // frozen (physics.js freezeForGrab): rat at pivot.x, tail base at rat.js TAIL_BASE, to its
   // left, tip one rope-length beyond that. This path has no harness to ask.
   // Derived from the level data rather than copied from it. These were once
   // hardcoded as 0.22 / 130, and re-laying Act 1 silently invalidated them -
@@ -174,8 +176,8 @@ const t0 = Date.now();
   // of a value the artifact already holds is a copy that will drift.
   const L1 = LEVELS.find(l => l.id === 1);
   const RAT_R = 18, GROUND_INSET = 40;   // standard variant; drawGround's inset
-  const tipX = L1.pivot.x * 1100 - RAT_R * 0.85 + (L1.pushStringLength || L1.stringLength);
-  const tipY = 620 - GROUND_INSET - RAT_R + RAT_R * 0.22;
+  const tipX = L1.pivot.x * 1100 + TAIL_BASE.x * RAT_R + (L1.pushStringLength || L1.stringLength);
+  const tipY = 620 - GROUND_INSET - RAT_R + TAIL_BASE.y * RAT_R;
   // The hint bar is the grab's direct, deterministic evidence: READY shows the
   // pick-up prompt, and beginSwinging replaces it with the level's hint.
   const readHint = () => page.evaluate(() => document.getElementById('hint-text')?.textContent ?? '');
@@ -321,6 +323,17 @@ const t0 = Date.now();
     }
     const s = doc.summary;
     check('run completes', !res.timedOut, `${s.timeToClearS}s`);
+    // The game's own defaults (SHIPPED_HEFT, ROPE_SEGMENTS, ...) and the table
+    // telemetry labels runs by (SHIPPED_PHYSICS) are two definitions of
+    // "shipped". The gate runs at the defaults, so its runs must read as
+    // shipped - and record every knob - or the table has drifted and runs on
+    // new physics would be pooled with the old (audit 2026-12-24).
+    {
+      const missing = Object.keys(SHIPPED_PHYSICS).filter(k => k !== 'tug' && !(k in (doc.physics || {})));
+      const label = describePhysics(doc.physics);
+      check('defaults match SHIPPED_PHYSICS', label === 'shipped' && missing.length === 0,
+        missing.length ? `not recorded: ${missing.join(', ')}` : label);
+    }
     // A blade case may end either way; everything shatter-specific is then
     // skipped rather than failed, and the blade rule is asserted instead.
     const lostToBlade = Boolean(c.bladeRule) && s.outcome === 'FAILED';

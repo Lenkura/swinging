@@ -245,7 +245,8 @@ way, and the file named has the reason:
 - **A level with both a `handZone` and shields must declare `shieldSpeedScale`**, and **no
   blade may lie over the starting tail**. *(adding-content)*
 - **Bump `LAYOUT_VERSION` whenever a level id stops meaning the same level, or a level stops
-  *playing* the same** — telemetry and saved scores both key on the id. *(mechanics: Progress)*
+  *playing* the same** — telemetry keys on the id. Saved scores key per level: also bump that
+  level's `version`, or `RULES_VERSION` for a game-wide change. *(mechanics: Progress)*
 - **The damage curve is a tuning group, not a lone constant:** `DAMAGE_INTENSITY_SCALE`,
   `SHAKE_GATE` and `SHAKE_DIVISOR` are re-derived in the same commit as any curve change.
   *(mechanics: HP system)*

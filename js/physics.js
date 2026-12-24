@@ -1,5 +1,5 @@
 import { MATERIALS, generateCrackPattern, resolveShieldTier, resolveBladeTier, wedgeVerts } from './target.js';
-import { RAT_VARIANTS } from './rat.js';
+import { RAT_VARIANTS, tailBaseLocal, tailBaseWorld } from './rat.js';
 
 const { Engine, Bodies, Body, Composite, Constraint, Events, World, Query } = Matter;
 
@@ -622,11 +622,7 @@ function enforceTautRope() {
   }
 
   // Tail base in world space - the same offset buildRope's last constraint uses.
-  const r = ratBody.plugin.radius;
-  const cos = Math.cos(ratBody.angle), sin = Math.sin(ratBody.angle);
-  const bx = -r * 0.85, by = r * 0.22;
-  const baseX = ratBody.position.x + bx * cos - by * sin;
-  const baseY = ratBody.position.y + bx * sin + by * cos;
+  const { x: baseX, y: baseY } = tailBaseWorld(ratBody.position, ratBody.angle, ratBody.plugin.radius);
   const last = ropeBodies[ropeBodies.length - 1];
   const dx = baseX - last.position.x, dy = baseY - last.position.y;
   const d = Math.hypot(dx, dy);
@@ -653,10 +649,7 @@ function enforceTautRope() {
 export function getRopeStretch() {
   if (!stringConstraint || !ratBody || ropeBodies.length < 2 || !ropeRestLength) return null;
   const hand = stringConstraint.pointA;
-  const r = ratBody.plugin.radius;
-  const cos = Math.cos(ratBody.angle), sin = Math.sin(ratBody.angle);
-  const baseX = ratBody.position.x + (-r * 0.85) * cos - (r * 0.22) * sin;
-  const baseY = ratBody.position.y + (-r * 0.85) * sin + (r * 0.22) * cos;
+  const { x: baseX, y: baseY } = tailBaseWorld(ratBody.position, ratBody.angle, ratBody.plugin.radius);
   let path = Math.hypot(ropeBodies[0].position.x - hand.x, ropeBodies[0].position.y - hand.y);
   for (let i = 1; i < ropeBodies.length; i++) {
     const a = ropeBodies[i - 1].position, b = ropeBodies[i].position;
@@ -810,7 +803,7 @@ export function attachString(pivotX, pivotY, length, stiffness = 1.0) {
   stringConstraint = Constraint.create({
     pointA: { x: pivotX, y: pivotY },
     bodyB: ratBody,
-    pointB: { x: -r * 0.85, y: r * 0.22 },
+    pointB: tailBaseLocal(r),
     length,
     stiffness,
     damping: 0.0,
@@ -935,7 +928,7 @@ export function buildRope(originX, originY, length, segments = 10, stiffness = r
   ropeConstraints.push(Constraint.create({
     bodyA: ropeBodies[ropeBodies.length - 1],
     bodyB: ratBody,
-    pointB: { x: -r * 0.85, y: r * 0.22 },
+    pointB: tailBaseLocal(r),
     length: 0,
     stiffness,
     damping: 0,
