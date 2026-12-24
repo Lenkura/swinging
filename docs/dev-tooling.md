@@ -99,7 +99,8 @@ copied in.
   records telemetry but never writes `yoyo_progress`, so testing on your own
   browser cannot raise your scores or unlocks.
 - **Ceilings are counted, not silent.** A run keeps at most 5000 hit records, 10
-  minutes of the 20 Hz series and 250 grazes per blade; the page keeps 200 errors.
+  minutes of the 20 Hz series, 250 grazes per blade and 200 captured errors
+  (`summary.errors` stays the full count).
   Anything past a ceiling is counted in `summary.dropped` (`hits`, `series`,
   `grazes`), which is absent when nothing was dropped. A run the capture route
   refuses (400, 413, 500) logs a console warning; it is still in `localStorage`.

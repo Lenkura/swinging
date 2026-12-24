@@ -44,13 +44,13 @@ const SERIES_HZ = 20;                    // downsample the frame series for stor
 // ceiling is counted in the summary's `dropped`, never discarded silently.
 const MAX_HITS_PER_RUN = 5000;           // hits array: damage, grazes, bumpers, skips
 const MAX_SERIES_POINTS = 12000;         // 10 minutes at SERIES_HZ
-const MAX_CAPTURED_ERRORS = 200;         // page-wide, across runs
+const MAX_CAPTURED_ERRORS = 200;         // per run: startRun clears the list
 
 let run = null;          // the run in progress, or null
 let meta = {};           // extra fields injected by a runner (git commit, bot policy...)
 let errorsHooked = false;
 const capturedErrors = [];
-let errorsDropped = 0;   // errors past MAX_CAPTURED_ERRORS, still counted
+let errorsDropped = 0;   // errors past MAX_CAPTURED_ERRORS this run, still counted
 
 function captureError(entry) {
   if (capturedErrors.length < MAX_CAPTURED_ERRORS) capturedErrors.push(entry);
@@ -112,6 +112,7 @@ export function setMeta(extra) {
 export function startRun({ level, levelName, variant, source = 'human', seed = null, physics = null }) {
   hookErrors();
   capturedErrors.length = 0;
+  errorsDropped = 0;   // reset with the list, or one noisy run inflates every later run's count
   run = {
     schemaVersion: SCHEMA_VERSION,
     startedAt: new Date().toISOString(),
@@ -399,7 +400,7 @@ export function snapshot() {
     yanks: run.yanks,
     lastSpeed: run._speeds.length ? round(run._speeds[run._speeds.length - 1]) : 0,
     totalDamage: round(run.hits.reduce((a, h) => a + (h.damage || 0), 0)),
-    errors: capturedErrors.length,
+    errors: capturedErrors.length + errorsDropped,
   };
 }
 
