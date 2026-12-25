@@ -1,0 +1,21 @@
+{
+  "instruments": [
+    {
+      "name": "bot-batch",
+      "command": "node dev/run-batch.mjs --runs 24 --levels 1,4,7,8,11,12 --fixed-dt",
+      "measures": "seeded bot games on the gate's six levels, both variants: hits and time to clear, p50 speed, damage, shatter rate, errors",
+      "watch": [ "js", "index.html", "dev/run-batch.mjs", "dev/serve.mjs" ],
+      "budget": { "pattern": "runs with errors\\s+(\\d+)", "max": 0 },
+      "limits": "bot swings, not a person's: for regression and A/B only, never calibration (docs/dev-tooling.md); peak speed is the bot's opening move - compare p50 speed, hits and clear time; fixed dt, so frame timing is not real time",
+      "timeout_seconds": 600
+    },
+    {
+      "name": "shots",
+      "command": "node dev/shots.mjs",
+      "measures": "screenshots of Level 1's damage states and shatter, both variants, into history/screenshots/ for a person to look at",
+      "watch": [ "js", "css", "index.html", "dev/shots.mjs", "dev/serve.mjs" ],
+      "limits": "pictures, not assertions: nothing checks them, a person must look; Level 1 only",
+      "timeout_seconds": 600
+    }
+  ]
+}
