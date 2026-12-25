@@ -145,7 +145,7 @@ export function initDev(injected) {
     async runBot({
       level = 1, variant = 'standard', seed = 1, policy = 'pump',
       timeoutMs = 60000, policyOpts = {}, source = 'bot', fixedDt = null,
-      yankEvery = 0,   // seconds between yanks; 0 = never. Used by the exploit check.
+      yankEvery = 0,   // simulated seconds between yanks; 0 = never. Used by the exploit check.
       // Max hand speed, px per SECOND, until it first reaches its target; 0 = old
       // teleport. 1440 is the old 24 px per frame at 60 Hz, so 60 Hz runs are
       // unchanged. It was per frame until 2026-12-25 (task 239): at 1/165 s that
@@ -184,6 +184,15 @@ export function initDev(injected) {
       // The step this frame's physics will take: the fixed dt, or - like
       // main.js's game loop - the frame's own elapsed time, capped at 0.05 s.
       let lastFrameAt = null;
+      // The bot's clock: the sum of those steps, so the yank schedule and the
+      // policy's `t` advance with the simulation, not the wall. Until 2026-12-26
+      // (task 176) both read performance.now(), so at a fixed dt the frame a yank
+      // landed on depended on how fast the page ran: the gate's L12 seed 7 case
+      // yanked on frame 92 on a fresh page and 91 on one that had run the earlier
+      // cases, and flipped FAILED -> SHATTER (CPU throttling alone reproduces it).
+      // It counts hit-stop frames too, as the old clock did; only the deadline
+      // below stays on the wall, because it bounds a run rather than steering it.
+      let botClock = 0;
       // 1px of slack: the clamp puts the hand exactly ON the edge, and float
       // round-off must not count as leaving.
       const ZONE_SLACK = 1;
@@ -200,10 +209,11 @@ export function initDev(injected) {
       await new Promise(resolve => {
         function frame() {
           const now = performance.now();
-          const elapsedS = (now - t0) / 1000;
           const frameDt = fixedDt !== null ? fixedDt
             : lastFrameAt === null ? 1 / 60 : Math.min((now - lastFrameAt) / 1000, 0.05);
           lastFrameAt = now;
+          botClock += frameDt;
+          const elapsedS = botClock;
           const st = deps.getState();
 
           // The run is over when telemetry stops recording (showResult fired)

@@ -159,6 +159,7 @@ silently and measures neither.
 | `dev/report-core.mjs`, `dev/report.mjs` | Pure playtest grouping/formatting, and its CLI (`npm run report`). |
 | `dev/gate.mjs`, `dev/run-batch.mjs`, `dev/ab.mjs`, `dev/shots.mjs`, `dev/smoke.mjs` | The Node-side rigs (Playwright, `npm install`). `ab.mjs` and `smoke.mjs` have no npm script: run them with `node`. |
 | `dev/rate-probe.mjs` | Frame-rate probe (task 239): 12 hand paths defined in seconds at 1/60 s and 1/165 s, paired, with a verdict; `--target off` removes contacts. Run with `node`. One path moves ~2x with its start - read the paired verdict, never one path. |
+| `dev/pace-probe.mjs` | Pace probe (task 176): plays gate cases on a normal and a CPU-throttled page and checks they match frame for frame; `--history` runs the gate's earlier cases first. Run with `node`; exits 1 on any difference. |
 
 `main.js` holds the seam: the dev flag, a dynamic import, no-op telemetry call
 sites, and an `initDev({...})` at the bottom that **injects** its module-scope
@@ -175,6 +176,17 @@ internals into the harness rather than leaking them onto `window`.
   physics steps on the real `dt`. Pass `--fixed-dt` (or `fixedDt: 1/60`) for
   exact reproducibility, at the cost of no longer measuring real-time
   behaviour. The gate uses fixed dt; the batch defaults to real.
+- **At fixed dt, nothing that steers a run may read the wall clock.** `runBot`
+  timed its yanks (`yankEvery`) and the policy's `t` by `performance.now()` until
+  2026-12-26 (task 176), so the frame a yank landed on followed how fast the page
+  ran: the gate's L12 seed 7 case yanked a frame earlier after the earlier cases
+  and flipped FAILED → SHATTER, moving the gate between 145 and 151 checks (the 6
+  shatter-only checks). Both now read the bot's clock, the sum of its frame steps.
+  Only the run deadline stays on the wall. `node dev/pace-probe.mjs` (the
+  `pace-probe` instrument) guards it: the same case at normal speed and
+  CPU-throttled must match frame for frame. A run that ends by timing out (the
+  gate's L11 case can) still depends on machine speed - read it as a timeout, not
+  a result.
 - **The gate asserts positive invariants, not the absence of crashes.** Stubbing
   out target spawning throws no error at all and still fails 9 checks — a
   crash-only smoke run would pass it.

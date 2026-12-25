@@ -1,0 +1,3 @@
+IDENTICAL  L12 standard seed 7: normal FAILED, 3 hits | 6x throttled after the gate cases FAILED, 3 hits
+IDENTICAL  L1 standard seed 42: normal SHATTER, 4 hits | 6x throttled after the gate cases SHATTER, 4 hits
+pace probe: 2/2 identical, differing 0, page errors 0

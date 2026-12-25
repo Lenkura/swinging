@@ -25,6 +25,15 @@
       "budget": { "pattern": "page errors (\\d+)", "max": 0 },
       "limits": "scripted circles, not a person's swing; Level 1 only; one path moves ~2x with its start, so read the paired verdict, never one path; --glide frame reproduces the old per-frame bot glide, whose start-up peak measures the harness, not the physics",
       "timeout_seconds": 900
+    },
+    {
+      "name": "pace-probe",
+      "command": "node dev/pace-probe.mjs --history",
+      "measures": "whether a fixed-dt bot run depends on page speed: the gate's L12 s7 and L1 s42 cases on a normal page and on a 6x CPU-throttled page that first ran the gate's earlier cases, compared frame for frame (task 176)",
+      "watch": [ "js/main.js", "js/dev/harness.js", "js/dev/bot.js", "dev/pace-probe.mjs", "dev/serve.mjs" ],
+      "budget": { "pattern": "differing (\\d+)", "max": 0 },
+      "limits": "two cases, not the whole gate; throttling stands in for a busy page, so a cause that only a long session produces could still slip past; the run deadline is wall clock by design, so a case that ends by timing out may legitimately differ",
+      "timeout_seconds": 900
     }
   ]
 }

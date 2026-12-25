@@ -18,8 +18,8 @@
 // 1440 px/s at any rate; 'frame' is the pre-2026-12-25 behaviour, 24 px per
 // FRAME, kept to reproduce the artefact it caused (28 vs 80 start-up peaks).
 //
-// The policy ignores the seed. Each run gets a fresh page: fixed-dt bot runs
-// are not independent of earlier runs on the same page (task 176). Results go
+// The policy ignores the seed. Each run gets a fresh page; that was needed until
+// task 176 moved runBot's yank clock off the wall (2026-12-26). Results go
 // to a new folder under dev/runs/rate-probe/ (gitignored). Speeds are Matter's
 // units, px per 60 Hz step.
 
