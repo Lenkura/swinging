@@ -1239,5 +1239,14 @@
     "outcome": "handcap in px/s (advanceHand(dt/1000) per sub-step), getPivotTarget, handcap in the run's physics block and SHIPPED_PHYSICS (hand was 0 in all 234 runs that recorded it, so nothing lost). Verified: vitest 180/180, gate 119/119; no-knob seeded runs identical to the digit (6 trajectories, 18 runs); handcap=1000 gave 985 px/s at a 1/60 step and 1000 at 1/165 (same within 60 Hz's coarser steps); off-canvas re-entry with a real mouse: 980px jump with no limit (the reported snap reproduced), 75px glide at 1500 px/s.",
     "context": "The player reported two snaps on 2026-09-28: 'slow to start, then snaps to catch up' (the heavy rat lags the hand until the taut tail yanks it along in one step) and a snap when the pointer leaves the canvas and re-enters from another side (the hand teleports). Both are the hand moving further per frame than the rat can follow. The player chose (b): a flick is limited, speed comes from winding up. Off by default until the player picks a value. Verify: vitest; seeded runs with no knob identical to the digit; handcap=1000 moves the hand the same px per SECOND at 1/60 and 1/165 steps; off-canvas re-entry glides.",
     "archived_date": "2026-12-25"
+  },
+  {
+    "id": 212,
+    "task": "Hand-speed telemetry (pointerSpeed, handSpeed in px/s; handCappedPct) and report columns",
+    "status": "completed",
+    "completed_date": "2026-09-29T10:30:00",
+    "outcome": "summary.pointerSpeed / handSpeed (px/s, from each frame's dt) and handHeldPct (frames the hand was >1px behind the pointer); report columns 'pointer p90 px/s' and 'hand held %' (missing, not zero, for older runs). Verified: vitest 182/182 (2 new); live bot L1 runs - no limit: held 0%; handcap 1500: held 22%, hand max exactly 1500 px/s while the bot's pointer reached 13,256; physics block records handcap; no leftover fields, no page errors.",
+    "context": "No telemetry has ever recorded hand speed, so the limit is chosen by feel with the numbers alongside (player's choice). Additive summary fields, no schema bump. Verify: report Vitest cases; a bot run with the limit on records handCappedPct > 0, off records 0; gate green.",
+    "archived_date": "2026-12-25"
   }
 ]
