@@ -195,7 +195,10 @@
       "id": 242,
       "task": "Simplification cuts (audit 2026-12-24, group 13; details in history/summonsmarts-audit-2026-12-24.md). Hold: delete dead spinAccum (main.js), renderer.resize, the IDLE_ARMED check (renderer.js), rat.js maxSpeed/spikes/desc (desc is also misleading next to index.html's picker text); import SPINUP_SPEEDS into calibrate.js from telemetry.js; drop the unread initDev setter wrappers; merge spawnTargets' three shape branches; one layer() helper for the ~15 audio chains (listen-through needed). Do not hold until checked: rope=0 path (dev/ab.mjs runs it, old captures carry the label), subs/segcap knobs (harness calls setSubSteps), maxCombo and the CRACK/SURVIVE classes (run-batch.mjs and the telemetry schema read maxCombo), getRatSweepCount (dev/runs/cage-trace.mjs). Verify: vitest and gate green; game plays and sounds the same",
       "priority": "low",
-      "status": "pending"
+      "status": "in_progress",
+      "notes": [
+        "2026-12-25: non-audio cuts done on swinging/refactor/audit-simplification-cuts - deleted spinAccum (main.js), renderer.resize and the IDLE_ARMED check (renderer.js), rat.js maxSpeed/spikes/desc, the six unread initDev wrappers (setHeft/getHeft/setDrag/getDrag/setTaut/getTaut; harness reads Physics directly); calibrate.js imports SPINUP_SPEEDS from telemetry.js; spawnTargets builds one options object for all three shapes (-50 lines net). Each removed name grepped first: no other reader in js/, dev/, tests/ or docs. Verified: vitest 230/230, gate 151/151, and seed-7 bot runs on all 16 levels gave identical summaries on main and the branch (14 finished, covering wedge L5/L14, circle L1/L11/L15 and rectangles; L6 and L10 timed out on both). Left: the audio layer() helper, which needs a listen-through by the player; the do-not-hold cuts stay as they were."
+      ]
     },
     {
       "id": 243,

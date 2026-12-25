@@ -52,11 +52,6 @@ export function init(canvasEl) {
   canvasH = canvas.height;
 }
 
-export function resize(w, h) {
-  canvasW = w;
-  canvasH = h;
-}
-
 export function updateTrail(x, y, maxLen = TRAIL_MAX) {
   trail.push({ x, y });
   if (trail.length > maxLen) trail.shift();
@@ -107,7 +102,7 @@ export function draw({
   // In READY the rope exists but nothing holds it - the tail lies on the ground
   // waiting to be grabbed - so it has to draw despite there being no anchor.
   const showTail = yoyoBody && (
-    (stringConstraint && (state === 'SWINGING' || state === 'IDLE_ARMED')) ||
+    (stringConstraint && state === 'SWINGING') ||
     (state === 'READY' && !!ropeBodies?.length)
   );
   // A drawn tail sits behind the scenery; a physical rope must sit in front of

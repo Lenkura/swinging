@@ -1107,68 +1107,38 @@ export function spawnTargets(levelTargets, shieldSpeedScale = 1) {
       throw new Error(`Unknown material "${td.material}" - expected one of ${Object.keys(MATERIALS).join(', ')}`);
     }
 
+    // One set of options for every shape; only the body and its size fields differ.
+    const wedge = td.shape === 'wedge';
+    const options = {
+      isStatic: true,
+      label: 'target',
+      restitution: material.restitution,
+      friction: 0.5,
+      collisionFilter: { category: CAT.TARGET, mask: MASK.TARGET },
+      plugin: {
+        materialKey: td.material,
+        cracked: false,
+        crackPattern: null,
+        fragmentsSpawned: false,
+        // A wedge is never a shield: its point is the armour.
+        isShield: wedge ? false : (td.isShield || false),
+        breakSpeed: wedge ? 0 : (td.breakSpeed || 0),
+        movement: makeMovementPlugin(td.movement, x, y),
+      },
+    };
     let body;
-    if (td.shape === 'wedge') {
+    if (wedge) {
       // An angle-rewarding target: blunt open face, armoured point. The shape
       // is convex on purpose - Matter falls back to poly-decomp for concave
       // vertex sets, and that library was deleted in task 100 (2026-09-19).
-      body = Bodies.fromVertices(x, y, [wedgeVerts(td.size, td.spikeDir)], {
-        isStatic: true,
-        label: 'target',
-        restitution: material.restitution,
-        friction: 0.5,
-        collisionFilter: { category: CAT.TARGET, mask: MASK.TARGET },
-        plugin: {
-          materialKey: td.material,
-          cracked: false,
-          crackPattern: null,
-          width: td.size,
-          height: td.size,
-          fragmentsSpawned: false,
-          isShield: false,
-          breakSpeed: 0,
-          spikeDir: td.spikeDir,
-          movement: makeMovementPlugin(td.movement, x, y),
-        },
-      });
+      Object.assign(options.plugin, { width: td.size, height: td.size, spikeDir: td.spikeDir });
+      body = Bodies.fromVertices(x, y, [wedgeVerts(td.size, td.spikeDir)], options);
     } else if (td.shape === 'circle') {
-      body = Bodies.circle(x, y, td.r, {
-        isStatic: true,
-        label: 'target',
-        restitution: material.restitution,
-        friction: 0.5,
-        collisionFilter: { category: CAT.TARGET, mask: MASK.TARGET },
-        plugin: {
-          materialKey: td.material,
-          cracked: false,
-          crackPattern: null,
-          isCircle: true,
-          radius: td.r,
-          fragmentsSpawned: false,
-          isShield: td.isShield || false,
-          breakSpeed: td.breakSpeed || 0,
-          movement: makeMovementPlugin(td.movement, x, y),
-        },
-      });
+      Object.assign(options.plugin, { isCircle: true, radius: td.r });
+      body = Bodies.circle(x, y, td.r, options);
     } else {
-      body = Bodies.rectangle(x, y, td.w, td.h, {
-        isStatic: true,
-        label: 'target',
-        restitution: material.restitution,
-        friction: 0.5,
-        collisionFilter: { category: CAT.TARGET, mask: MASK.TARGET },
-        plugin: {
-          materialKey: td.material,
-          cracked: false,
-          crackPattern: null,
-          width: td.w,
-          height: td.h,
-          fragmentsSpawned: false,
-          isShield: td.isShield || false,
-          breakSpeed: td.breakSpeed || 0,
-          movement: makeMovementPlugin(td.movement, x, y),
-        },
-      });
+      Object.assign(options.plugin, { width: td.w, height: td.h });
+      body = Bodies.rectangle(x, y, td.w, td.h, options);
     }
     Composite.add(world, body);
     targetBodies.push(body);

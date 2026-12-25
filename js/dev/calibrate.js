@@ -15,6 +15,7 @@
 
 import * as Physics from '../physics.js';
 import * as Telemetry from './telemetry.js';
+import { SPINUP_SPEEDS } from './telemetry.js';
 import { RAT_VARIANTS } from '../rat.js';
 import { measureSpinUp } from './spinup.js';
 import * as UI from '../ui.js';
@@ -26,9 +27,7 @@ import * as UI from '../ui.js';
 const CALIBRATION_HINT = 'Calibration: nothing to hit - swing freely, as hard as you can.';
 
 // Spin-up (task 191): swings and seconds from the start of the run to each of
-// these speeds. ABSOLUTE speeds, so runs at different heft/drag settings are
-// compared on the same bar - see spinup.js for why never a fraction of peak.
-const SPINUP_SPEEDS = [50, 100, 200, 400];
+// SPINUP_SPEEDS, the same bar telemetry measures every run against.
 
 const spinLine = r => `to ${String(r.speed).padStart(3)}    `
   + (r.reached ? `${r.swings.toFixed(1).padStart(4)} swings  ${r.t.toFixed(1).padStart(5)}s` : '   -');
