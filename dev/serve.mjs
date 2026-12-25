@@ -172,6 +172,13 @@ export function startServer(port = 0, root = PROJECT_ROOT, { capture = false, ca
       handleTelemetry(req, res, capture, captureDir);
       return;
     }
+    // The game only ever reads files. Any other method on a static path is a
+    // mistake or a probe, and answering it as a GET would hide either.
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+      req.resume();
+      return;
+    }
     const rel = normalize(urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, ''));
     // normalize() collapses traversal; anything still climbing out is refused.
     // So is any dot segment (.git, .gitignore, .claude): the game serves none,
@@ -185,8 +192,9 @@ export function startServer(port = 0, root = PROJECT_ROOT, { capture = false, ca
       res.writeHead(200, {
         'Content-Type': MIME[extname(rel).toLowerCase()] || 'application/octet-stream',
         'Cache-Control': 'no-store',  // a stale module between runs would be a nightmare to debug
+        'X-Content-Type-Options': 'nosniff',  // serve each file only as its own type
       });
-      res.end(body);
+      res.end(req.method === 'HEAD' ? undefined : body);
     } catch {
       res.writeHead(404, { 'Content-Type': 'text/plain' }).end('not found');
     }

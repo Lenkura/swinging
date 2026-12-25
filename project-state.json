@@ -5,7 +5,7 @@
   "last_session_date": "2026-09-18",
   "last_session_summary_path": "history/session-008-summary.md",
   "last_solution_architect_review": null,
-  "current_activity": "2026-12-24: task 240 (accessibility/UI pass) done on swinging/fix/accessibility-ui-pass, awaiting merge. Not checked: a real screen reader (NVDA/VoiceOver) pass - only the ARIA attributes were verified. Next: merge it, then decide 239 and 241 item 1. || 2026-12-24: whole-project audit done and merged (history/summonsmarts-audit-2026-12-24.md; groups 1-9 and 11 fixed, 10/12/13 filed as 240-242). Next: decide 239 (taut tug frame rate) and 241 item 1 (minimum hit speed) - both change play; then 238 (build L17-19). Unverified: the report's hand checks 6-11 on existing captures. You: prune the pending list; re-run Install-FrameworkLite.ps1. || 2026-11-16: 237 done - bumper contacts (rat events, tail count) and moving-target drift recorded, report column 'bumper touched', gate 146/146. Next: 238, build L17-19 per the 2026-11-15 design. || 2026-11-15: Batch 2 (235) designed - pairs judged on the play pattern they force; build split into 237 (bumper + drift telemetry, first) and 238 (L17-19). || 2026-10-21: Phase 2 mixed levels (item 173) in progress on branch swinging/feat/phase-2-mixed-levels, designed 2026-10-14. Current: task 234 round 2 - replay L14 (medium panel) and L15 (smaller drift, bigger bumper) on layout 11, >=5 runs each; L16 kept. Then 235 (batch 2). Standing values: layout 11; damage rule speed^3, no combo, cap 50% (227); shake gate 54, re-derived from layout-10 hits; par 5/4; handcap 6000 default; taut 1.25; heft 25 / drag 1.5 is the heavy feel; blade tiers per 223-225, dull blade 140. Gate last green 114/114 x3 (231). After Phase 2: 174, 176, 183, polish backlog. The task-by-task trail from 189 to 233 is in history/current-activity-log-2026-10-21.md.",
+  "current_activity": "2026-12-25: task 241 quick fixes done on swinging/fix/dev-limits-hardening, awaiting merge; its decision (minimum hit speed) and backlog moved to 243. Unverified: the blade-graze-dropped path end to end. Next: merge, then 242 (simplification cuts) or decide 239/243. || 2026-12-24: task 240 (accessibility/UI pass) done on swinging/fix/accessibility-ui-pass, awaiting merge. Not checked: a real screen reader (NVDA/VoiceOver) pass - only the ARIA attributes were verified. Next: merge it, then decide 239 and 241 item 1. || 2026-12-24: whole-project audit done and merged (history/summonsmarts-audit-2026-12-24.md; groups 1-9 and 11 fixed, 10/12/13 filed as 240-242). Next: decide 239 (taut tug frame rate) and 241 item 1 (minimum hit speed) - both change play; then 238 (build L17-19). Unverified: the report's hand checks 6-11 on existing captures. You: prune the pending list; re-run Install-FrameworkLite.ps1. || 2026-11-16: 237 done - bumper contacts (rat events, tail count) and moving-target drift recorded, report column 'bumper touched', gate 146/146. Next: 238, build L17-19 per the 2026-11-15 design. || 2026-11-15: Batch 2 (235) designed - pairs judged on the play pattern they force; build split into 237 (bumper + drift telemetry, first) and 238 (L17-19). || 2026-10-21: Phase 2 mixed levels (item 173) in progress on branch swinging/feat/phase-2-mixed-levels, designed 2026-10-14. Current: task 234 round 2 - replay L14 (medium panel) and L15 (smaller drift, bigger bumper) on layout 11, >=5 runs each; L16 kept. Then 235 (batch 2). Standing values: layout 11; damage rule speed^3, no combo, cap 50% (227); shake gate 54, re-derived from layout-10 hits; par 5/4; handcap 6000 default; taut 1.25; heft 25 / drag 1.5 is the heavy feel; blade tiers per 223-225, dull blade 140. Gate last green 114/114 x3 (231). After Phase 2: 174, 176, 183, polish backlog. The task-by-task trail from 189 to 233 is in history/current-activity-log-2026-10-21.md.",
   "action_plan": [
     {
       "id": 78,
@@ -128,20 +128,6 @@
       "context": "Target: the game about as hard as before (player, 2026-09-27) - gate shields break in >=80% of runs, the blade teaching level cuts <=~20%, teaching levels clear >=90%, Act 2 hits back near Act 1's. Done when report.md shows >=5 runs per group with no '(few)' flag. ?variant= is read ONLY by calibration mode."
     },
     {
-      "id": 209,
-      "task": "Commit the collision rule with the held 206 work (L12 165, contact ceilings, heavy tier 56, par confirmed, gate check changes), CLAUDE.md line, state",
-      "status": "completed",
-      "completed_date": "2026-09-28T00:35:00"
-    },
-    {
-      "id": 211,
-      "task": "Per-second hand speed limit: handcap (px/s) in physics.js advanceHand, driven by elapsed time; getPivotTarget getter; main.js parses handcap; the per-frame `hand` knob retired",
-      "status": "completed",
-      "completed_date": "2026-09-29T10:00:00",
-      "outcome": "handcap in px/s (advanceHand(dt/1000) per sub-step), getPivotTarget, handcap in the run's physics block and SHIPPED_PHYSICS (hand was 0 in all 234 runs that recorded it, so nothing lost). Verified: vitest 180/180, gate 119/119; no-knob seeded runs identical to the digit (6 trajectories, 18 runs); handcap=1000 gave 985 px/s at a 1/60 step and 1000 at 1/165 (same within 60 Hz's coarser steps); off-canvas re-entry with a real mouse: 980px jump with no limit (the reported snap reproduced), 75px glide at 1500 px/s.",
-      "context": "The player reported two snaps on 2026-09-28: 'slow to start, then snaps to catch up' (the heavy rat lags the hand until the taut tail yanks it along in one step) and a snap when the pointer leaves the canvas and re-enters from another side (the hand teleports). Both are the hand moving further per frame than the rat can follow. The player chose (b): a flick is limited, speed comes from winding up. Off by default until the player picks a value. Verify: vitest; seeded runs with no knob identical to the digit; handcap=1000 moves the hand the same px per SECOND at 1/60 and 1/165 steps; off-canvas re-entry glides."
-    },
-    {
       "id": 212,
       "task": "Hand-speed telemetry (pointerSpeed, handSpeed in px/s; handCappedPct) and report columns",
       "status": "completed",
@@ -200,11 +186,23 @@
       "id": 241,
       "task": "Boundary limits and hardening (audit 2026-12-24, group 12; details in history/summonsmarts-audit-2026-12-24.md). Decision first: (1) any target contact counts as a hit at any speed (physics.js onCollision), so a drifting rat costs 500 points - a minimum hit speed is a rules change (bump RULES_VERSION or level versions; set the number from human play). Quick, dev-only: (2) count grazes past GRAZE_RECORD_CAP and report them; (3) cap yoyo_dev_runs by size too and log a refused save, since it shares the quota with yoyo_progress; (4) keepalive threshold in bytes, and surface 400/413; (5) count caps on series, capturedErrors, bumper contacts; (6) skip saveProgress for harness-started runs; (9) clamp ?subs; (13) serve.mjs static route GET/HEAD only plus nosniff; (14) add *.env.* to .gitignore. Backlog: (7) stretch telemetry after sweep rewinds, (8) Query.ray allocation, (10) cache-busting on JS/CSS, (11) ?dev=1 in a published build, (12) CI and error reporting. Verify: vitest and gate green; each limit exercised once",
       "priority": "low",
-      "status": "pending"
+      "status": "completed",
+      "notes": [
+        "2026-12-25: quick items done on swinging/fix/dev-limits-hardening - (2) grazes past GRAZE_RECORD_CAP counted as summary.dropped.grazes; (3) yoyo_dev_runs held under 1.5 M chars, and a refused progress save warns; (4) keepalive measured in bytes, 400/413/500 from the capture route warned; (5) per-run ceilings on hits (5000) and series (10 min), page-wide errors (200), all counted in summary.dropped; (6) harness runs other than calibration no longer write yoyo_progress; (9) ?subs capped at 8; (13) static route GET/HEAD only with nosniff; (14) *.env.* in .gitignore. Verified: Chromium check script 8/8 (bot run left progress untouched, calibration run saved, 413 warned), vitest 230/230, gate 151/151. Not exercised end to end: the blade-graze-dropped event (needs 250+ grazes on one blade). Item 1 and backlog items 7, 8, 10, 11, 12 moved to task 243.",
+        "2026-12-25: graze cap exercised end to end - every blade preset at GRAZE_RECORD_CAP (250) via the bodies Query.ray receives, a level 12 bot run (seed 1) kept 0 blade-graze records and its summary had dropped {\"grazes\":1}. So every quick limit has now been exercised once.",
+        "2026-12-25: rest of the limits exercised (Chromium, capture-off server): series ceiling kept 12000 points and counted dropped.series 5; 205 console.errors in one run gave summary.errors 205 with 200 kept, and the next run 0; a 400 (stubbed) and a 413 both warned; keepalive off for a 41647-char/81647-byte body and on for a 1647-byte one; git check-ignore matches prod.env.local by .gitignore:7 *.env.*. Found and fixed: errorsDropped was never reset in startRun though capturedErrors is, so one noisy run would inflate every later run (the cap is per run, not page-wide as first written). After the fix: vitest 230/230, gate 151/151."
+      ],
+      "completed_date": "2026-12-25T11:43:30"
     },
     {
       "id": 242,
       "task": "Simplification cuts (audit 2026-12-24, group 13; details in history/summonsmarts-audit-2026-12-24.md). Hold: delete dead spinAccum (main.js), renderer.resize, the IDLE_ARMED check (renderer.js), rat.js maxSpeed/spikes/desc (desc is also misleading next to index.html's picker text); import SPINUP_SPEEDS into calibrate.js from telemetry.js; drop the unread initDev setter wrappers; merge spawnTargets' three shape branches; one layer() helper for the ~15 audio chains (listen-through needed). Do not hold until checked: rope=0 path (dev/ab.mjs runs it, old captures carry the label), subs/segcap knobs (harness calls setSubSteps), maxCombo and the CRACK/SURVIVE classes (run-batch.mjs and the telemetry schema read maxCombo), getRatSweepCount (dev/runs/cage-trace.mjs). Verify: vitest and gate green; game plays and sounds the same",
+      "priority": "low",
+      "status": "pending"
+    },
+    {
+      "id": 243,
+      "task": "Remainder of task 241 (audit 2026-12-24, group 12; details in history/summonsmarts-audit-2026-12-24.md). Decision first: (1) any target contact counts as a hit at any speed (physics.js onCollision), so a drifting rat costs 500 points - a minimum hit speed is a rules change (bump RULES_VERSION or level versions; set the number from human play). Backlog: (7) stretch telemetry can come from the sweeps rewinding bodies after the taut clamp; (8) Query.ray allocates per call with no bounds pre-check; (10) no cache-busting on JS/CSS for published builds; (11) ?dev=1 is reachable in a published build; (12) no CI and no error reporting. Verify: per item - the decision recorded, and vitest and gate green after any change",
       "priority": "low",
       "status": "pending"
     }

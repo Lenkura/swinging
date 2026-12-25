@@ -33,12 +33,29 @@ const RUN_STORE_KEY = 'yoyo_dev_runs';   // separate from yoyo_progress
 // store() already warns and continues if a write ever fails, so overshooting
 // costs a run, not a playtest.
 const MAX_STORED_RUNS = 100;
+// The count cap alone does not bound the size: a few runs of hours each could
+// still fill the quota, and yoyo_progress shares it - a full store makes the
+// player's own save fail. So the store is also held to this many characters
+// (localStorage counts UTF-16 units, ~5 M per origin): under a third of it.
+const MAX_STORE_CHARS = 1_500_000;
 const SERIES_HZ = 20;                    // downsample the frame series for storage
+// Per-run ceilings on what is kept, so one pathological run (a rat wedged on a
+// bumper for minutes) cannot make its own document unstorable. Anything past a
+// ceiling is counted in the summary's `dropped`, never discarded silently.
+const MAX_HITS_PER_RUN = 5000;           // hits array: damage, grazes, bumpers, skips
+const MAX_SERIES_POINTS = 12000;         // 10 minutes at SERIES_HZ
+const MAX_CAPTURED_ERRORS = 200;         // per run: startRun clears the list
 
 let run = null;          // the run in progress, or null
 let meta = {};           // extra fields injected by a runner (git commit, bot policy...)
 let errorsHooked = false;
 const capturedErrors = [];
+let errorsDropped = 0;   // errors past MAX_CAPTURED_ERRORS this run, still counted
+
+function captureError(entry) {
+  if (capturedErrors.length < MAX_CAPTURED_ERRORS) capturedErrors.push(entry);
+  else errorsDropped++;
+}
 
 // --- error capture -------------------------------------------------------
 
@@ -48,14 +65,14 @@ function hookErrors() {
   if (errorsHooked) return;
   errorsHooked = true;
   window.addEventListener('error', e => {
-    capturedErrors.push({ kind: 'error', message: e.message, source: `${e.filename}:${e.lineno}` });
+    captureError({ kind: 'error', message: e.message, source: `${e.filename}:${e.lineno}` });
   });
   window.addEventListener('unhandledrejection', e => {
-    capturedErrors.push({ kind: 'unhandledrejection', message: String(e.reason) });
+    captureError({ kind: 'unhandledrejection', message: String(e.reason) });
   });
   const origError = console.error.bind(console);
   console.error = (...args) => {
-    capturedErrors.push({ kind: 'console.error', message: args.map(String).join(' ') });
+    captureError({ kind: 'console.error', message: args.map(String).join(' ') });
     origError(...args);
   };
 }
@@ -95,6 +112,7 @@ export function setMeta(extra) {
 export function startRun({ level, levelName, variant, source = 'human', seed = null, physics = null }) {
   hookErrors();
   capturedErrors.length = 0;
+  errorsDropped = 0;   // reset with the list, or one noisy run inflates every later run's count
   run = {
     schemaVersion: SCHEMA_VERSION,
     startedAt: new Date().toISOString(),
@@ -127,6 +145,7 @@ export function startRun({ level, levelName, variant, source = 'human', seed = n
     ropeBumperContacts: 0,
     yanks: 0,
     series: { t: [], speed: [], hp: [] },
+    dropped: {},   // records past a per-run ceiling, by kind; see noteDropped
     _lastSampleT: -Infinity,
     _t: 0,
     outcome: null,
@@ -176,6 +195,7 @@ export function sampleFrame({ dt, rawFrameMs, state, speed, normalizedSpeed, hp,
 
   if (run._t - run._lastSampleT >= 1 / SERIES_HZ) {
     run._lastSampleT = run._t;
+    if (run.series.t.length >= MAX_SERIES_POINTS) { noteDropped('series'); return; }
     run.series.t.push(round(run._t));
     run.series.speed.push(round(speed));
     run.series.hp.push(round(hp));
@@ -185,7 +205,18 @@ export function sampleFrame({ dt, rawFrameMs, state, speed, normalizedSpeed, hp,
 
 export function recordHit(hit) {
   if (!run) return;
+  if (run.hits.length >= MAX_HITS_PER_RUN) { noteDropped('hits'); return; }
   run.hits.push({ t: round(run._t), ...mapValues(hit, round) });
+}
+
+/**
+ * Count a record that a ceiling kept out of the run - here or in physics.js
+ * (a blade's GRAZE_RECORD_CAP) - so a capped distribution is visibly capped.
+ * @param {string} kind  'hits', 'series', 'grazes'
+ */
+export function noteDropped(kind) {
+  if (!run) return;
+  run.dropped[kind] = (run.dropped[kind] || 0) + 1;
 }
 
 function mapValues(obj, fn) {
@@ -261,7 +292,10 @@ export function endRun({ outcome, score, hitCount, taut = null, send = true }) {
     yanks: run.yanks,
     longFrames,
     longFramePct: run._frameMs.length ? round((longFrames / run._frameMs.length) * 100) : 0,
-    errors: capturedErrors.length,
+    errors: capturedErrors.length + errorsDropped,
+    // Records a ceiling kept out of this run, by kind (hits, series, grazes).
+    // Absent when nothing was dropped, and on runs recorded before it existed.
+    ...(Object.keys(run.dropped).length ? { dropped: { ...run.dropped } } : {}),
     // --- schema 2 ---
     // Tail length over rest, per swinging frame at draw time. null = no rope.
     stretch: run._stretch.length ? {
@@ -318,13 +352,23 @@ export function sendRun(doc) {
 function sendToServer(doc) {
   try {
     const body = JSON.stringify(doc);
+    // The 64 KB keepalive limit is in bytes; body.length counts UTF-16 units,
+    // which undercounts any non-ASCII text (an error message, a level name).
+    const bytes = new TextEncoder().encode(body).length;
     fetch('/__telemetry', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
       // Survives the page closing straight after a run - but browsers refuse a
       // keepalive body over 64 KB outright, and a long run can exceed that.
-      keepalive: body.length < 60000,
+      keepalive: bytes < 60000,
+    }).then(res => {
+      // The capture server answers 400 (not a run), 413 (too large) or 500
+      // (could not write). Other servers' refusals (404, 501) just mean no
+      // capture route, which is expected and stays quiet.
+      if ([400, 413, 500].includes(res.status)) {
+        console.warn(`[telemetry] dev server refused the run: ${res.status} - it is still in localStorage`);
+      }
     }).catch(() => {});
   } catch { /* fetch unavailable - nothing to do */ }
 }
@@ -356,7 +400,7 @@ export function snapshot() {
     yanks: run.yanks,
     lastSpeed: run._speeds.length ? round(run._speeds[run._speeds.length - 1]) : 0,
     totalDamage: round(run.hits.reduce((a, h) => a + (h.damage || 0), 0)),
-    errors: capturedErrors.length,
+    errors: capturedErrors.length + errorsDropped,
   };
 }
 
@@ -369,8 +413,12 @@ function store(doc) {
   try {
     const all = getRuns();
     all.push(doc);
-    // Quota is finite; keep the newest N. See MAX_STORED_RUNS for the sizing.
+    // Quota is finite; keep the newest N, and drop the oldest until the store
+    // fits MAX_STORE_CHARS too. See both constants for the sizing.
     while (all.length > MAX_STORED_RUNS) all.shift();
+    const sizes = all.map(d => JSON.stringify(d).length);
+    let total = sizes.reduce((a, n) => a + n, 0) + all.length + 1;
+    while (all.length > 1 && total > MAX_STORE_CHARS) { total -= sizes.shift() + 1; all.shift(); }
     localStorage.setItem(RUN_STORE_KEY, JSON.stringify(all));
   } catch (err) {
     // A full or unavailable localStorage must never break a playtest.

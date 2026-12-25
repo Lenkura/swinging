@@ -15,7 +15,7 @@ import { calcPushScore } from './scoring.js';
 const DEV = new URLSearchParams(location.search).has('dev');
 const NOOP_TELEMETRY = {
   startRun() {}, endRun() { return null; }, recordHit() {}, sampleFrame() {},
-  setMeta() {}, isRecording() { return false; },
+  setMeta() {}, isRecording() { return false; }, noteDropped() {},
 };
 const Telemetry = DEV ? await import('./dev/telemetry.js') : NOOP_TELEMETRY;
 if (DEV) window.__ratsmashTelemetry = Telemetry;
@@ -24,6 +24,11 @@ if (DEV) window.__ratsmashTelemetry = Telemetry;
 // The harness (js/dev/harness.js) overwrites these before driving a run.
 let devSource = 'human';
 let devSeed = null;
+// Whether the run in progress is a person's: set when it starts, read when it
+// ends, since devSource is reset in between. A bot or rig run (gate, batch,
+// A/B, shots, console) must not write the player's real progress on this
+// origin; 'calibration' is a person swinging, so it saves like any run.
+let runSavesProgress = true;
 // Opt-in fixed timestep. Real frame times vary, so physics stepping on the
 // real dt makes two runs of the same seed diverge. Setting this trades
 // real-time fidelity for reproducibility; it stays null (real dt) unless a
@@ -387,6 +392,10 @@ Input.onYank(pos => {
 // kills. Sparks and a scrape say "this one is live, you were just slow", and
 // the crossing is recorded so the thresholds can finally be set from the whole
 // distribution rather than from the cuts alone.
+Physics.on('blade-graze-dropped', () => {
+  if (gameState === 'SWINGING') Telemetry.noteDropped('grazes');
+});
+
 Physics.on('blade-graze', ({ x, y, speed, tailMax, cutSpeed, bladeIndex, feedback }) => {
   if (gameState !== 'SWINGING') return;
   // EVERY crossing is recorded; only the sparks are rate-limited. `speed` is
@@ -562,6 +571,7 @@ function beginSwinging() {
   // later Retry / Next / level pick on the page was captured as 'calibration'
   // or 'bot' with a stale seed, and filed outside the human tables (audit
   // 2026-12-24).
+  runSavesProgress = devSource === 'human' || devSource === 'calibration';
   devSource = 'human';
   devSeed = null;
   startWhoosh();
@@ -760,7 +770,7 @@ function showResult() {
   });
 
   const level = currentLevel();
-  saveProgress(currentLevelId, lastScore, { completed: lastOutcome === 'SHATTER' });
+  if (runSavesProgress) saveProgress(currentLevelId, lastScore, { completed: lastOutcome === 'SHATTER' });
 
   const nextLevel = LEVELS.find(l => l.id === currentLevelId + 1);
   const isLastLevel = currentLevelId === LEVELS.length;
