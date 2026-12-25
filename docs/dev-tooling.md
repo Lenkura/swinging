@@ -158,6 +158,7 @@ silently and measures neither.
 | `dev/serve.mjs` | Dependency-free static server (correct ES-module MIME types); in standalone mode, the `/__telemetry` capture route. |
 | `dev/report-core.mjs`, `dev/report.mjs` | Pure playtest grouping/formatting, and its CLI (`npm run report`). |
 | `dev/gate.mjs`, `dev/run-batch.mjs`, `dev/ab.mjs`, `dev/shots.mjs`, `dev/smoke.mjs` | The Node-side rigs (Playwright, `npm install`). `ab.mjs` and `smoke.mjs` have no npm script: run them with `node`. |
+| `dev/rate-probe.mjs` | Frame-rate probe (task 239): 12 hand paths defined in seconds at 1/60 s and 1/165 s, paired, with a verdict; `--target off` removes contacts. Run with `node`. One path moves ~2x with its start - read the paired verdict, never one path. |
 
 `main.js` holds the seam: the dev flag, a dynamic import, no-op telemetry call
 sites, and an `initDev({...})` at the bottom that **injects** its module-scope

@@ -146,7 +146,11 @@ export function initDev(injected) {
       level = 1, variant = 'standard', seed = 1, policy = 'pump',
       timeoutMs = 60000, policyOpts = {}, source = 'bot', fixedDt = null,
       yankEvery = 0,   // seconds between yanks; 0 = never. Used by the exploit check.
-      openingGlide = 24,   // max px/frame for the hand until it first reaches its target; 0 = old teleport
+      // Max hand speed, px per SECOND, until it first reaches its target; 0 = old
+      // teleport. 1440 is the old 24 px per frame at 60 Hz, so 60 Hz runs are
+      // unchanged. It was per frame until 2026-12-25 (task 239): at 1/165 s that
+      // was 3960 px/s, and the faster opening read as a frame-rate-dependent yank.
+      openingGlidePerS = 1440,
       // A rect {left, top, right, bottom} in canvas px - the level's movement
       // zone, passed by the caller so this stays level-agnostic. When given, the
       // live hand is checked against it on every swinging frame from the first
@@ -174,9 +178,12 @@ export function initDev(injected) {
       // tail held taut (taut 1.25, shipped) that jump drags the tail through
       // whatever is in the way at hand speed: the gate's L12 case was cut on its
       // first frame at 413 px/step against a 280 blade. Until the hand first
-      // reaches the policy's target it travels at most openingGlide px per
-      // frame; after that the policy drives it exactly as before. 0 = off.
-      let glide = openingGlide > 0 ? Physics.getPivot() : null;
+      // reaches the policy's target it travels at most openingGlidePerS px per
+      // second; after that the policy drives it exactly as before. 0 = off.
+      let glide = openingGlidePerS > 0 ? Physics.getPivot() : null;
+      // The step this frame's physics will take: the fixed dt, or - like
+      // main.js's game loop - the frame's own elapsed time, capped at 0.05 s.
+      let lastFrameAt = null;
       // 1px of slack: the clamp puts the hand exactly ON the edge, and float
       // round-off must not count as leaving.
       const ZONE_SLACK = 1;
@@ -192,7 +199,11 @@ export function initDev(injected) {
 
       await new Promise(resolve => {
         function frame() {
-          const elapsedS = (performance.now() - t0) / 1000;
+          const now = performance.now();
+          const elapsedS = (now - t0) / 1000;
+          const frameDt = fixedDt !== null ? fixedDt
+            : lastFrameAt === null ? 1 / 60 : Math.min((now - lastFrameAt) / 1000, 0.05);
+          lastFrameAt = now;
           const st = deps.getState();
 
           // The run is over when telemetry stops recording (showResult fired)
@@ -211,12 +222,13 @@ export function initDev(injected) {
             if (move) {
               let to = move;
               if (glide) {
+                const maxStep = openingGlidePerS * frameDt;
                 const dx = move.x - glide.x, dy = move.y - glide.y;
                 const d = Math.hypot(dx, dy);
-                if (d <= openingGlide) {
+                if (d <= maxStep) {
                   glide = null;   // arrived: the policy has the hand from here
                 } else {
-                  glide = { x: glide.x + (dx / d) * openingGlide, y: glide.y + (dy / d) * openingGlide };
+                  glide = { x: glide.x + (dx / d) * maxStep, y: glide.y + (dy / d) * maxStep };
                   to = glide;
                 }
               }

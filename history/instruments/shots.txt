@@ -23,4 +23,4 @@
   giblets: 0 pieces [], 0 landed
   L1-heavy-07-result.png
 
-wrote 14 screenshots to D:\claude-tmp\wt-swinging-instruments\history\screenshots
+wrote 14 screenshots to D:\Frameworkspace\swinging\history\screenshots

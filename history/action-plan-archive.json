@@ -1248,5 +1248,62 @@
     "outcome": "summary.pointerSpeed / handSpeed (px/s, from each frame's dt) and handHeldPct (frames the hand was >1px behind the pointer); report columns 'pointer p90 px/s' and 'hand held %' (missing, not zero, for older runs). Verified: vitest 182/182 (2 new); live bot L1 runs - no limit: held 0%; handcap 1500: held 22%, hand max exactly 1500 px/s while the bot's pointer reached 13,256; physics block records handcap; no leftover fields, no page errors.",
     "context": "No telemetry has ever recorded hand speed, so the limit is chosen by feel with the numbers alongside (player's choice). Additive summary fields, no schema bump. Verify: report Vitest cases; a bot run with the limit on records handCappedPct > 0, off records 0; gate green.",
     "archived_date": "2026-12-25"
+  },
+  {
+    "id": 234,
+    "task": "Batch 1 playtest (>=5 runs each) and tuning against each level's stated number; bump LAYOUT_VERSION if a level changes. Verify: player verdict per level",
+    "status": "completed",
+    "completed_date": "2026-11-08T21:45:00",
+    "context": "Round 1 (2026-10-17, layout 10): L14 met its numbers but the light panel broke on the first swing in 5/5 (0.3-0.7 s) - player: toughen it (now medium x0.75 = 36.75). L15 missed (2.5 s vs L11 4.7, 3 runs, no yanks) - drift 0.12 -> 0.08, bumper 26 -> 34. L16 0/5 cut, blade touched once - player KEPT it as a mild level, cut-rate aim dropped. Layout 11. Round 2 (2026-11-08, layout 11, player verdict: works well, accepted with the misses known): L14 5/5 clear, 5/5 broken, 16/16 after-break hits on the spike, median 5.06 s, but panel survived first contact only 2/5 (aim >= half) and 3 glancing spike hits landed before the break (not traced). L15 5/5 clear, 0 yanks, median 4.42 s vs L11 4.74 (aim: above it) - treat as about L11's difficulty for 236. L16 4/4 clear, 0 cut, median 3.66 s. No level changed, layout stays 11.",
+    "archived_date": "2026-12-25"
+  },
+  {
+    "id": 237,
+    "task": "Bumper and drift telemetry: rat-bumper contacts as kind 'bumper' hit events (speed, bumperIndex), summary.ropeBumperContacts, a drift value (-1..1, from the elapsed clock) on hits against moving targets, and a bumper-contacts report column ('-' for older runs). Verify: vitest green with new report cases; ?dev=1 bot run on L11 records bumper events and ropeBumperContacts > 0, L1 records neither, L4 hits carry drift in -1..1; gate green",
+    "status": "completed",
+    "completed_date": "2026-11-16T01:30:00",
+    "outcome": "physics.js emits bumper-contact (rat, collisionStart) and counts tail-bumper contacts in the collision handler and both rope CCD passes (getRopeBumperContactCount); getDrift(body) reads drift from the body's position. main.js records kind 'bumper' hits and drift on moving-target damage hits; telemetry summary gains ratBumperHits and ropeBumperContacts (snapshot also drifts); report column 'bumper touched' (k/n of runs that recorded it, '-' before). New gate case 'moving target' (L4) and a per-case check derived from level data. Verified: vitest 200/200 (2 new report cases); gate 146/146 twice - L11 rat 3 / tail 116 bumper contacts, L1/L7/L8/L12 none, L4 drifts [0.79, -0.09, -0.82]; report shows '-' on all older runs.",
+    "context": "Batch 2 design 2026-11-15: L19's aim is 'the bumper is in the way', which nothing records today (L15's verdict leaned on 0 yanks, a proxy). Drift cannot be derived from hit.t because run._t also runs during READY and hit-stop, while elapsed does not.",
+    "archived_date": "2026-12-25"
+  },
+  {
+    "id": 240,
+    "task": "Accessibility and UI consistency (audit 2026-12-24, group 10; details in history/summonsmarts-audit-2026-12-24.md). (1) Raise contrast to 4.5:1: .ls-act-header (~3.2:1), .ls-num (~3.75:1), #result-score-label (~4.4:1) in css/style.css. (3) aria-pressed on the rat-picker buttons and the mute button, and a mute label that follows its state (js/ui.js). (4) Announce the result panel: role=dialog with a label, focus to Retry/Next on open. (5) prefers-reduced-motion: drop the slideIn animations and the screen shake; keep particles. (6) Give #hint-text a translucent dark backing and full-opacity text. (7) Add a .outcome-failed rule (red tone). (8) Add a Levels button to the rat picker wired to levelSelectBack. Item 2 (tiny targets) was fixed by group 1. No gameplay change, so no version bump. Verify: vitest and gate green; contrast measured; keyboard and screen-reader pass on picker, result panel and mute; reduced-motion checked in DevTools emulation",
+    "priority": "medium",
+    "status": "completed",
+    "notes": [
+      "2026-12-24: all 7 open items done on swinging/fix/accessibility-ui-pass - contrast 0.35/0.4/0.45 -> 0.6 (6.6-7.3:1), aria-pressed on rat and mute buttons (constant label), result panel role=dialog focusing Next else Retry, reduced motion drops CSS animation/transitions and screen shake (particles kept), hint on a dark backing and hidden when empty, .outcome-failed red, Levels button on the picker. Verified in Chromium (9/9 checks incl. a real L1 bot run to the result panel), vitest 229/229, gate 151/151.",
+      "2026-12-25: closed by the owner with not shown: keyboard Tab/Enter pass, screen-reader (NVDA/VoiceOver) pass, reduced motion checked in DevTools (Playwright emulation only)."
+    ],
+    "completed_date": "2026-12-25T03:22:00",
+    "archived_date": "2026-12-25"
+  },
+  {
+    "id": 246,
+    "task": "Task 239 step 2: dev knob iters (passes per step, or time = 48 per 1/60 s scaled by step) - URL, physics block, SHIPPED_PHYSICS iters 48, describePhysics label",
+    "status": "superseded",
+    "priority": "medium",
+    "done_when": "vitest green with a new label test; iters=48 trajectory identical to no knob, iters=17 differs",
+    "notes": "2026-12-25: superseded - the rate probe traced the start-up gap to the bot opening glide (per frame), not the solver; player agreed to drop.",
+    "archived_date": "2026-12-25"
+  },
+  {
+    "id": 247,
+    "task": "Task 239 step 3: run the rate-probe arms (shipped, taut=0, iters=time, iters=132 at 60 Hz) and score against the pre-written falsification criterion",
+    "status": "superseded",
+    "priority": "medium",
+    "done_when": "results table and verdict recorded in 239 notes",
+    "notes": "2026-12-25: superseded - the rate probe traced the start-up gap to the bot opening glide (per frame), not the solver; player agreed to drop.",
+    "archived_date": "2026-12-25"
+  },
+  {
+    "id": 248,
+    "task": "Task 239 step 4 (only if step 3 confirms): ship iters=time as default, keep 48 as the A/B knob; LAYOUT_VERSION 13, RULES_VERSION 3, labels for layouts up to 12, docs/mechanics.md, retarget 244 to layout 13",
+    "status": "superseded",
+    "priority": "medium",
+    "done_when": "probe start-up peaks within 20% at 60 and 165 Hz, steady unchanged, vitest green, gate 151/151",
+    "kind": "defect",
+    "notes": "2026-12-25: superseded - the rate probe traced the start-up gap to the bot opening glide (per frame), not the solver; player agreed to drop.",
+    "archived_date": "2026-12-25"
   }
 ]

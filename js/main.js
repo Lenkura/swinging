@@ -59,7 +59,8 @@ if (DEV) {
   // taut caps tail stretch at rest length x N. 1.25 is shipped; 0 = off.
   if (q.has('taut')) Physics.setTaut(q.get('taut'));
   // tautvel=physical keeps a clamped segment's move at the 60 Hz share at any
-  // frame rate (task 239); 'frame' is shipped. See setTautVel.
+  // frame rate (task 239); 'physical' is shipped since layout 12, and
+  // tautvel=frame is the old behaviour, kept for A/B. See setTautVel.
   if (q.has('tautvel')) Physics.setTautVel(q.get('tautvel'));
 }
 
