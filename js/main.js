@@ -58,6 +58,9 @@ if (DEV) {
   if (q.has('drag')) Physics.setDrag(q.get('drag'));
   // taut caps tail stretch at rest length x N. 1.25 is shipped; 0 = off.
   if (q.has('taut')) Physics.setTaut(q.get('taut'));
+  // tautvel=physical keeps a clamped segment's move at the 60 Hz share at any
+  // frame rate (task 239); 'frame' is shipped. See setTautVel.
+  if (q.has('tautvel')) Physics.setTautVel(q.get('tautvel'));
 }
 
 
@@ -565,6 +568,7 @@ function beginSwinging() {
       heft: Physics.getHeft(), drag: Physics.getDrag(), taut: Physics.getTaut(),
       rope: ropeSegments, subs: Physics.getSubSteps(), handcap: Physics.getHandCap(),
       segcap: Physics.getRopeConfig().maxSegStep, ccd: Physics.getRopeConfig().ccd,
+      tautvel: Physics.getTautVel(),
     } : null,
   });
   // A harness run's source and seed label that one run only. Left set, every

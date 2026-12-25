@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { buildReport, groupBy, groupOf, summariseGroup, parseRuns, dedupeRuns, bladePasses, summariseBlades, MIN_RUNS, FEW_FLAG } from '../dev/report-core.mjs'
-import { describePhysics, SHIPPED_PHYSICS } from '../js/dev/settings.js'
+import { describePhysics, SHIPPED_PHYSICS, SHIPPED_PHYSICS_BEFORE_12 } from '../js/dev/settings.js'
+
+// Fixture runs default to layout 6, so they are built from what shipped up to
+// layout 11; SHIPPED_PHYSICS itself is checked against layout 12 below.
+const SHIPPED_L6 = SHIPPED_PHYSICS_BEFORE_12
 
 // -------------------------------------------------------------------
 // Playtest report (task 199). Fixture runs are minimal schema-1/2 docs.
@@ -8,7 +12,7 @@ import { describePhysics, SHIPPED_PHYSICS } from '../js/dev/settings.js'
 
 const rec = (hits, never100, p50to100, p50to50 = 0.1) => ({ hits, final: 1, to: { 50: { never: 0, p50: p50to50 }, 100: { never: never100, p50: p50to100 } } })
 
-const run = ({ level = 1, variant = 'standard', source = 'human', layout = 6, schema = 3, physics = { ...SHIPPED_PHYSICS },
+const run = ({ level = 1, variant = 'standard', source = 'human', layout = 6, schema = 3, physics = { ...SHIPPED_L6 },
   outcome = 'SHATTER', peak = 100, hits = 4, clearS = 3, stretchP95 = 1.2, spin50 = 0.5, recovery = rec(3, 0, 0.2) } = {}) => ({
   schemaVersion: schema, source, layoutVersion: layout, variant, level,
   ...(schema >= 2 ? { physics } : {}),
@@ -24,33 +28,44 @@ const run = ({ level = 1, variant = 'standard', source = 'human', layout = 6, sc
 })
 
 // An experiment on the current build: heavier still, taut off.
-const heavy = { ...SHIPPED_PHYSICS, heft: 2, drag: 0.5, taut: 0 }
+const heavy = { ...SHIPPED_L6, heft: 2, drag: 0.5, taut: 0 }
 
 describe('describePhysics', () => {
   it('names only the knobs off their shipped value', () => {
-    expect(describePhysics(heavy)).toBe('heft 2 drag 0.5 taut 0')
+    expect(describePhysics(heavy, 6)).toBe('heft 2 drag 0.5 taut 0')
   })
   it('labels a layout-4 run against what shipped THEN', () => {
     // Layout-4 runs never had a hand limit on.
-    const l4 = { ...SHIPPED_PHYSICS, handcap: 0 }
+    const l4 = { ...SHIPPED_L6, handcap: 0 }
     // The adopted setting, played before it became the default...
     expect(describePhysics({ ...l4, heft: 25, drag: 1.5, taut: 1.25 }, 4)).toBe('heft 25 drag 1.5 taut 1.25')
     // ...and the old shipped game: light rat, length limit off.
     expect(describePhysics({ ...l4, heft: 1, taut: 0 }, 4)).toBe('shipped')
   })
   it('labels a current-layout run against the current default', () => {
-    expect(describePhysics({ ...SHIPPED_PHYSICS }, 6)).toBe('shipped')
-    expect(describePhysics({ ...SHIPPED_PHYSICS, taut: 0 }, 6)).toBe('taut 0')
-    expect(describePhysics({ ...SHIPPED_PHYSICS, heft: 1, taut: 0 }, 6)).toBe('heft 1 taut 0')
-    expect(describePhysics({ ...SHIPPED_PHYSICS, handcap: 0 }, 6)).toBe('handcap 0')
+    expect(describePhysics({ ...SHIPPED_L6 }, 6)).toBe('shipped')
+    expect(describePhysics({ ...SHIPPED_L6, taut: 0 }, 6)).toBe('taut 0')
+    expect(describePhysics({ ...SHIPPED_L6, heft: 1, taut: 0 }, 6)).toBe('heft 1 taut 0')
+    expect(describePhysics({ ...SHIPPED_L6, handcap: 0 }, 6)).toBe('handcap 0')
+  })
+  it('labels the taut clamp mode against what shipped for the run\'s layout (task 239)', () => {
+    // Up to layout 11 'frame' shipped; a knob run on 'physical' is the experiment.
+    expect(describePhysics({ ...SHIPPED_PHYSICS_BEFORE_12 }, 11)).toBe('shipped')
+    expect(describePhysics({ ...SHIPPED_PHYSICS_BEFORE_12, tautvel: 'physical' }, 11)).toBe('tautvel physical')
+    // From layout 12 'physical' ships and 'frame' is the A/B.
+    expect(describePhysics({ ...SHIPPED_PHYSICS }, 12)).toBe('shipped')
+    expect(describePhysics({ ...SHIPPED_PHYSICS, tautvel: 'frame' }, 12)).toBe('tautvel frame')
+    // A run from before the knob existed carries no key and is never labelled by it.
+    const { tautvel, ...noKey } = SHIPPED_PHYSICS_BEFORE_12
+    expect(describePhysics(noKey, 9)).toBe('shipped')
   })
   it('labels a layout-5 run against what shipped THEN: the heavy feel with no hand limit', () => {
     // The adopted limit, played before it became the default...
-    expect(describePhysics({ ...SHIPPED_PHYSICS }, 5)).toBe('handcap 6000')
+    expect(describePhysics({ ...SHIPPED_L6 }, 5)).toBe('handcap 6000')
     // ...and the layout-5 game as shipped.
-    expect(describePhysics({ ...SHIPPED_PHYSICS, handcap: 0 }, 5)).toBe('shipped')
+    expect(describePhysics({ ...SHIPPED_L6, handcap: 0 }, 5)).toBe('shipped')
     // A run from before handcap existed has no key, and was shipped.
-    const { handcap, ...noKey } = SHIPPED_PHYSICS
+    const { handcap, ...noKey } = SHIPPED_L6
     expect(describePhysics(noKey, 5)).toBe('shipped')
   })
   it('says shipped when nothing is changed', () => {

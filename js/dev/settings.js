@@ -6,7 +6,10 @@
 /** Shipped value of every knob recorded in a run's `physics` block. */
 export const SHIPPED_PHYSICS = Object.freeze({
   heft: 25, drag: 1, taut: 1.25, rope: 10, subs: 1, handcap: 6000, segcap: 0, ccd: true, tug: 0,
+  tautvel: 'physical',
 });
+// `tautvel` (task 239): 'physical' shipped in layout 12 (2026-12-25). Up to
+// layout 11 the shipped value was 'frame' - see SHIPPED_PHYSICS_BEFORE_12.
 // `tug` (task 217, 2026-10-03) was a partial-tug knob, rejected and removed the
 // same day. It stays here only so runs recorded with it are labelled "tug N"
 // instead of being pooled with the full-tug runs (tug 0, the only kind played
@@ -23,14 +26,22 @@ export const SHIPPED_PHYSICS = Object.freeze({
  * taut 1.25" - the very setting that was adopted - would be mislabelled, and a
  * shipped layout-4 run would read as "heft 1 taut 0".
  */
-export const SHIPPED_PHYSICS_BEFORE_5 = Object.freeze({ ...SHIPPED_PHYSICS, heft: 1, taut: 0, handcap: 0 });
+export const SHIPPED_PHYSICS_BEFORE_5 = Object.freeze({ ...SHIPPED_PHYSICS, heft: 1, taut: 0, handcap: 0, tautvel: 'frame' });
 
 /**
  * What "shipped" meant on LAYOUT_VERSION 5: the heavy feel with no hand speed
  * limit. handcap 6000 became the default in 6 (2026-10-05), so a layout-5 run
  * played at handcap 6000 reads "handcap 6000" and a shipped one stays "shipped".
  */
-export const SHIPPED_PHYSICS_LAYOUT_5 = Object.freeze({ ...SHIPPED_PHYSICS, handcap: 0 });
+export const SHIPPED_PHYSICS_LAYOUT_5 = Object.freeze({ ...SHIPPED_PHYSICS, handcap: 0, tautvel: 'frame' });
+
+/**
+ * What "shipped" meant on LAYOUT_VERSIONs 6-11: the clamped tail kept its move
+ * at a frame-rate-dependent share (tautvel 'frame'). 'physical' became the
+ * default in 12 (2026-12-25, task 239), so a layout-11 run played with
+ * ?tautvel=physical reads "tautvel physical" and a shipped one stays "shipped".
+ */
+export const SHIPPED_PHYSICS_BEFORE_12 = Object.freeze({ ...SHIPPED_PHYSICS, tautvel: 'frame' });
 
 /**
  * "heft 25 drag 1.5 taut 1.25" - only the knobs off their shipped value FOR
@@ -44,6 +55,7 @@ export function describePhysics(p, layoutVersion = Infinity) {
   if (!p) return 'settings unknown';
   const shipped = layoutVersion < 5 ? SHIPPED_PHYSICS_BEFORE_5
     : layoutVersion === 5 ? SHIPPED_PHYSICS_LAYOUT_5
+    : layoutVersion < 12 ? SHIPPED_PHYSICS_BEFORE_12
     : SHIPPED_PHYSICS;
   const parts = Object.keys(shipped)
     .filter(k => p[k] !== undefined && p[k] !== shipped[k])

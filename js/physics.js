@@ -614,14 +614,16 @@ function enforceTautRope() {
       const mx = parent.x + dx * k - seg.position.x;
       const my = parent.y + dy * k - seg.position.y;
       const v = seg.velocity;
-      // KNOWN (audit 2026-12-24, deferred): mx,my is a distance moved in THIS
-      // step, but Matter's velocity is px per 60 Hz step (Body._baseDelta), so
-      // the share of the move kept depends on frame rate - 0.36x on the
-      // player's 165 Hz display, 1x for the 60 Hz bots, 2x at 30 fps. Pinning it
-      // to 165 Hz cut the 60 Hz pump bot's peak speed 100 -> 40 and failed the
-      // gate's L8 shield case, so the fix waits for a playtest-backed decision.
+      // mx,my is a distance moved in THIS step, but Matter's velocity is px per
+      // 60 Hz step (Body._baseDelta) after every step, at any frame rate, so the
+      // move is scaled to that unit ('physical', shipped since layout 12). Added
+      // as is ('frame', layouts up to 11), the share kept depended on frame
+      // rate - 0.36x on the player's 165 Hz display, 1x for the 60 Hz bots, 2x
+      // at 30 fps. At 60 Hz the two are identical, so bots and the gate did not
+      // move; the L1 pump bot at 1/165 s went from 35 hits to 6 (60 Hz: 4).
+      const keep = tautVel === 'physical' && seg.deltaTime > 0 ? Body._baseDelta / seg.deltaTime : 1;
       Body.setPosition(seg, { x: seg.position.x + mx, y: seg.position.y + my });
-      Body.setVelocity(seg, { x: v.x + mx, y: v.y + my });
+      Body.setVelocity(seg, { x: v.x + mx * keep, y: v.y + my * keep });
     }
     parent = { x: seg.position.x, y: seg.position.y };
   }
@@ -766,6 +768,16 @@ export function setTaut(n) {
   taut = Number.isFinite(v) && v >= 1 ? v : 0;
 }
 export function getTaut() { return taut; }
+
+// How a clamped rope segment's move becomes velocity (task 239). 'physical' is
+// shipped since LAYOUT_VERSION 12 (2026-12-25): the move is converted to px per
+// 60 Hz step, as Matter's velocity is, so every frame rate keeps the same share.
+// 'frame' (?dev=1&tautvel=frame) is the old behaviour, kept for A/B: the move
+// added as is, so the share depended on frame rate (see enforceTautRope).
+// Any change to the shipped value needs a LAYOUT_VERSION and RULES_VERSION bump.
+let tautVel = 'physical';
+export function setTautVel(mode) { tautVel = mode === 'physical' ? 'physical' : 'frame'; }
+export function getTautVel() { return tautVel; }
 
 // Telemetry for the pass (task 198) - counted, never acted on. Every step the
 // pass examines is a check; a tug is a step that pulled the rat in, with the

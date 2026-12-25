@@ -39,6 +39,7 @@ All default to shipped behaviour; they exist for tuning and A/B, not for play.
 | `heft=N` | **25** | The rat's mass multiplier against a tail that stays at 5% of base mass. **Absolute**: 25 is shipped (the heavy feel), `heft=1` is the pre-2026-09-27 light rat |
 | `drag=N` | 1 | Multiplies the rat's `frictionAir`, which already carries the heavy feel's ×1.5; `0` = no air drag |
 | `taut=N` | **1.25** | Maximum tail length: no rope link may exceed rest × N (`enforceTautRope` in `physics.js`). A taut last link tugs the rat along, giving it the tail's velocity. **Shipped on**; `taut=0` turns it off, for A/B only |
+| `tautvel=frame` | **physical** | How a clamped tail segment keeps its move as velocity. **Shipped `physical`** since layout 12 (2026-12-25, task 239): the 60 Hz share at every frame rate. `frame` is the old behaviour, for A/B only: a frame-rate-dependent share (1x at 60 Hz, 0.36x at 165 Hz, 2x at 30 fps) |
 | `calibrate` | off | Timed free-swing measurement in an empty arena |
 
 `subs` and `segcap` (and the hand limit's per-frame predecessor) were explored as

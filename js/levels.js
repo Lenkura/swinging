@@ -38,8 +38,12 @@ export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab', 4: 
  *     (Act 4's L14-16 were ADDED under 10 - new ids change no existing level.)
  * 11 = Act 4 batch 1 retuned (2026-10-17): L14's panel light -> medium, L15's
  *     drift 0.12 -> 0.08 and bumper 26 -> 34.
+ * 12 = the taut clamp keeps a frame-rate-independent share of its move
+ *     (tautvel 'physical', 2026-12-25, task 239): on the player's 165 Hz
+ *     display the tail keeps ~2.75x the velocity it did. No level changed;
+ *     60 Hz play (bots, gate) is identical. RULES_VERSION 2 with it.
  */
-export const LAYOUT_VERSION = 11;
+export const LAYOUT_VERSION = 12;
 
 /**
  * Saved high scores are versioned PER LEVEL (audit 2026-12-24). Until then one
@@ -56,7 +60,9 @@ export const LAYOUT_VERSION = 11;
  * fingerprint test in tests/levels.test.js fails when a level's data changes
  * and its `version` does not.
  */
-export const RULES_VERSION = 1;
+// 2 = tautvel 'physical' (2026-12-25, task 239): the tail plays differently on
+//     every display that is not 60 Hz.
+export const RULES_VERSION = 2;
 
 export function scoreKey(level) {
   return `${RULES_VERSION}.${level?.version ?? 1}`;
