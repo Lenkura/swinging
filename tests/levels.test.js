@@ -264,10 +264,14 @@ describe('saveProgress', () => {
     expect(loadProgress().unlockedLevel).toBe(LEVELS.length)
   })
 
-  it('keeps high scores from a layout-11 save written before per-level keys', () => {
-    // Layout 11 is when keys arrived: its scores were earned on today's levels.
+  it('reads a layout-11 save written before per-level keys as rules 1', () => {
+    // Layout 11 is when keys arrived: its scores were earned under RULES_VERSION 1,
+    // so they last exactly as long as a keyed rules-1 score would. RULES_VERSION 2
+    // (task 239, the frame-rate-independent taut clamp) drops them; unlocks stay.
     localStorage.setItem(SAVE_KEY, JSON.stringify({ highScores: { 4: 2500 }, unlockedLevel: 7, layoutVersion: 11 }))
-    expect(loadProgress().highScores[4]).toBe(2500)
+    const data = loadProgress()
+    expect(data.highScores?.[4]).toBe(RULES_VERSION === 1 ? 2500 : undefined)
+    expect(data.unlockedLevel).toBe(7)
   })
 
   // Per-level score versions (audit 2026-12-24): retuning one level must cost

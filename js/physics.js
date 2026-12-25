@@ -615,13 +615,12 @@ function enforceTautRope() {
       const my = parent.y + dy * k - seg.position.y;
       const v = seg.velocity;
       // mx,my is a distance moved in THIS step, but Matter's velocity is px per
-      // 60 Hz step (Body._baseDelta) after every step, at any frame rate. Added
-      // as is ('frame', shipped), the share of the move kept depends on frame
-      // rate - 0.36x of the physical value on the player's 165 Hz display, 1x
-      // for the 60 Hz bots, 2x at 30 fps. 'physical' scales it to the 60 Hz
-      // unit, so every rate keeps what 60 Hz keeps. Pinning every rate to the
-      // 165 Hz share instead cut the 60 Hz pump bot's peak 100 -> 40 and failed
-      // the gate's L8 shield case (2026-12-24). Task 239 decides by feel.
+      // 60 Hz step (Body._baseDelta) after every step, at any frame rate, so the
+      // move is scaled to that unit ('physical', shipped since layout 12). Added
+      // as is ('frame', layouts up to 11), the share kept depended on frame
+      // rate - 0.36x on the player's 165 Hz display, 1x for the 60 Hz bots, 2x
+      // at 30 fps. At 60 Hz the two are identical, so bots and the gate did not
+      // move; the L1 pump bot at 1/165 s went from 35 hits to 6 (60 Hz: 4).
       const keep = tautVel === 'physical' && seg.deltaTime > 0 ? Body._baseDelta / seg.deltaTime : 1;
       Body.setPosition(seg, { x: seg.position.x + mx, y: seg.position.y + my });
       Body.setVelocity(seg, { x: v.x + mx * keep, y: v.y + my * keep });
@@ -770,13 +769,13 @@ export function setTaut(n) {
 }
 export function getTaut() { return taut; }
 
-// How a clamped rope segment's move becomes velocity (task 239). 'frame' is
-// shipped: the move is added to Matter's velocity as is, so the share kept
-// depends on frame rate (see enforceTautRope). 'physical' converts it to px per
-// 60 Hz step, as Matter's velocity is, so every frame rate keeps the 60 Hz
-// share. A dev knob (?tautvel=physical) so the player can feel it before it
-// ships; any change to the shipped value needs a LAYOUT_VERSION bump.
-let tautVel = 'frame';
+// How a clamped rope segment's move becomes velocity (task 239). 'physical' is
+// shipped since LAYOUT_VERSION 12 (2026-12-25): the move is converted to px per
+// 60 Hz step, as Matter's velocity is, so every frame rate keeps the same share.
+// 'frame' (?dev=1&tautvel=frame) is the old behaviour, kept for A/B: the move
+// added as is, so the share depended on frame rate (see enforceTautRope).
+// Any change to the shipped value needs a LAYOUT_VERSION and RULES_VERSION bump.
+let tautVel = 'physical';
 export function setTautVel(mode) { tautVel = mode === 'physical' ? 'physical' : 'frame'; }
 export function getTautVel() { return tautVel; }
 
