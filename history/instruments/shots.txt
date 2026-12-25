@@ -1,0 +1,26 @@
+
+[standard] level 1
+  L1-standard-01-start.png
+  L1-standard-02-dazed.png
+  L1-standard-03-injured.png
+  L1-standard-04-critical.png
+  L1-standard-05-shatter-airborne.png
+  (giblets did not all land in time)
+  L1-standard-06-giblets-landed.png
+  run: SHATTER in 4 hits, 50 series points
+  giblets: 0 pieces [], 0 landed
+  L1-standard-07-result.png
+
+[heavy] level 1
+  L1-heavy-01-start.png
+  L1-heavy-02-dazed.png
+  L1-heavy-03-injured.png
+  L1-heavy-04-critical.png
+  L1-heavy-05-shatter-airborne.png
+  (giblets did not all land in time)
+  L1-heavy-06-giblets-landed.png
+  run: SHATTER in 4 hits, 44 series points
+  giblets: 0 pieces [], 0 landed
+  L1-heavy-07-result.png
+
+wrote 14 screenshots to D:\claude-tmp\wt-swinging-instruments\history\screenshots
