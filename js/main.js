@@ -151,7 +151,6 @@ let stringLength = 130;
 let lastOutcome = null;
 let lastScore = 0;
 let impactTimer = 0;
-let spinAccum = 0; // accumulated spin angle for renderer
 let elapsed = 0; // seconds since level start, drives moving-target oscillation
 
 function currentLevel() {
@@ -484,7 +483,6 @@ function startLevel() {
   const level = currentLevel();
   pivot = computePivot(level);
   stringLength = level.stringLength;
-  spinAccum = 0;
   elapsed = 0;
 
   ratHp = RAT_MAX_HP;
@@ -810,12 +808,6 @@ if (DEV) {
     setRopeConfig: cfg => Physics.setRopeConfig(cfg),
     setSubSteps: n => Physics.setSubSteps(n),
     setHandCap: n => Physics.setHandCap(n),
-    setHeft: n => Physics.setHeft(n),
-    getHeft: () => Physics.getHeft(),
-    setDrag: n => Physics.setDrag(n),
-    getDrag: () => Physics.getDrag(),
-    setTaut: n => Physics.setTaut(n),
-    getTaut: () => Physics.getTaut(),
     getHandCap: () => Physics.getHandCap(),
     getRopeSegments: () => ropeSegments,
     beginRun({ level, variant, source, seed, autoGrab = true }) {

@@ -1,7 +1,6 @@
 export const RAT_VARIANTS = {
   standard: {
     label: 'Brown Rat',
-    desc: 'Quick & nimble',
     radius: 18,
     mass: 4.5,
     restitution: 0.05,
@@ -19,7 +18,6 @@ export const RAT_VARIANTS = {
     // on 6 runs - L1 read one above par last time too.
     parHits: 5,
     blastBonus: 1.0,
-    maxSpeed: 1800,
     // 140 for the heavy feel with the hand limit (2026-10-08, was 750 - measured
     // peak 720 at the old physics). Human free-swing calibration, layout 7: peaks
     // 134 and 134, so the peak sits at 96% of the meter as before. At 750 the
@@ -35,11 +33,9 @@ export const RAT_VARIANTS = {
     chunkColor: '#9C7050',
     trailColor: 'rgba(139,94,60,',
     trailLength: 20,
-    spikes: 0,
   },
   heavy: {
     label: 'Sewer Rat',
-    desc: 'Heavy & mean',
     radius: 22,
     mass: 11.5,
     restitution: 0.02,
@@ -54,7 +50,6 @@ export const RAT_VARIANTS = {
     // over 32 cleared runs across 9 levels, L1 3.5 (6 runs).
     parHits: 4,
     blastBonus: 1.4,
-    maxSpeed: 1200,
     // 165 for the heavy feel with the hand limit (2026-10-08, was 785 - the
     // measured peak at the old physics). Calibration peaks 165 and 164 (layout 5,
     // handcap 6000) and 139 and 154 (layout 7, the same physics): median 159,
@@ -70,7 +65,6 @@ export const RAT_VARIANTS = {
     chunkColor: '#6E7A60',
     trailColor: 'rgba(74,82,64,',
     trailLength: 12,
-    spikes: 0,
   },
 };
 
