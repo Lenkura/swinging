@@ -12,6 +12,7 @@
 //
 //   node dev/rate-probe.mjs                           shipped arm, time glide
 //   node dev/rate-probe.mjs --arms shipped,taut0 --glide frame,time
+//   node dev/rate-probe.mjs --target on,off           with and without target contacts
 //
 // Glide is runBot's opening glide (openingGlidePerS): 'time' is its default,
 // 1440 px/s at any rate; 'frame' is the pre-2026-12-25 behaviour, 24 px per
@@ -46,6 +47,11 @@ const RATES = list('--rates', '60,165').map(Number);
 const RADII = list('--radii', '50,90').map(Number);
 const REVS = list('--revs', '0.9,1.4').map(Number);
 const PHASES = list('--phases', '0,120,240').map(Number);
+// 'off' moves L1's target out of the arena on the first swinging frame (the path
+// keeps the centre it had), so the steady window has no contacts to resolve -
+// whatever rate gap remains is the swing itself (task 239, 2026-12-25).
+const TARGETS = list('--target', 'on');
+for (const t of TARGETS) if (t !== 'on' && t !== 'off') throw new Error(`unknown target ${t}; use on or off`);
 const WORKERS = Number(arg('--workers', 4));
 const TIMEOUT_MS = Number(arg('--timeout', 90000));
 
@@ -54,8 +60,8 @@ for (const radius of RADII) for (const revs of REVS) for (const phase of PHASES)
 const pathKey = p => `r${p.radius} ${p.revs}rev ${p.phase}deg`;
 
 const jobs = [];
-for (const arm of armNames) for (const glide of glides) for (const path of PATHS) for (const hz of RATES) {
-  jobs.push({ arm, glide, path, hz });
+for (const arm of armNames) for (const glide of glides) for (const target of TARGETS) for (const path of PATHS) for (const hz of RATES) {
+  jobs.push({ arm, glide, target, path, hz });
 }
 
 let gitCommit = 'unknown';
@@ -77,18 +83,37 @@ async function worker() {
     await page.waitForFunction(() => typeof window.__ratsmash === 'object');
     const dt = 1 / job.hz;
     const openingGlidePerS = job.glide === 'time' ? GLIDE_PX_PER_S : GLIDE_PX_PER_FRAME / dt;
-    const r = await page.evaluate(async ({ dt, path, openingGlidePerS, timeoutMs }) => {
+    const r = await page.evaluate(async ({ dt, path, openingGlidePerS, timeoutMs, targetOff }) => {
       const bot = await import('/js/dev/bot.js');
+      const R = window.__ratsmash;
+      window.__rateHits = { at2: null, atEnd: null };
       bot.POLICIES.rateCircle = () => {
         let frames = 0;
+        let centre = null;
         window.__rateSpeeds = [];
         return ({ rat, target, stringLength }) => {
           const t = frames * dt;
           if (rat) window.__rateSpeeds.push([t, Math.hypot(rat.vx, rat.vy)]);
-          if (!target) return null;
+          if (!centre) {
+            if (!target) return null;
+            // Centre above-left of L1's target, as the 2026-12-25 probe used.
+            centre = { x: target.x - stringLength * 0.9, y: target.y - stringLength * 0.6 };
+            if (targetOff) {
+              for (const b of R.physics.getTargetBodies()) {
+                window.Matter.Body.setStatic(b, true);
+                window.Matter.Body.setPosition(b, { x: -10000, y: -10000 });
+              }
+            }
+          }
+          if (t >= 2 && window.__rateHits.at2 === null) window.__rateHits.at2 = R.telemetry.snapshot()?.hits ?? 0;
+          if (t >= 8) {
+            // Done: end the run here rather than wait for a clear or the timeout.
+            window.__rateHits.atEnd = R.telemetry.snapshot()?.hits ?? 0;
+            R.telemetry.endRun({ outcome: 'PROBE', score: 0, hitCount: window.__rateHits.atEnd, send: false });
+            return null;
+          }
           frames++;
-          // Centre above-left of L1's target, as the 2026-12-25 probe used.
-          const cx = target.x - stringLength * 0.9, cy = target.y - stringLength * 0.6;
+          const cx = centre.x, cy = centre.y;
           const a = 2 * Math.PI * path.revs * t + path.phase * Math.PI / 180;
           return { x: cx + path.radius * Math.cos(a), y: cy + path.radius * Math.sin(a) };
         };
@@ -105,8 +130,12 @@ async function worker() {
         steadyMean: steady.length ? steady.reduce((a, b) => a + b, 0) / steady.length : null,
         steadyMax: steady.length ? Math.max(...steady) : null,
         simS: sp.length ? sp.at(-1)[0] : 0, timedOut: res?.timedOut,
+        // Contacts with the target inside the steady window (null: the run
+        // ended before 8 s, e.g. the target was destroyed).
+        steadyHits: window.__rateHits.atEnd === null ? null : window.__rateHits.atEnd - (window.__rateHits.at2 ?? 0),
+        targetsLeft: R.physics.getTargetBodies().length,
       };
-    }, { dt, path: job.path, openingGlidePerS, timeoutMs: TIMEOUT_MS });
+    }, { dt, path: job.path, openingGlidePerS, timeoutMs: TIMEOUT_MS, targetOff: job.target === 'off' });
     await page.close();
     results.push({ ...job, ...r });
   }
@@ -130,17 +159,18 @@ const [lo, hi] = [Math.min(...RATES), Math.max(...RATES)];
 // Per path: the two rates side by side.
 const pathRows = [];
 const summary = [];
-for (const arm of armNames) for (const glide of glides) {
+for (const arm of armNames) for (const glide of glides) for (const target of TARGETS) {
   const pairs = [];
   for (const path of PATHS) {
-    const at = hz => results.find(x => x.arm === arm && x.glide === glide && x.hz === hz && pathKey(x.path) === pathKey(path));
+    const at = hz => results.find(x => x.arm === arm && x.glide === glide && x.target === target && x.hz === hz && pathKey(x.path) === pathKey(path));
     const a = at(lo), b = at(hi);
     pairs.push({ a, b });
     pathRows.push({
-      arm, glide, path: pathKey(path),
+      arm, glide, target, path: pathKey(path),
       [`start ${lo}`]: r1(a?.startPeak), [`start ${hi}`]: r1(b?.startPeak),
       [`steady mean ${lo}`]: r1(a?.steadyMean), [`steady mean ${hi}`]: r1(b?.steadyMean),
       [`steady max ${lo}`]: r1(a?.steadyMax), [`steady max ${hi}`]: r1(b?.steadyMax),
+      [`hits ${lo}/${hi}`]: `${a?.steadyHits ?? '-'}/${b?.steadyHits ?? '-'}`,
       short: [a, b].filter(x => !x || x.simS < 8).length,
     });
   }
@@ -157,7 +187,7 @@ for (const arm of armNames) for (const glide of glides) {
     : Math.abs(ratio - 1) > 0.15 && lopsided ? 'RATE-DEPENDENT'
     : 'UNCLEAR';
   summary.push({
-    arm, glide, paths: full.length,
+    arm, glide, target, paths: full.length,
     [`start peak med ${lo}`]: r1(median(pairs.map(p => p.a?.startPeak))),
     [`start peak med ${hi}`]: r1(median(pairs.map(p => p.b?.startPeak))),
     [`steady mean med ${lo}`]: r1(mLo), [`steady mean med ${hi}`]: r1(mHi),
