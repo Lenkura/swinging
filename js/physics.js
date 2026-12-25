@@ -614,14 +614,17 @@ function enforceTautRope() {
       const mx = parent.x + dx * k - seg.position.x;
       const my = parent.y + dy * k - seg.position.y;
       const v = seg.velocity;
-      // KNOWN (audit 2026-12-24, deferred): mx,my is a distance moved in THIS
-      // step, but Matter's velocity is px per 60 Hz step (Body._baseDelta), so
-      // the share of the move kept depends on frame rate - 0.36x on the
-      // player's 165 Hz display, 1x for the 60 Hz bots, 2x at 30 fps. Pinning it
-      // to 165 Hz cut the 60 Hz pump bot's peak speed 100 -> 40 and failed the
-      // gate's L8 shield case, so the fix waits for a playtest-backed decision.
+      // mx,my is a distance moved in THIS step, but Matter's velocity is px per
+      // 60 Hz step (Body._baseDelta) after every step, at any frame rate. Added
+      // as is ('frame', shipped), the share of the move kept depends on frame
+      // rate - 0.36x of the physical value on the player's 165 Hz display, 1x
+      // for the 60 Hz bots, 2x at 30 fps. 'physical' scales it to the 60 Hz
+      // unit, so every rate keeps what 60 Hz keeps. Pinning every rate to the
+      // 165 Hz share instead cut the 60 Hz pump bot's peak 100 -> 40 and failed
+      // the gate's L8 shield case (2026-12-24). Task 239 decides by feel.
+      const keep = tautVel === 'physical' && seg.deltaTime > 0 ? Body._baseDelta / seg.deltaTime : 1;
       Body.setPosition(seg, { x: seg.position.x + mx, y: seg.position.y + my });
-      Body.setVelocity(seg, { x: v.x + mx, y: v.y + my });
+      Body.setVelocity(seg, { x: v.x + mx * keep, y: v.y + my * keep });
     }
     parent = { x: seg.position.x, y: seg.position.y };
   }
@@ -766,6 +769,16 @@ export function setTaut(n) {
   taut = Number.isFinite(v) && v >= 1 ? v : 0;
 }
 export function getTaut() { return taut; }
+
+// How a clamped rope segment's move becomes velocity (task 239). 'frame' is
+// shipped: the move is added to Matter's velocity as is, so the share kept
+// depends on frame rate (see enforceTautRope). 'physical' converts it to px per
+// 60 Hz step, as Matter's velocity is, so every frame rate keeps the 60 Hz
+// share. A dev knob (?tautvel=physical) so the player can feel it before it
+// ships; any change to the shipped value needs a LAYOUT_VERSION bump.
+let tautVel = 'frame';
+export function setTautVel(mode) { tautVel = mode === 'physical' ? 'physical' : 'frame'; }
+export function getTautVel() { return tautVel; }
 
 // Telemetry for the pass (task 198) - counted, never acted on. Every step the
 // pass examines is a check; a tug is a step that pulled the rat in, with the

@@ -6,7 +6,10 @@
 /** Shipped value of every knob recorded in a run's `physics` block. */
 export const SHIPPED_PHYSICS = Object.freeze({
   heft: 25, drag: 1, taut: 1.25, rope: 10, subs: 1, handcap: 6000, segcap: 0, ccd: true, tug: 0,
+  tautvel: 'frame',
 });
+// `tautvel` (task 239, 2026-12-25): runs before it carry no key and were all
+// 'frame', so they keep reading as shipped.
 // `tug` (task 217, 2026-10-03) was a partial-tug knob, rejected and removed the
 // same day. It stays here only so runs recorded with it are labelled "tug N"
 // instead of being pooled with the full-tug runs (tug 0, the only kind played
