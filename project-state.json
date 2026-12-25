@@ -128,20 +128,6 @@
       "context": "Target: the game about as hard as before (player, 2026-09-27) - gate shields break in >=80% of runs, the blade teaching level cuts <=~20%, teaching levels clear >=90%, Act 2 hits back near Act 1's. Done when report.md shows >=5 runs per group with no '(few)' flag. ?variant= is read ONLY by calibration mode."
     },
     {
-      "id": 209,
-      "task": "Commit the collision rule with the held 206 work (L12 165, contact ceilings, heavy tier 56, par confirmed, gate check changes), CLAUDE.md line, state",
-      "status": "completed",
-      "completed_date": "2026-09-28T00:35:00"
-    },
-    {
-      "id": 211,
-      "task": "Per-second hand speed limit: handcap (px/s) in physics.js advanceHand, driven by elapsed time; getPivotTarget getter; main.js parses handcap; the per-frame `hand` knob retired",
-      "status": "completed",
-      "completed_date": "2026-09-29T10:00:00",
-      "outcome": "handcap in px/s (advanceHand(dt/1000) per sub-step), getPivotTarget, handcap in the run's physics block and SHIPPED_PHYSICS (hand was 0 in all 234 runs that recorded it, so nothing lost). Verified: vitest 180/180, gate 119/119; no-knob seeded runs identical to the digit (6 trajectories, 18 runs); handcap=1000 gave 985 px/s at a 1/60 step and 1000 at 1/165 (same within 60 Hz's coarser steps); off-canvas re-entry with a real mouse: 980px jump with no limit (the reported snap reproduced), 75px glide at 1500 px/s.",
-      "context": "The player reported two snaps on 2026-09-28: 'slow to start, then snaps to catch up' (the heavy rat lags the hand until the taut tail yanks it along in one step) and a snap when the pointer leaves the canvas and re-enters from another side (the hand teleports). Both are the hand moving further per frame than the rat can follow. The player chose (b): a flick is limited, speed comes from winding up. Off by default until the player picks a value. Verify: vitest; seeded runs with no knob identical to the digit; handcap=1000 moves the hand the same px per SECOND at 1/60 and 1/165 steps; off-canvas re-entry glides."
-    },
-    {
       "id": 212,
       "task": "Hand-speed telemetry (pointerSpeed, handSpeed in px/s; handCappedPct) and report columns",
       "status": "completed",
@@ -200,12 +186,13 @@
       "id": 241,
       "task": "Boundary limits and hardening (audit 2026-12-24, group 12; details in history/summonsmarts-audit-2026-12-24.md). Decision first: (1) any target contact counts as a hit at any speed (physics.js onCollision), so a drifting rat costs 500 points - a minimum hit speed is a rules change (bump RULES_VERSION or level versions; set the number from human play). Quick, dev-only: (2) count grazes past GRAZE_RECORD_CAP and report them; (3) cap yoyo_dev_runs by size too and log a refused save, since it shares the quota with yoyo_progress; (4) keepalive threshold in bytes, and surface 400/413; (5) count caps on series, capturedErrors, bumper contacts; (6) skip saveProgress for harness-started runs; (9) clamp ?subs; (13) serve.mjs static route GET/HEAD only plus nosniff; (14) add *.env.* to .gitignore. Backlog: (7) stretch telemetry after sweep rewinds, (8) Query.ray allocation, (10) cache-busting on JS/CSS, (11) ?dev=1 in a published build, (12) CI and error reporting. Verify: vitest and gate green; each limit exercised once",
       "priority": "low",
-      "status": "in_progress",
+      "status": "completed",
       "notes": [
         "2026-12-25: quick items done on swinging/fix/dev-limits-hardening - (2) grazes past GRAZE_RECORD_CAP counted as summary.dropped.grazes; (3) yoyo_dev_runs held under 1.5 M chars, and a refused progress save warns; (4) keepalive measured in bytes, 400/413/500 from the capture route warned; (5) per-run ceilings on hits (5000) and series (10 min), page-wide errors (200), all counted in summary.dropped; (6) harness runs other than calibration no longer write yoyo_progress; (9) ?subs capped at 8; (13) static route GET/HEAD only with nosniff; (14) *.env.* in .gitignore. Verified: Chromium check script 8/8 (bot run left progress untouched, calibration run saved, 413 warned), vitest 230/230, gate 151/151. Not exercised end to end: the blade-graze-dropped event (needs 250+ grazes on one blade). Item 1 and backlog items 7, 8, 10, 11, 12 moved to task 243.",
         "2026-12-25: graze cap exercised end to end - every blade preset at GRAZE_RECORD_CAP (250) via the bodies Query.ray receives, a level 12 bot run (seed 1) kept 0 blade-graze records and its summary had dropped {\"grazes\":1}. So every quick limit has now been exercised once.",
         "2026-12-25: rest of the limits exercised (Chromium, capture-off server): series ceiling kept 12000 points and counted dropped.series 5; 205 console.errors in one run gave summary.errors 205 with 200 kept, and the next run 0; a 400 (stubbed) and a 413 both warned; keepalive off for a 41647-char/81647-byte body and on for a 1647-byte one; git check-ignore matches prod.env.local by .gitignore:7 *.env.*. Found and fixed: errorsDropped was never reset in startRun though capturedErrors is, so one noisy run would inflate every later run (the cap is per run, not page-wide as first written). After the fix: vitest 230/230, gate 151/151."
-      ]
+      ],
+      "completed_date": "2026-12-25T11:43:30"
     },
     {
       "id": 242,
