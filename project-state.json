@@ -129,21 +129,6 @@
       "context": "Target: the game about as hard as before (player, 2026-09-27) - gate shields break in >=80% of runs, the blade teaching level cuts <=~20%, teaching levels clear >=90%, Act 2 hits back near Act 1's. Done when report.md shows >=5 runs per group with no '(few)' flag. ?variant= is read ONLY by calibration mode."
     },
     {
-      "id": 234,
-      "task": "Batch 1 playtest (>=5 runs each) and tuning against each level's stated number; bump LAYOUT_VERSION if a level changes. Verify: player verdict per level",
-      "status": "completed",
-      "completed_date": "2026-11-08T21:45:00",
-      "context": "Round 1 (2026-10-17, layout 10): L14 met its numbers but the light panel broke on the first swing in 5/5 (0.3-0.7 s) - player: toughen it (now medium x0.75 = 36.75). L15 missed (2.5 s vs L11 4.7, 3 runs, no yanks) - drift 0.12 -> 0.08, bumper 26 -> 34. L16 0/5 cut, blade touched once - player KEPT it as a mild level, cut-rate aim dropped. Layout 11. Round 2 (2026-11-08, layout 11, player verdict: works well, accepted with the misses known): L14 5/5 clear, 5/5 broken, 16/16 after-break hits on the spike, median 5.06 s, but panel survived first contact only 2/5 (aim >= half) and 3 glancing spike hits landed before the break (not traced). L15 5/5 clear, 0 yanks, median 4.42 s vs L11 4.74 (aim: above it) - treat as about L11's difficulty for 236. L16 4/4 clear, 0 cut, median 3.66 s. No level changed, layout stays 11."
-    },
-    {
-      "id": 237,
-      "task": "Bumper and drift telemetry: rat-bumper contacts as kind 'bumper' hit events (speed, bumperIndex), summary.ropeBumperContacts, a drift value (-1..1, from the elapsed clock) on hits against moving targets, and a bumper-contacts report column ('-' for older runs). Verify: vitest green with new report cases; ?dev=1 bot run on L11 records bumper events and ropeBumperContacts > 0, L1 records neither, L4 hits carry drift in -1..1; gate green",
-      "status": "completed",
-      "completed_date": "2026-11-16T01:30:00",
-      "outcome": "physics.js emits bumper-contact (rat, collisionStart) and counts tail-bumper contacts in the collision handler and both rope CCD passes (getRopeBumperContactCount); getDrift(body) reads drift from the body's position. main.js records kind 'bumper' hits and drift on moving-target damage hits; telemetry summary gains ratBumperHits and ropeBumperContacts (snapshot also drifts); report column 'bumper touched' (k/n of runs that recorded it, '-' before). New gate case 'moving target' (L4) and a per-case check derived from level data. Verified: vitest 200/200 (2 new report cases); gate 146/146 twice - L11 rat 3 / tail 116 bumper contacts, L1/L7/L8/L12 none, L4 drifts [0.79, -0.09, -0.82]; report shows '-' on all older runs.",
-      "context": "Batch 2 design 2026-11-15: L19's aim is 'the bumper is in the way', which nothing records today (L15's verdict leaned on 0 yanks, a proxy). Drift cannot be derived from hit.t because run._t also runs during READY and hit-stop, while elapsed does not."
-    },
-    {
       "id": 238,
       "task": "Build L17 zone+moving, L18 spike+blade, L19 zone+bumper in levels.js (one target each, dull blade, rule-11 aims and hints as in the 2026-11-15 design). Verify: vitest green, gate green, bot smoke clears each with no page errors",
       "status": "pending"
@@ -162,7 +147,7 @@
     {
       "id": 239,
       "task": "Decide and fix the frame-rate-dependent taut tug (audit 2026-12-24, group 2 item 2). physics.js enforceTautRope adds the clamp's per-step move straight to Matter's 60 Hz-normalised velocity, so it keeps 0.36x of the move at 165 Hz (the player), 1x at 60 Hz (bots, gate), 2x at 30 fps. Pinning it to the 165 Hz feel was tried 2026-12-24 and reverted: the 60 Hz pump bot's peak speed fell 100 -> 40, L1 hits 3 -> 25, and the gate's L8 shield case timed out (116/117). Options: pin to 165 Hz and retune the gate's bot cases, run bots at 1/165 s with longer deadlines, or go fully physical with a LAYOUT_VERSION bump and a human recalibration. Verify: the chosen behaviour measured equal at 60 and 165 Hz fixed steps, gate green",
-      "status": "in_progress",
+      "status": "completed",
       "notes": [
         "2026-12-25: confirmed against Matter 0.19 as the game loads it: body.velocity is px per 60 Hz step after every step at any rate (probe: 10 at 60 and 165 Hz while moving 3.64 px per 165 Hz step), so the segment clamp adding its per-step move keeps the physical share at 60 Hz and 0.36x at 165 Hz; the rat tug compares normalised velocities only and is fine. Player chose to feel it first: dev knob ?tautvel=physical (setTautVel, recorded in the physics block, describePhysics labels it; shipped value frame) on swinging/feat/tug-physical-knob. Measured, L1 pump bot seeds 1-4: frame 60 Hz median 4 hits, frame 165 Hz 35 hits (one timeout at 120 s), physical 60 Hz identical run for run to frame, physical 165 Hz 6 hits - so physical makes 165 Hz play like 60 Hz and leaves bots and gate unchanged. vitest 230/230, gate 151/151. Next: the player plays a few levels at 165 Hz with and without ?tautvel=physical, then we ship one (physical = flip the default, bump LAYOUT_VERSION, recalibrate from human play).",
         "2026-12-25: player chose physical without the feel test (\"WE can take physical\"). Shipped: tautvel physical is the default, frame kept as the A/B knob; LAYOUT_VERSION 11 -> 12 and RULES_VERSION 1 -> 2 (a game-wide feel change: every saved score resets, unlocks stay); describePhysics labels layouts 6-11 against frame (SHIPPED_PHYSICS_BEFORE_12). Measured with no URL setting: L1 pump bot seeds 1-4 median 4 hits at 60 Hz and 6 at 165 Hz (frame: 4 and 35 with a timeout); 60 Hz runs identical to frame run for run. Not exactly equal at 165 Hz: the pump bot steers per frame, so some gap is the bot, not the physics. vitest 231/231 (fixtures for layouts 4-11 now built from SHIPPED_PHYSICS_BEFORE_12; new describePhysics test for the boundary; the layout-11 pre-key save test now expects scores dropped and unlocks kept), gate 151/151. Human recalibration filed as 244.",
@@ -171,18 +156,8 @@
         "2026-12-25: player dropped 246-248; harness glide made per second (250); multi-path probe (251): start-up equal (28.2 vs 27.9), steady EQUAL by the criterion at its edge (ratio 1.148) but path-structured - slow paths read slightly faster at 165 Hz, the fast r90 1.4 rev/s paths slower (mean 27.1 vs 17.0, 3/3). Still open: whether the fast regime's gap is physics (step size at contacts / clamp) or the target hits in the window.",
         "2026-12-25: --target off showed the fast-path gap was contacts (31 vs 33 without the target); the free swing runs ~5-15% faster at 165 Hz, one-sided. Player chose to close as measured: done_when re-scoped, findings in docs/mechanics.md (Frame rate), fixed timestep filed as 252. vitest 231/231; gate green (145/145 on this branch, the L12 outcome being page-history dependent - item 176)."
       ],
-      "done_when": "start-up measured equal at 60 and 165 Hz fixed steps (rate-probe); the remaining steady-swing and contact differences measured and recorded in docs/mechanics.md, with the fixed-timestep fix filed as a backlog item (re-scoped 2026-12-25 by the player: the original \"chosen behaviour measured equal\" is unachievable without a fixed timestep); gate green"
-    },
-    {
-      "id": 240,
-      "task": "Accessibility and UI consistency (audit 2026-12-24, group 10; details in history/summonsmarts-audit-2026-12-24.md). (1) Raise contrast to 4.5:1: .ls-act-header (~3.2:1), .ls-num (~3.75:1), #result-score-label (~4.4:1) in css/style.css. (3) aria-pressed on the rat-picker buttons and the mute button, and a mute label that follows its state (js/ui.js). (4) Announce the result panel: role=dialog with a label, focus to Retry/Next on open. (5) prefers-reduced-motion: drop the slideIn animations and the screen shake; keep particles. (6) Give #hint-text a translucent dark backing and full-opacity text. (7) Add a .outcome-failed rule (red tone). (8) Add a Levels button to the rat picker wired to levelSelectBack. Item 2 (tiny targets) was fixed by group 1. No gameplay change, so no version bump. Verify: vitest and gate green; contrast measured; keyboard and screen-reader pass on picker, result panel and mute; reduced-motion checked in DevTools emulation",
-      "priority": "medium",
-      "status": "completed",
-      "notes": [
-        "2026-12-24: all 7 open items done on swinging/fix/accessibility-ui-pass - contrast 0.35/0.4/0.45 -> 0.6 (6.6-7.3:1), aria-pressed on rat and mute buttons (constant label), result panel role=dialog focusing Next else Retry, reduced motion drops CSS animation/transitions and screen shake (particles kept), hint on a dark backing and hidden when empty, .outcome-failed red, Levels button on the picker. Verified in Chromium (9/9 checks incl. a real L1 bot run to the result panel), vitest 229/229, gate 151/151.",
-        "2026-12-25: closed by the owner with not shown: keyboard Tab/Enter pass, screen-reader (NVDA/VoiceOver) pass, reduced motion checked in DevTools (Playwright emulation only)."
-      ],
-      "completed_date": "2026-12-25T03:22:00"
+      "done_when": "start-up measured equal at 60 and 165 Hz fixed steps (rate-probe); the remaining steady-swing and contact differences measured and recorded in docs/mechanics.md, with the fixed-timestep fix filed as a backlog item (re-scoped 2026-12-25 by the player: the original \"chosen behaviour measured equal\" is unachievable without a fixed timestep); gate green",
+      "completed_date": "2026-12-25T22:46:18"
     },
     {
       "id": 241,
@@ -220,46 +195,21 @@
     {
       "id": 245,
       "task": "Task 239 step 1: port the scratch circle probe to dev/rate-probe.mjs (--arms, seeds 1-4, start-up 0-0.3 s peak and steady 2-8 s mean/max, output to a fresh dev/runs/rate-probe/<stamp>/) and register it in instruments.json",
-      "status": "in_progress",
+      "status": "completed",
       "priority": "medium",
       "context": "The measurement 239 closes on lived in an old session scratch folder.",
       "done_when": "shipped arm reproduces start-up peaks ~28 at 60 Hz and ~80 at 165 Hz (+/-10%) and a repeat run is identical",
       "notes": "2026-12-25: dev/rate-probe.mjs built and registered (rate-probe). Shipped arm reproduces 28.4 at 60 Hz and 79.7 at 165 Hz with the harness per-frame opening glide; all 4 seeds identical (the policy ignores the seed, so this is n=1 per cell). FINDING: with the glide in seconds (1440 px/s) the start-up peak is 28.4 vs 27.9 - the yank difference was runBot openingGlide (24 px per FRAME, harness.js:149), not the physics.",
-      "claimed_by": {"session": "D:\\Frameworkspace\\swinging", "branch": "swinging/fix/startup-yank-rate", "at": "2026-12-25T22:16:43"}
-    },
-    {
-      "id": 246,
-      "task": "Task 239 step 2: dev knob iters (passes per step, or time = 48 per 1/60 s scaled by step) - URL, physics block, SHIPPED_PHYSICS iters 48, describePhysics label",
-      "status": "superseded",
-      "priority": "medium",
-      "done_when": "vitest green with a new label test; iters=48 trajectory identical to no knob, iters=17 differs",
-      "notes": "2026-12-25: superseded - the rate probe traced the start-up gap to the bot opening glide (per frame), not the solver; player agreed to drop."
-    },
-    {
-      "id": 247,
-      "task": "Task 239 step 3: run the rate-probe arms (shipped, taut=0, iters=time, iters=132 at 60 Hz) and score against the pre-written falsification criterion",
-      "status": "superseded",
-      "priority": "medium",
-      "done_when": "results table and verdict recorded in 239 notes",
-      "notes": "2026-12-25: superseded - the rate probe traced the start-up gap to the bot opening glide (per frame), not the solver; player agreed to drop."
-    },
-    {
-      "id": 248,
-      "task": "Task 239 step 4 (only if step 3 confirms): ship iters=time as default, keep 48 as the A/B knob; LAYOUT_VERSION 13, RULES_VERSION 3, labels for layouts up to 12, docs/mechanics.md, retarget 244 to layout 13",
-      "status": "superseded",
-      "priority": "medium",
-      "done_when": "probe start-up peaks within 20% at 60 and 165 Hz, steady unchanged, vitest green, gate 151/151",
-      "kind": "defect",
-      "notes": "2026-12-25: superseded - the rate probe traced the start-up gap to the bot opening glide (per frame), not the solver; player agreed to drop."
+      "completed_date": "2026-12-25T22:46:19"
     },
     {
       "id": 249,
       "task": "Task 239 step 5: fix the stale comment at js/main.js:61-62 (says frame is shipped)",
-      "status": "in_progress",
+      "status": "completed",
       "priority": "low",
       "done_when": "comment reads physical",
       "notes": "2026-12-25: main.js comment now says physical is shipped since layout 12.",
-      "claimed_by": {"session": "D:\\Frameworkspace\\swinging", "branch": "swinging/fix/startup-yank-rate", "at": "2026-12-25T22:16:44"}
+      "completed_date": "2026-12-25T22:46:19"
     },
     {
       "id": 250,
@@ -269,17 +219,17 @@
       "context": "Every bot run at a rate other than 60 Hz has carried a faster opening hand - it made the start-up yank look frame-rate dependent.",
       "done_when": "gate 151/151 with 60 Hz bot runs unchanged; rate-probe start-up peaks equal at 60 and 165 Hz with the default glide",
       "kind": "defect",
-      "notes": "2026-12-25: runBot openingGlidePerS (1440 px/s; frame dt = fixedDt, else elapsed capped 0.05 s); rate-probe passes it. At 1/60 s the step is exactly 24 px (1440*(1/60) === 24). Fresh-page L12 seed 7 runs x3 identical on main and branch (FAILED, 2 hits, peak 31.39, 4.42 s). Gate: main 151/151 twice (L12 shatter), branch 145/145 twice (L12 clean blade loss at 166 vs 130 - the 6 score checks only run on a shatter); the L12 outcome is carried over from earlier runs on the same page (task 176), not this change. vitest 231/231.",
+      "notes": "2026-12-25: runBot openingGlidePerS (1440 px/s; frame dt = fixedDt, else elapsed capped 0.05 s); rate-probe passes it. At 1/60 s the step is exactly 24 px (1440*(1/60) === 24). Fresh-page L12 seed 7 runs x3 identical on main and branch (FAILED, 2 hits, peak 31.39, 4.42 s). Gate: main 151/151 twice (L12 shatter), branch 145/145 twice (L12 clean blade loss at 166 vs 130 - the 6 score checks only run on a shatter); the L12 outcome is carried over from earlier runs on the same page (task 176), not this change. vitest 231/231. || 2026-12-25 (finish-branch): bot-batch instrument after the glide change identical run for run to the pre-glide batch (24 runs, 6 levels, 60 Hz); held open on 'gate 151/151' (branch 145/145, L12 outcome page-history dependent, item 176) and the defect sweep record.",
       "claimed_by": {"session": "D:\\Frameworkspace\\swinging", "branch": "swinging/fix/startup-yank-rate", "at": "2026-12-25T22:16:44"}
     },
     {
       "id": 251,
       "task": "Task 239: rate-probe over several hand paths (2 radii x 2 rev/s x 3 start phases) at 60 and 165 Hz, the steady 2-8 s swing scored against a pre-written criterion",
-      "status": "in_progress",
+      "status": "completed",
       "priority": "medium",
       "done_when": "results recorded in 239 notes with a verdict: equal if the 165 Hz median steady mean is within 15% of 60 Hz and the paired runs do not land 10+ of 12 on one side",
       "notes": "2026-12-25 (dev/runs/rate-probe/2026-12-25T10-55-01-394Z, time glide, 12 paths): start-up peak median 28.2 at 60 Hz vs 27.9 at 165 Hz. Steady mean median 6.83 vs 7.85, ratio 1.148, 165 above in 9/12 - EQUAL by the pre-written criterion, but at its edge and with structure the criterion did not look for: r50 paths mean 4.2 vs 4.5, max 7.6 vs 9.6 (165 higher, 6/6); r90 0.9 rev/s mean 9.3 vs 11.3, max 11.1 vs 28.8; r90 1.4 rev/s mean 27.1 vs 17.0, max 68.4 vs 42.0 (165 LOWER, 3/3, beyond the phase spread 26.7-28.8 vs 16.8-21.6). Steady max median 9.5 vs 16.0. Not closed on the letter: the fast regime, where hits happen, reads rate-dependent. Player to decide. || 2026-12-25 (dev/runs/rate-probe/2026-12-25T11-14-24-176Z, --target on,off): target-on rows reproduce the previous run exactly (instrument unchanged). TARGET OFF, no contacts: the fast-path gap is gone - r90 1.4 rev/s mean 31.0-31.2 at 60 Hz vs 33.0-33.3 at 165 Hz - so the 27.1 vs 17.0 gap was contact resolution (165 Hz also took more hits: e.g. 5/10, 1/8). What remains is small and systematic: 165 Hz steady mean +5-15% on every path, 12/12 (ratio 1.10, max 15.2 vs 17.4), with phase spread only ~0.4 - verdict UNCLEAR by the criterion (within 15% but one-sided). Air drag alone predicts ~1% (Matter scales frictionAir linearly per step: 0.9625 vs 0.9629 kept per 1/60 s at 0.0375, inferred, not measured).",
-      "claimed_by": {"session": "D:\\Frameworkspace\\swinging", "branch": "swinging/fix/startup-yank-rate", "at": "2026-12-25T22:16:44"}
+      "completed_date": "2026-12-25T22:46:19"
     },
     {
       "id": 252,
