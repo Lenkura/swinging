@@ -5,7 +5,7 @@
   "last_session_date": "2026-09-18",
   "last_session_summary_path": "history/session-008-summary.md",
   "last_solution_architect_review": null,
-  "current_activity": "2026-12-25: Task 239: start-up yank traced to the bot opening glide (per frame), not physics - player to decide next (harness glide per second? steady-swing check over varied paths?). Steps 246-248 likely unneeded. || Unverified: steady swing equal across rates (n=1 trajectories diverge ~2x) || 2026-12-25: Task 239 step 1: dev/rate-probe.mjs on swinging/fix/startup-yank-rate || 2026-12-25: tautvel physical merged to main (LAYOUT_VERSION 12, RULES_VERSION 2). 239 stays open: the start-up yank is still frame-rate dependent (peak 28 at 60 Hz vs 80 at 165 Hz; 61 before physical). Next: 244 human playtest on layout 12; merge 242 cuts (swinging/refactor/audit-simplification-cuts; 242 owes its audio helper). || 2026-12-25: task 241 quick fixes done on swinging/fix/dev-limits-hardening, awaiting merge; its decision (minimum hit speed) and backlog moved to 243. Unverified: the blade-graze-dropped path end to end. Next: merge, then 242 (simplification cuts) or decide 239/243. || 2026-12-24: task 240 (accessibility/UI pass) done on swinging/fix/accessibility-ui-pass, awaiting merge. Not checked: a real screen reader (NVDA/VoiceOver) pass - only the ARIA attributes were verified. Next: merge it, then decide 239 and 241 item 1.",
+  "current_activity": "2026-12-25: Task 239: player to decide on the fast-swing gap (r90 1.4 rev/s: 165 Hz steady mean 17.0 vs 27.1 at 60 Hz) - probe it, or close 239 on the start-up result and let 244 judge || Unverified: cause of the fast-regime gap (contacts vs clamp) || Merge pending: 250 harness glide per second, 245 probe, 249 comment || 2026-12-25: Task 239: start-up yank traced to the bot opening glide (per frame), not physics - player to decide next (harness glide per second? steady-swing check over varied paths?). Steps 246-248 likely unneeded. || Unverified: steady swing equal across rates (n=1 trajectories diverge ~2x) || 2026-12-25: Task 239 step 1: dev/rate-probe.mjs on swinging/fix/startup-yank-rate || 2026-12-25: tautvel physical merged to main (LAYOUT_VERSION 12, RULES_VERSION 2). 239 stays open: the start-up yank is still frame-rate dependent (peak 28 at 60 Hz vs 80 at 165 Hz; 61 before physical). Next: 244 human playtest on layout 12; merge 242 cuts (swinging/refactor/audit-simplification-cuts; 242 owes its audio helper). || 2026-12-25: task 241 quick fixes done on swinging/fix/dev-limits-hardening, awaiting merge; its decision (minimum hit speed) and backlog moved to 243. Unverified: the blade-graze-dropped path end to end. Next: merge, then 242 (simplification cuts) or decide 239/243. || 2026-12-24: task 240 (accessibility/UI pass) done on swinging/fix/accessibility-ui-pass, awaiting merge. Not checked: a real screen reader (NVDA/VoiceOver) pass - only the ARIA attributes were verified. Next: merge it, then decide 239 and 241 item 1.",
   "action_plan": [
     {
       "id": 78,
@@ -113,7 +113,8 @@
       "id": 176,
       "task": "Fixed-dt bot runs are not independent of earlier runs on the same page - find what carries over between runs",
       "status": "pending",
-      "context": "Found 2026-09-19 remapping the gate: L7 seed 7 won alone yet timed out after other runs, and L7 seed 42 won in a fresh page but stalled after the two L1 gate cases. The gate is deterministic only because its case ORDER is fixed; a reordered or added case can change another case's outcome. Id 175 is skipped - it was filed in error and removed. MORE EVIDENCE 2026-09-20: the L9 gate case passed once then failed the gate twice (rat at rest, 24k rope contacts), while the same case cleared in ~13s in a probe that ran the same sequence WITHOUT the per-case beginRun the gate does. The gate case moved to L6. STILL LIVE 2026-09-20: the gate failed one case (50k rope contacts, 0 damaging hits) then passed 121/121 on an immediate rerun with no code change. A gate that fails intermittently cannot be used to judge a change. AGAIN 2026-09-26 (task 200): 1 failure in 3 gate runs on one commit ('run completes within deadline': 90s sim, 26 hits / 1 damaging, 60 yanks, 40k rope contacts), then 121/121 twice; 0 failures in the 5 earlier gates of 2026-09-25/26. The failing run was also the slowest gate (128s wall against 52-82s). NEW LEAD: runBot drives its policy and its yank cadence from WALL-CLOCK time (performance.now) even under fixedDt, so machine load shifts where yanks land in the simulation - a fixed-dt run is not reproducible while its inputs are timed by the wall clock. Check that before the carry-over hypothesis."
+      "context": "Found 2026-09-19 remapping the gate: L7 seed 7 won alone yet timed out after other runs, and L7 seed 42 won in a fresh page but stalled after the two L1 gate cases. The gate is deterministic only because its case ORDER is fixed; a reordered or added case can change another case's outcome. Id 175 is skipped - it was filed in error and removed. MORE EVIDENCE 2026-09-20: the L9 gate case passed once then failed the gate twice (rat at rest, 24k rope contacts), while the same case cleared in ~13s in a probe that ran the same sequence WITHOUT the per-case beginRun the gate does. The gate case moved to L6. STILL LIVE 2026-09-20: the gate failed one case (50k rope contacts, 0 damaging hits) then passed 121/121 on an immediate rerun with no code change. A gate that fails intermittently cannot be used to judge a change. AGAIN 2026-09-26 (task 200): 1 failure in 3 gate runs on one commit ('run completes within deadline': 90s sim, 26 hits / 1 damaging, 60 yanks, 40k rope contacts), then 121/121 twice; 0 failures in the 5 earlier gates of 2026-09-25/26. The failing run was also the slowest gate (128s wall against 52-82s). NEW LEAD: runBot drives its policy and its yank cadence from WALL-CLOCK time (performance.now) even under fixedDt, so machine load shifts where yanks land in the simulation - a fixed-dt run is not reproducible while its inputs are timed by the wall clock. Check that before the carry-over hypothesis.",
+      "notes": "2026-12-25: concrete case - the gate's L12 seed 7 case ends in a SHATTER after the earlier gate cases on main but a blade cut at 166 after them on swinging/fix/startup-yank-rate (identical 60 Hz code), while on a fresh page both trees give FAILED, 2 hits, peak 31.39, 4.42 s, run for run. So page history flips a gate case's outcome; the gate check count (151 vs 145) follows it."
     },
     {
       "id": 183,
@@ -166,7 +167,8 @@
         "2026-12-25: confirmed against Matter 0.19 as the game loads it: body.velocity is px per 60 Hz step after every step at any rate (probe: 10 at 60 and 165 Hz while moving 3.64 px per 165 Hz step), so the segment clamp adding its per-step move keeps the physical share at 60 Hz and 0.36x at 165 Hz; the rat tug compares normalised velocities only and is fine. Player chose to feel it first: dev knob ?tautvel=physical (setTautVel, recorded in the physics block, describePhysics labels it; shipped value frame) on swinging/feat/tug-physical-knob. Measured, L1 pump bot seeds 1-4: frame 60 Hz median 4 hits, frame 165 Hz 35 hits (one timeout at 120 s), physical 60 Hz identical run for run to frame, physical 165 Hz 6 hits - so physical makes 165 Hz play like 60 Hz and leaves bots and gate unchanged. vitest 230/230, gate 151/151. Next: the player plays a few levels at 165 Hz with and without ?tautvel=physical, then we ship one (physical = flip the default, bump LAYOUT_VERSION, recalibrate from human play).",
         "2026-12-25: player chose physical without the feel test (\"WE can take physical\"). Shipped: tautvel physical is the default, frame kept as the A/B knob; LAYOUT_VERSION 11 -> 12 and RULES_VERSION 1 -> 2 (a game-wide feel change: every saved score resets, unlocks stay); describePhysics labels layouts 6-11 against frame (SHIPPED_PHYSICS_BEFORE_12). Measured with no URL setting: L1 pump bot seeds 1-4 median 4 hits at 60 Hz and 6 at 165 Hz (frame: 4 and 35 with a timeout); 60 Hz runs identical to frame run for run. Not exactly equal at 165 Hz: the pump bot steers per frame, so some gap is the bot, not the physics. vitest 231/231 (fixtures for layouts 4-11 now built from SHIPPED_PHYSICS_BEFORE_12; new describePhysics test for the boundary; the layout-11 pre-key save test now expects scores dropped and unlocks kept), gate 151/151. Human recalibration filed as 244.",
         "2026-12-25 (finish-branch): done_when clause \"equal at 60 and 165 Hz\" NOT shown, so 239 stays open after the merge. Time-defined probe (hand circles at 1.2 rev/s, radius 70, L1, rat speed by simulated time, scratch circle-probe.mjs): after 2 s all four mode/rate pairs read alike (means 4.5-8.9, maxes 8.7-12.9 px/step), so this path rarely engages the clamp; in the first ~0.1 s the start-up yank is frame-rate dependent in BOTH modes - peak 28.4 at 60 Hz, 60.8 frame@165, 79.7 physical@165 (reached at 0.067 s vs 0.167 s). So the yank dependency predates tautvel (likely Matter constraint stiffness per step or the rat tug) and physical enlarges it ~30%. Next: find which of the two drives the start-up yank, then re-measure; human feel is covered by 244.",
-        "2026-12-25: dev/rate-probe.mjs (dev/runs/rate-probe/2026-12-25T10-26-51-453Z): with the bot's opening glide defined in seconds (1440 px/s) the start-up peak is 28.4 at 60 Hz and 27.9 at 165 Hz. The 28 vs 80 gap was runBot's openingGlide, 24 px per FRAME (harness.js:149) - 3960 px/s at 165 Hz - not the physics; the 'physical enlarges it' reading was the same artefact. Solver-pass hypothesis untested and moot for the start-up. Steady 2-8 s: 60 Hz mean 5.9 max 10.4, 165 Hz mean 10.0 max 14.1, but the SAME 165 Hz physics read 5.4/10.9 after the per-frame glide, so one trajectory varies ~2x with its start and an n=1 steady comparison sits inside that. Awaiting the player: steps 246-248 as designed are likely unneeded."
+        "2026-12-25: dev/rate-probe.mjs (dev/runs/rate-probe/2026-12-25T10-26-51-453Z): with the bot's opening glide defined in seconds (1440 px/s) the start-up peak is 28.4 at 60 Hz and 27.9 at 165 Hz. The 28 vs 80 gap was runBot's openingGlide, 24 px per FRAME (harness.js:149) - 3960 px/s at 165 Hz - not the physics; the 'physical enlarges it' reading was the same artefact. Solver-pass hypothesis untested and moot for the start-up. Steady 2-8 s: 60 Hz mean 5.9 max 10.4, 165 Hz mean 10.0 max 14.1, but the SAME 165 Hz physics read 5.4/10.9 after the per-frame glide, so one trajectory varies ~2x with its start and an n=1 steady comparison sits inside that. Awaiting the player: steps 246-248 as designed are likely unneeded.",
+        "2026-12-25: player dropped 246-248; harness glide made per second (250); multi-path probe (251): start-up equal (28.2 vs 27.9), steady EQUAL by the criterion at its edge (ratio 1.148) but path-structured - slow paths read slightly faster at 165 Hz, the fast r90 1.4 rev/s paths slower (mean 27.1 vs 17.0, 3/3). Still open: whether the fast regime's gap is physics (step size at contacts / clamp) or the target hits in the window."
       ]
     },
     {
@@ -225,24 +227,27 @@
     {
       "id": 246,
       "task": "Task 239 step 2: dev knob iters (passes per step, or time = 48 per 1/60 s scaled by step) - URL, physics block, SHIPPED_PHYSICS iters 48, describePhysics label",
-      "status": "pending",
+      "status": "superseded",
       "priority": "medium",
-      "done_when": "vitest green with a new label test; iters=48 trajectory identical to no knob, iters=17 differs"
+      "done_when": "vitest green with a new label test; iters=48 trajectory identical to no knob, iters=17 differs",
+      "notes": "2026-12-25: superseded - the rate probe traced the start-up gap to the bot opening glide (per frame), not the solver; player agreed to drop."
     },
     {
       "id": 247,
       "task": "Task 239 step 3: run the rate-probe arms (shipped, taut=0, iters=time, iters=132 at 60 Hz) and score against the pre-written falsification criterion",
-      "status": "pending",
+      "status": "superseded",
       "priority": "medium",
-      "done_when": "results table and verdict recorded in 239 notes"
+      "done_when": "results table and verdict recorded in 239 notes",
+      "notes": "2026-12-25: superseded - the rate probe traced the start-up gap to the bot opening glide (per frame), not the solver; player agreed to drop."
     },
     {
       "id": 248,
       "task": "Task 239 step 4 (only if step 3 confirms): ship iters=time as default, keep 48 as the A/B knob; LAYOUT_VERSION 13, RULES_VERSION 3, labels for layouts up to 12, docs/mechanics.md, retarget 244 to layout 13",
-      "status": "pending",
+      "status": "superseded",
       "priority": "medium",
       "done_when": "probe start-up peaks within 20% at 60 and 165 Hz, steady unchanged, vitest green, gate 151/151",
-      "kind": "defect"
+      "kind": "defect",
+      "notes": "2026-12-25: superseded - the rate probe traced the start-up gap to the bot opening glide (per frame), not the solver; player agreed to drop."
     },
     {
       "id": 249,
@@ -251,6 +256,24 @@
       "priority": "low",
       "done_when": "comment reads physical",
       "notes": "2026-12-25: main.js comment now says physical is shipped since layout 12."
+    },
+    {
+      "id": 250,
+      "task": "Task 239: make runBot's opening glide per second (openingGlidePerS, 1440 px/s = the old 24 px per 60 Hz frame) in js/dev/harness.js, using the fixed dt or the frame's own elapsed time; rate-probe passes the new unit",
+      "status": "pending",
+      "priority": "medium",
+      "context": "Every bot run at a rate other than 60 Hz has carried a faster opening hand - it made the start-up yank look frame-rate dependent.",
+      "done_when": "gate 151/151 with 60 Hz bot runs unchanged; rate-probe start-up peaks equal at 60 and 165 Hz with the default glide",
+      "kind": "defect",
+      "notes": "2026-12-25: runBot openingGlidePerS (1440 px/s; frame dt = fixedDt, else elapsed capped 0.05 s); rate-probe passes it. At 1/60 s the step is exactly 24 px (1440*(1/60) === 24). Fresh-page L12 seed 7 runs x3 identical on main and branch (FAILED, 2 hits, peak 31.39, 4.42 s). Gate: main 151/151 twice (L12 shatter), branch 145/145 twice (L12 clean blade loss at 166 vs 130 - the 6 score checks only run on a shatter); the L12 outcome is carried over from earlier runs on the same page (task 176), not this change. vitest 231/231."
+    },
+    {
+      "id": 251,
+      "task": "Task 239: rate-probe over several hand paths (2 radii x 2 rev/s x 3 start phases) at 60 and 165 Hz, the steady 2-8 s swing scored against a pre-written criterion",
+      "status": "pending",
+      "priority": "medium",
+      "done_when": "results recorded in 239 notes with a verdict: equal if the 165 Hz median steady mean is within 15% of 60 Hz and the paired runs do not land 10+ of 12 on one side",
+      "notes": "2026-12-25 (dev/runs/rate-probe/2026-12-25T10-55-01-394Z, time glide, 12 paths): start-up peak median 28.2 at 60 Hz vs 27.9 at 165 Hz. Steady mean median 6.83 vs 7.85, ratio 1.148, 165 above in 9/12 - EQUAL by the pre-written criterion, but at its edge and with structure the criterion did not look for: r50 paths mean 4.2 vs 4.5, max 7.6 vs 9.6 (165 higher, 6/6); r90 0.9 rev/s mean 9.3 vs 11.3, max 11.1 vs 28.8; r90 1.4 rev/s mean 27.1 vs 17.0, max 68.4 vs 42.0 (165 LOWER, 3/3, beyond the phase spread 26.7-28.8 vs 16.8-21.6). Steady max median 9.5 vs 16.0. Not closed on the letter: the fast regime, where hits happen, reads rate-dependent. Player to decide."
     }
   ],
   "recently_updated_files": [

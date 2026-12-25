@@ -19,11 +19,11 @@
     },
     {
       "name": "rate-probe",
-      "command": "node dev/rate-probe.mjs --glide time --seeds 2",
-      "measures": "rat speed on a hand path defined in seconds at 1/60 s and 1/165 s fixed steps: start-up peak (0-0.3 s) and steady swing (2-8 s) - whether the physics depends on frame rate (task 239)",
+      "command": "node dev/rate-probe.mjs",
+      "measures": "rat speed on 12 hand paths defined in seconds (2 radii x 2 speeds x 3 start phases) at 1/60 s and 1/165 s fixed steps: start-up peak (0-0.3 s) and steady swing (2-8 s), paired by path, with an EQUAL / RATE-DEPENDENT / UNCLEAR verdict - whether the physics depends on frame rate (task 239)",
       "watch": [ "js/physics.js", "js/main.js", "js/dev/harness.js", "dev/rate-probe.mjs", "dev/serve.mjs" ],
       "budget": { "pattern": "page errors (\\d+)", "max": 0 },
-      "limits": "a scripted circle, not a person's swing; Level 1 only; at --glide frame the bot's opening glide is per frame, so the start-up peak then measures the harness, not the physics",
+      "limits": "scripted circles, not a person's swing; Level 1 only; one path moves ~2x with its start, so read the paired verdict, never one path; --glide frame reproduces the old per-frame bot glide, whose start-up peak measures the harness, not the physics",
       "timeout_seconds": 900
     }
   ]
