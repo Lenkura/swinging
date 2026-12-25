@@ -1,40 +1,40 @@
 batch: 24 runs, levels [1,4,7,8,11,12], variants [standard,heavy], policy=pump, workers=4, fixedDt=0.016666666666666666
-commit 635f3d3 -> D:\claude-tmp\wt-swinging-instruments\dev\runs\2026-12-25T04-30-52-382Z
+commit 033f4fc -> D:\Frameworkspace\swinging\dev\runs\2026-12-25T11-42-57-321Z
 
-[w2] run 1/24 L1 standard: SHATTER in 3 hits, 2.3s (peak 99.91, wall 2.4s)
-[w4] run 2/24 L4 standard: SHATTER in 3 hits, 2.63s (peak 98.26, wall 2.8s)
-[w4] run 6/24 L12 standard: FAILED in - hits, nulls (peak 27.03, wall 4.5s)
-[w3] run 4/24 L8 standard: SHATTER in 3 hits, 8.22s (peak 99.01, wall 8.3s)
-[w4] run 7/24 L1 heavy: SHATTER in 3 hits, 2.45s (peak 98.83, wall 2.5s)
-[w2] run 5/24 L11 standard: SHATTER in 5 hits, 7.57s (peak 101.47, wall 7.6s)
-[w1] run 3/24 L7 standard: SHATTER in 6 hits, 10.83s (peak 100.28, wall 10.9s)
-[w3] run 8/24 L4 heavy: SHATTER in 3 hits, 2.78s (peak 93.88, wall 2.8s)
+[w4] run 1/24 L1 standard: SHATTER in 3 hits, 2.3s (peak 99.91, wall 2.5s)
+[w3] run 2/24 L4 standard: SHATTER in 3 hits, 2.63s (peak 98.26, wall 2.8s)
+[w3] run 6/24 L12 standard: FAILED in - hits, nulls (peak 27.03, wall 4.5s)
+[w2] run 4/24 L8 standard: SHATTER in 3 hits, 8.22s (peak 99.01, wall 8.5s)
+[w3] run 7/24 L1 heavy: SHATTER in 3 hits, 2.45s (peak 98.83, wall 2.5s)
+[w4] run 5/24 L11 standard: SHATTER in 5 hits, 7.57s (peak 101.47, wall 7.6s)
+[w1] run 3/24 L7 standard: SHATTER in 6 hits, 10.83s (peak 100.28, wall 11.0s)
+[w2] run 8/24 L4 heavy: SHATTER in 3 hits, 2.78s (peak 93.88, wall 2.8s)
 [w1] run 11/24 L11 heavy: SHATTER in 3 hits, 2.5s (peak 97.73, wall 2.5s)
-[w3] run 12/24 L12 heavy: SHATTER in 3 hits, 2.88s (peak 100.38, wall 2.9s)
+[w2] run 12/24 L12 heavy: SHATTER in 3 hits, 2.88s (peak 100.38, wall 2.9s)
 [w1] run 13/24 L1 standard: SHATTER in 3 hits, 2.18s (peak 72.55, wall 2.2s)
-[w2] run 10/24 L8 heavy: SHATTER in 2 hits, 7.25s (peak 99.71, wall 7.3s)
-[w4] run 9/24 L7 heavy: SHATTER in 6 hits, 7.83s (peak 100.04, wall 7.9s)
-[w3] run 14/24 L4 standard: SHATTER in 5 hits, 4.73s (peak 108.35, wall 4.7s)
-[w4] run 17/24 L11 standard: SHATTER in 3 hits, 4.2s (peak 98.48, wall 4.2s)
-[w3] run 18/24 L12 standard: FAILED in - hits, nulls (peak 31.75, wall 4.4s)
-[w4] run 19/24 L1 heavy: SHATTER in 3 hits, 2.43s (peak 75.89, wall 2.4s)
-[w3] run 20/24 L4 heavy: SHATTER in 3 hits, 2.6s (peak 93.32, wall 2.6s)
-[w2] run 16/24 L8 standard: SHATTER in 3 hits, 9.38s (peak 98.57, wall 9.4s)
-[w2] run 23/24 L11 heavy: SHATTER in 3 hits, 2.5s (peak 97.2, wall 2.5s)
-[w3] run 22/24 L8 heavy: SHATTER in 2 hits, 4.17s (peak 83.26, wall 4.2s)
+[w4] run 10/24 L8 heavy: SHATTER in 2 hits, 7.25s (peak 99.71, wall 7.3s)
+[w3] run 9/24 L7 heavy: SHATTER in 6 hits, 7.83s (peak 100.04, wall 7.9s)
+[w2] run 14/24 L4 standard: SHATTER in 5 hits, 4.73s (peak 108.35, wall 4.8s)
+[w3] run 17/24 L11 standard: SHATTER in 3 hits, 4.2s (peak 98.48, wall 4.2s)
+[w2] run 18/24 L12 standard: FAILED in - hits, nulls (peak 31.75, wall 4.4s)
+[w3] run 19/24 L1 heavy: SHATTER in 3 hits, 2.43s (peak 75.89, wall 2.5s)
+[w2] run 20/24 L4 heavy: SHATTER in 3 hits, 2.6s (peak 93.32, wall 2.6s)
+[w4] run 16/24 L8 standard: SHATTER in 3 hits, 9.38s (peak 98.57, wall 9.4s)
+[w4] run 23/24 L11 heavy: SHATTER in 3 hits, 2.5s (peak 97.2, wall 2.5s)
+[w2] run 22/24 L8 heavy: SHATTER in 2 hits, 4.17s (peak 83.26, wall 4.2s)
 [w1] run 15/24 L7 standard: SHATTER in 11 hits, 16.63s (peak 121.87, wall 16.7s)
-[w4] run 21/24 L7 heavy: SHATTER in 5 hits, 8.48s (peak 100.12, wall 8.5s)
-[w2] run 24/24 L12 heavy: SHATTER in 3 hits, 3.72s (peak 100.4, wall 3.7s)
+[w3] run 21/24 L7 heavy: SHATTER in 5 hits, 8.48s (peak 100.12, wall 8.5s)
+[w4] run 24/24 L12 heavy: SHATTER in 3 hits, 3.72s (peak 100.4, wall 3.7s)
 
 ========================================================================
-BATCH SUMMARY   commit 635f3d3   policy pump   dt 0.016666666666666666
+BATCH SUMMARY   commit 033f4fc   policy pump   dt 0.016666666666666666
 ========================================================================
 runs planned      24
 runs completed    24
 shattered         22  (92%)
 timed out         0
 runs with errors  0
-wall clock        33.3s total, 1.4s per run
+wall clock        40.9s total, 1.7s per run
 ------------------------------------------------------------------------
 hits to clear     n=22 min=2 p50=3 p90=6 max=11 mean=3.82
 time to clear (s) n=22 min=2.18 p50=3.72 p90=9.38 max=16.63 mean=5.38
@@ -44,8 +44,8 @@ p50 speed         n=24 min=6.38 p50=27.56 p90=35.47 max=52.24 mean=26.33
 damage p50        n=24 min=0.08 p50=50 p90=50 max=50 mean=36.35
 max combo         n=24 min=0 p50=0 p90=0 max=0 mean=0
 glancing hits     n=24 min=0 p50=1 p90=2 max=3 mean=0.75
-frame ms p95      n=24 min=16.7 p50=16.7 p90=16.8 max=16.8 mean=16.75
-long frames       n=24 min=0 p50=0 p90=1 max=1 mean=0.13
+frame ms p95      n=24 min=16.7 p50=16.7 p90=16.8 max=16.8 mean=16.73
+long frames       n=24 min=0 p50=0 p90=1 max=1 mean=0.17
 ------------------------------------------------------------------------
 per level/variant   n   hits(p50)  time(p50)  peakSpd(p50)  shatter%
 L1 heavy             2         3      2.43        75.89      100%
@@ -62,4 +62,4 @@ L8 heavy             2         2      4.17        83.26      100%
 L8 standard          2         3      8.22        98.57      100%
 ========================================================================
 
-wrote 24 run files + batch-summary.json to D:\claude-tmp\wt-swinging-instruments\dev\runs\2026-12-25T04-30-52-382Z
+wrote 24 run files + batch-summary.json to D:\Frameworkspace\swinging\dev\runs\2026-12-25T11-42-57-321Z
