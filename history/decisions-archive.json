@@ -3,5 +3,10 @@
     "date": "2026-12-25",
     "decision": "Task 239 start-up yank: diagnose before fixing - a committed rate probe (dev/rate-probe.mjs) runs shipped, taut=0, iters=time and iters=132@60 Hz arms; if the peak follows solver passes per second, ship iters=time (48 passes per 1/60 s, scaled by step) with LAYOUT_VERSION 13 and RULES_VERSION 3",
     "rationale": "Measured 2026-12-25: start-up peak 28 at 60 Hz vs 80 at 165 Hz, both near step 10 (step-counted, inferred); the tug only removes velocity so cannot add speed (physics.js enforceTautRope), leaving Matter's 48 passes per step across a 500:1 ratio (L0361) as the hypothesis - unmeasured. Chosen over a fixed physics timestep (largest change, skips the cause) and re-scoping (bots stay gentler than play) by the player. Falsification written first: holds if iters=time peaks within 20% across rates and iters=132@60 at least doubles 28; refuted if the gap stays above 2x. Principles applied: L0277, L0643, L0362"
+  },
+  {
+    "date": "2026-12-26",
+    "decision": "Task 244 retune from 54 human layout-12 runs (heavy rat, 2026-12-26): shield tiers x1.25 (32/49/56 -> 40/61/70), MAX_OBSERVED_CONTACT_SPEED -> 197.82 (fastest layout-12 unzoned contact), heavy parHits 4 -> 3, RULES_VERSION 3 and LAYOUT_VERSION 13; L12 blade, standard par and the zoned ceiling unchanged",
+    "rationale": "Measured: 28 of 30 shield contacts broke, at 1.5-2x breakSpeed; replaying those contacts at x1.25 breaks 25/30 (83%) and 13/14 runs, above level-design rule 6 (gate shields break in 80% of runs), where x1.4 drops to 70%. Median heavy hits 3 over 49 cleared runs on 16 levels. One factor for all tiers because arrival speed moved the scale (L0542, L0169); per-tier n of 11-12 too thin to re-fit the shape (L0765). Player decisions: par nudged down, L12 kept, shields raised a bit, standard left. Principles applied: none"
   }
 ]

@@ -92,8 +92,9 @@ keeping into `history/calibration/human-runs-log.csv`. Every row there carries
 `describePhysics` label), so rows from different layouts or settings are never
 pooled by accident. The rows before 2026-12-24 all date from 2026-09-07 to
 09-17: layout 1, recorded before runs stored their settings (`settings unknown`),
-so they say nothing about any level or tuning since. No later human runs were
-copied in.
+so they say nothing about any level or tuning since. The next rows are the 54
+layout-12 runs of 2026-12-26 (heavy rat, `shipped`), the evidence for task 244's
+retune; layouts 2-11 were never copied in.
 
 - **Only a person's runs touch your progress.** A run the harness starts with any
   source but `calibration` (a bot, the gate, batch, A/B, shots, a console call)

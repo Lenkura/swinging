@@ -162,19 +162,31 @@ export function isSpikeHit(approach, spikeDir, window = SPIKE_WINDOW) {
  * tier this comment opens with, waiting for the first level to place one. No
  * level uses heavy today; 56 keeps the ordering and stays reachable. Measure
  * it on human play before any level places a heavy shield.
+ *
+ * ALL x1.25 (32/49/56 -> 40/61/70, layout 13, 2026-12-26, task 244). After
+ * tautvel 'physical' the player's 54 layout-12 runs (heavy rat, 165 Hz) broke
+ * 28 of 30 shield contacts, mostly at 1.5-2x breakSpeed: light p25/p50 46/57
+ * against 32, medium p25/p50 39/50 against 49 (36.75 scaled). Replaying those
+ * contacts at x1.25 breaks 25/30 (83%) and 13 of 14 runs - above rule 6's 80%;
+ * x1.4 dropped to 70%. One factor for all three because the arrival scale
+ * moved; 11-12 contacts a tier is too thin to re-fit the shape. Heavy moves
+ * with them to keep the ordering; it is still unused and unmeasured.
+ * Provisional until task 253 plays the shield levels at these values.
  */
 export const SHIELD_TIERS = {
-  light:  { breakSpeed: 32, material: 'glass' },
-  medium: { breakSpeed: 49, material: 'wood'  },
-  heavy:  { breakSpeed: 56, material: 'steel' },
+  light:  { breakSpeed: 40, material: 'glass' },
+  medium: { breakSpeed: 61, material: 'wood'  },
+  heavy:  { breakSpeed: 70, material: 'steel' },
 };
 
 /** The fastest shield contact recorded at the current physics. A tier above
  *  this is unreachable rather than hard, which is the bug that produced the
  *  180 tier; the suite guards every tier against it. 62.94 on 2026-09-27 (120
  *  unzoned contacts at the heavy feel, L13). Was 150.8 at the old physics
- *  (2026-09-13, 106 contacts) - a ceiling from other physics guards nothing. */
-export const MAX_OBSERVED_CONTACT_SPEED = 62.94;
+ *  (2026-09-13, 106 contacts) - a ceiling from other physics guards nothing.
+ *  197.82 on 2026-12-26 (layout 12, tautvel 'physical': 24 unzoned contacts,
+ *  L9's medium; L8's light reached 168) - 62.94 was two physics changes old. */
+export const MAX_OBSERVED_CONTACT_SPEED = 197.82;
 
 /** The same figure for contacts inside a movement zone: 65.94 on 2026-09-27
  *  (L10, only 17 contacts - thin, and higher than the unzoned figure only

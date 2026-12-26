@@ -48,7 +48,10 @@ export const RAT_VARIANTS = {
     // (3 was the measured L1 median at the old physics, 2026-09-13.)
     // Kept at 4 under fewer, bigger hits (layout 10, 2026-10-12): median 4 hits
     // over 32 cleared runs across 9 levels, L1 3.5 (6 runs).
-    parHits: 4,
+    // 4 -> 3 after tautvel 'physical' (layout 13, 2026-12-26, task 244): median
+    // 3 hits over 49 cleared layout-12 runs across all 16 levels; 13 of 16
+    // levels read 2-3, only L12, L13 and L16 read 4-5. RULES_VERSION 3.
+    parHits: 3,
     blastBonus: 1.4,
     // 165 for the heavy feel with the hand limit (2026-10-08, was 785 - the
     // measured peak at the old physics). Calibration peaks 165 and 164 (layout 5,
