@@ -42,8 +42,11 @@ export const ACT_NAMES = { 1: 'The Sewer', 2: 'The Warehouse', 3: 'The Lab', 4: 
  *     (tautvel 'physical', 2026-12-25, task 239): on the player's 165 Hz
  *     display the tail keeps ~2.75x the velocity it did. No level changed;
  *     60 Hz play (bots, gate) is identical. RULES_VERSION 2 with it.
+ * 13 = retuned from 54 layout-12 human runs (2026-12-26, task 244): shield
+ *     tiers x1.25 (40/61/70) and the heavy rat's par 4 -> 3. No level's data
+ *     changed. RULES_VERSION 3 with it.
  */
-export const LAYOUT_VERSION = 12;
+export const LAYOUT_VERSION = 13;
 
 /**
  * Saved high scores are versioned PER LEVEL (audit 2026-12-24). Until then one
@@ -62,7 +65,9 @@ export const LAYOUT_VERSION = 12;
  */
 // 2 = tautvel 'physical' (2026-12-25, task 239): the tail plays differently on
 //     every display that is not 60 Hz.
-export const RULES_VERSION = 2;
+// 3 = heavy par 4 -> 3 and shield tiers x1.25 (2026-12-26, task 244): every
+//     heavy score moves, and every shield level plays harder.
+export const RULES_VERSION = 3;
 
 export function scoreKey(level) {
   return `${RULES_VERSION}.${level?.version ?? 1}`;
