@@ -94,7 +94,8 @@ pooled by accident. The rows before 2026-12-24 all date from 2026-09-07 to
 09-17: layout 1, recorded before runs stored their settings (`settings unknown`),
 so they say nothing about any level or tuning since. The next rows are the 54
 layout-12 runs of 2026-12-26 (heavy rat, `shipped`), the evidence for task 244's
-retune; layouts 2-11 were never copied in.
+retune, then the 133 layout-13 runs of the same day (heavy, `shipped`) that
+confirmed it (task 253); layouts 2-11 were never copied in.
 
 - **Only a person's runs touch your progress.** A run the harness starts with any
   source but `calibration` (a bot, the gate, batch, A/B, shots, a console call)
