@@ -43,148 +43,120 @@ function noise(duration) {
   return src;
 }
 
+// An oscillator whose pitch falls (or rises) exponentially from `from` to `to`
+// by t + at.
+function tone(t, type, from, to, at) {
+  const osc = ctx().createOscillator();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + at);
+  return osc;
+}
+
+// One voice of a sound: src -> optional biquad -> decaying gain -> master,
+// played from t to t + stop. The gain starts at `peak` and ramps exponentially
+// to 0.001 by t + decay. filter: { type, freq, to?, at?, Q?, gain? } - with
+// `to`, the cutoff ramps exponentially from freq to `to` by t + at; without
+// it, the cutoff holds at freq.
+function layer(t, src, { filter, peak, decay, stop }) {
+  const ac = ctx();
+  let node = src;
+  if (filter) {
+    const f = ac.createBiquadFilter();
+    f.type = filter.type;
+    if (filter.to === undefined) {
+      f.frequency.value = filter.freq;
+    } else {
+      f.frequency.setValueAtTime(filter.freq, t);
+      f.frequency.exponentialRampToValueAtTime(filter.to, t + filter.at);
+    }
+    if (filter.Q !== undefined) f.Q.value = filter.Q;
+    if (filter.gain !== undefined) f.gain.value = filter.gain;
+    node.connect(f);
+    node = f;
+  }
+  const g = ac.createGain();
+  g.gain.setValueAtTime(peak, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + decay);
+  node.connect(g);
+  g.connect(master());
+  src.start(t);
+  src.stop(t + stop);
+}
+
 // rat squeak + wet thud on impact. Layers scale with intensity; `big` (a hit
 // over the shake gate) adds the crunch. The combo used to drive the escalating
 // layers and gate the crunch at 3+; it was removed on 2026-10-11 (it paid for
 // rapid taps), and the crunch now marks a big hit instead - the thing the game
 // rewards. Every other layer keeps its old single-hit value.
 export function playHit(materialKey, intensity = 0.5, big = false) {
-  const ac = ctx();
-  const t = ac.currentTime;
+  const t = ctx().currentTime;
 
   // ── Squeak ────────────────────────────────────────────────────────────────
   // Sawtooth: richer harmonic content than triangle = more rodent character.
   // Pitch climbs with intensity then drops sharply — sounds like a harder hit.
-  const squeakPitch = 1300 + intensity * 600;
-  const osc = ac.createOscillator();
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(squeakPitch, t);
-  osc.frequency.exponentialRampToValueAtTime(squeakPitch * 0.32, t + 0.11);
-
-  // Lowpass shapes the sawtooth — keeps body, removes the very brightest aliasing
-  const sqLpf = ac.createBiquadFilter();
-  sqLpf.type = 'lowpass';
-  sqLpf.frequency.setValueAtTime(squeakPitch * 2.2, t);
-  sqLpf.frequency.exponentialRampToValueAtTime(squeakPitch * 0.6, t + 0.1);
-
-  const sqGain = ac.createGain();
-  sqGain.gain.setValueAtTime(0.24, t);
-  sqGain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-
-  osc.connect(sqLpf); sqLpf.connect(sqGain); sqGain.connect(master());
-  osc.start(t); osc.stop(t + 0.15);
+  // The lowpass keeps the body and removes the very brightest aliasing.
+  const p = 1300 + intensity * 600;
+  layer(t, tone(t, 'sawtooth', p, p * 0.32, 0.11), {
+    filter: { type: 'lowpass', freq: p * 2.2, to: p * 0.6, at: 0.1 },
+    peak: 0.24, decay: 0.14, stop: 0.15,
+  });
 
   // ── Deep body thud ────────────────────────────────────────────────────────
   // Lowpass noise; volume grows with intensity.
   // Material determines the resonant character of the body hit.
-  const thudCutoff = { glass: 160, wood: 95, steel: 55 }[materialKey] ?? 115;
-  const thud = noise(0.18);
-  const thudLpf = ac.createBiquadFilter();
-  thudLpf.type = 'lowpass';
-  thudLpf.frequency.setValueAtTime(thudCutoff * 1.7, t);
-  thudLpf.frequency.exponentialRampToValueAtTime(thudCutoff * 0.22, t + 0.15);
-  const thudGain = ac.createGain();
-  thudGain.gain.setValueAtTime(0.65 * intensity, t);
-  thudGain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-  thud.connect(thudLpf); thudLpf.connect(thudGain); thudGain.connect(master());
-  thud.start(t); thud.stop(t + 0.19);
+  const c = { glass: 160, wood: 95, steel: 55 }[materialKey] ?? 115;
+  layer(t, noise(0.18), {
+    filter: { type: 'lowpass', freq: c * 1.7, to: c * 0.22, at: 0.15 },
+    peak: 0.65 * intensity, decay: 0.18, stop: 0.19,
+  });
 
   // ── Flesh/wet mid layer ───────────────────────────────────────────────────
   // Bandpass noise in the 200–600 Hz range — this is what makes it sound wet
   // rather than a dry crack.
-  const flesh = noise(0.12);
-  const fleshBpf = ac.createBiquadFilter();
-  fleshBpf.type = 'bandpass';
-  fleshBpf.frequency.setValueAtTime(355, t);
-  fleshBpf.frequency.exponentialRampToValueAtTime(160, t + 0.1);
-  fleshBpf.Q.value = 1.4;
-  const fleshGain = ac.createGain();
-  fleshGain.gain.setValueAtTime(0.35 * intensity, t);
-  fleshGain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-  flesh.connect(fleshBpf); fleshBpf.connect(fleshGain); fleshGain.connect(master());
-  flesh.start(t); flesh.stop(t + 0.13);
+  layer(t, noise(0.12), {
+    filter: { type: 'bandpass', freq: 355, to: 160, at: 0.1, Q: 1.4 },
+    peak: 0.35 * intensity, decay: 0.12, stop: 0.13,
+  });
 
   // ── Crunch layer (big hits) ───────────────────────────────────────────────
   // Short mid-high burst with peaking EQ — adds the gristle and bite of a
-  // harder, angrier impact. At the strength a 3-combo used to give it.
+  // harder, angrier impact. At the strength a 3-combo used to give it (0.4).
   if (big) {
-    const crunchFactor = 0.4;
-    const crunch = noise(0.08);
-    const crunchPk = ac.createBiquadFilter();
-    crunchPk.type = 'peaking';
-    crunchPk.frequency.value = 970;
-    crunchPk.Q.value = 2.5;
-    crunchPk.gain.value = 14;
-    const crunchGain = ac.createGain();
-    crunchGain.gain.setValueAtTime(0.32 * crunchFactor, t);
-    crunchGain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-    crunch.connect(crunchPk); crunchPk.connect(crunchGain); crunchGain.connect(master());
-    crunch.start(t); crunch.stop(t + 0.09);
+    layer(t, noise(0.08), {
+      filter: { type: 'peaking', freq: 970, Q: 2.5, gain: 14 },
+      peak: 0.32 * 0.4, decay: 0.08, stop: 0.09,
+    });
   }
 }
 
 // wet splat — layered for a meaty, splattering impact
 export function playShatter() {
-  const ac = ctx();
-  const t = ac.currentTime;
+  const t = ctx().currentTime;
 
   // Layer 1: deep impact thud
-  const thud = noise(0.3);
-  const thudLpf = ac.createBiquadFilter();
-  thudLpf.type = 'lowpass';
-  thudLpf.frequency.setValueAtTime(220, t);
-  thudLpf.frequency.exponentialRampToValueAtTime(40, t + 0.3);
-  const thudGain = ac.createGain();
-  thudGain.gain.setValueAtTime(1.3, t);
-  thudGain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
-  thud.connect(thudLpf); thudLpf.connect(thudGain); thudGain.connect(master());
-  thud.start(); thud.stop(t + 0.35);
+  layer(t, noise(0.3), {
+    filter: { type: 'lowpass', freq: 220, to: 40, at: 0.3 },
+    peak: 1.3, decay: 0.3, stop: 0.35,
+  });
 
   // Layer 2: wet flesh squelch — mid noise sweep
-  const squelch = noise(0.45);
-  const sqf = ac.createBiquadFilter();
-  sqf.type = 'bandpass';
-  sqf.frequency.setValueAtTime(700, t);
-  sqf.frequency.exponentialRampToValueAtTime(140, t + 0.4);
-  sqf.Q.value = 1.2;
-  const sqGain = ac.createGain();
-  sqGain.gain.setValueAtTime(0.9, t);
-  sqGain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-  squelch.connect(sqf); sqf.connect(sqGain); sqGain.connect(master());
-  squelch.start(); squelch.stop(t + 0.5);
+  layer(t, noise(0.45), {
+    filter: { type: 'bandpass', freq: 700, to: 140, at: 0.4, Q: 1.2 },
+    peak: 0.9, decay: 0.45, stop: 0.5,
+  });
 
   // Layer 3: high-frequency spray burst — the "wet" splatter
-  const spray = noise(0.18);
-  const sprayHpf = ac.createBiquadFilter();
-  sprayHpf.type = 'highpass';
-  sprayHpf.frequency.value = 3500;
-  const sprayGain = ac.createGain();
-  sprayGain.gain.setValueAtTime(0.65, t);
-  sprayGain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-  spray.connect(sprayHpf); sprayHpf.connect(sprayGain); sprayGain.connect(master());
-  spray.start(); spray.stop(t + 0.2);
+  layer(t, noise(0.18), {
+    filter: { type: 'highpass', freq: 3500 },
+    peak: 0.65, decay: 0.18, stop: 0.2,
+  });
 
   // Layer 4: resonant flesh thwap — sine descending from 160 → 28 Hz
-  const thwap = ac.createOscillator();
-  thwap.type = 'sine';
-  thwap.frequency.setValueAtTime(160, t);
-  thwap.frequency.exponentialRampToValueAtTime(28, t + 0.18);
-  const thwapGain = ac.createGain();
-  thwapGain.gain.setValueAtTime(0.55, t);
-  thwapGain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-  thwap.connect(thwapGain); thwapGain.connect(master());
-  thwap.start(); thwap.stop(t + 0.2);
+  layer(t, tone(t, 'sine', 160, 28, 0.18), { peak: 0.55, decay: 0.18, stop: 0.2 });
 
   // Layer 5: brief dying squeal (subdued — splat is the star)
-  const squeal = ac.createOscillator();
-  squeal.type = 'sawtooth';
-  squeal.frequency.setValueAtTime(900, t);
-  squeal.frequency.exponentialRampToValueAtTime(180, t + 0.22);
-  const squealGain = ac.createGain();
-  squealGain.gain.setValueAtTime(0.14, t);
-  squealGain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-  squeal.connect(squealGain); squealGain.connect(master());
-  squeal.start(); squeal.stop(t + 0.24);
+  layer(t, tone(t, 'sawtooth', 900, 180, 0.22), { peak: 0.14, decay: 0.22, stop: 0.24 });
 }
 
 /**
@@ -193,88 +165,45 @@ export function playShatter() {
  * without ever competing with the cut. Bright highpassed noise, no body.
  */
 export function playBladeGraze(intensity = 0.5) {
-  const ac = ctx();
-  const t = ac.currentTime;
-  const src = noise(0.09);
-  const hpf = ac.createBiquadFilter();
-  hpf.type = 'highpass';
-  hpf.frequency.setValueAtTime(2600, t);
-  hpf.frequency.exponentialRampToValueAtTime(5200, t + 0.08);
-  const g = ac.createGain();
-  g.gain.setValueAtTime(0.05 + 0.13 * Math.max(0, Math.min(1, intensity)), t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-  src.connect(hpf); hpf.connect(g); g.connect(master());
-  src.start(t); src.stop(t + 0.1);
+  const t = ctx().currentTime;
+  layer(t, noise(0.09), {
+    filter: { type: 'highpass', freq: 2600, to: 5200, at: 0.08 },
+    peak: 0.05 + 0.13 * Math.max(0, Math.min(1, intensity)), decay: 0.09, stop: 0.1,
+  });
 }
 
 // dull metallic clang — used for shield hits that don't break (TOO SLOW!)
 export function playShieldBlock() {
-  const ac = ctx();
-  const t = ac.currentTime;
+  const t = ctx().currentTime;
 
   // Short bandpass noise: the hollow thud of glass that didn't break
-  const thud = noise(0.14);
-  const bpf = ac.createBiquadFilter();
-  bpf.type = 'bandpass';
-  bpf.frequency.setValueAtTime(420, t);
-  bpf.frequency.exponentialRampToValueAtTime(180, t + 0.12);
-  bpf.Q.value = 1.8;
-  const thudGain = ac.createGain();
-  thudGain.gain.setValueAtTime(0.45, t);
-  thudGain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-  thud.connect(bpf); bpf.connect(thudGain); thudGain.connect(master());
-  thud.start(t); thud.stop(t + 0.15);
+  layer(t, noise(0.14), {
+    filter: { type: 'bandpass', freq: 420, to: 180, at: 0.12, Q: 1.8 },
+    peak: 0.45, decay: 0.14, stop: 0.15,
+  });
 
   // Descending tone: the "not enough" deflection feel
-  const osc = ac.createOscillator();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(520, t);
-  osc.frequency.exponentialRampToValueAtTime(95, t + 0.13);
-  const oscGain = ac.createGain();
-  oscGain.gain.setValueAtTime(0.18, t);
-  oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
-  osc.connect(oscGain); oscGain.connect(master());
-  osc.start(t); osc.stop(t + 0.14);
+  layer(t, tone(t, 'triangle', 520, 95, 0.13), { peak: 0.18, decay: 0.13, stop: 0.14 });
 }
 
 // bright glass shatter — used when a shield breaks
 export function playShieldBreak() {
-  const ac = ctx();
-  const t = ac.currentTime;
+  const t = ctx().currentTime;
 
   // High-frequency crack burst — the glass fracturing
-  const crack = noise(0.12);
-  const hpf = ac.createBiquadFilter();
-  hpf.type = 'highpass';
-  hpf.frequency.value = 2800;
-  const crackGain = ac.createGain();
-  crackGain.gain.setValueAtTime(0.85, t);
-  crackGain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-  crack.connect(hpf); hpf.connect(crackGain); crackGain.connect(master());
-  crack.start(t); crack.stop(t + 0.13);
+  layer(t, noise(0.12), {
+    filter: { type: 'highpass', freq: 2800 },
+    peak: 0.85, decay: 0.12, stop: 0.13,
+  });
 
   // Ringing glass tone — sustained ring after the crack
-  const ring = ac.createOscillator();
-  ring.type = 'sine';
-  ring.frequency.setValueAtTime(1200, t);
-  ring.frequency.exponentialRampToValueAtTime(680, t + 0.28);
-  const ringGain = ac.createGain();
-  ringGain.gain.setValueAtTime(0.22, t);
-  ringGain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-  ring.connect(ringGain); ringGain.connect(master());
-  ring.start(t); ring.stop(t + 0.30);
+  layer(t, tone(t, 'sine', 1200, 680, 0.28), { peak: 0.22, decay: 0.28, stop: 0.30 });
 
   // Low impact thud underneath
-  const thud = noise(0.08);
-  const lpf = ac.createBiquadFilter();
-  lpf.type = 'lowpass';
-  lpf.frequency.setValueAtTime(180, t);
-  lpf.frequency.exponentialRampToValueAtTime(60, t + 0.08);
-  const thudGain = ac.createGain();
-  thudGain.gain.setValueAtTime(0.55, t);
-  thudGain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-  thud.connect(lpf); lpf.connect(thudGain); thudGain.connect(master());
-  thud.start(t); thud.stop(t + 0.09);
+  layer(t, noise(0.08), {
+    filter: { type: 'lowpass', freq: 180, to: 60, at: 0.08 },
+    peak: 0.55, decay: 0.08, stop: 0.09,
+  });
 }
 
 // Continuous swing whoosh — one looping noise source whose loudness and
