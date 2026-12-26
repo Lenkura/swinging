@@ -2,6 +2,7 @@ import { RAT_VARIANTS, tailBaseWorld } from './rat.js';
 import { MATERIALS } from './target.js';
 import * as Particles from './particles.js';
 import { GROUND_TOP_INSET } from './physics.js';
+import * as Theme from './theme.js';
 
 let canvas, ctx;
 let canvasW, canvasH;
@@ -140,12 +141,15 @@ export function draw({
   ctx.restore();
 }
 
+// The act's sky and ground come from js/theme.js: a level carries no colours
+// of its own (item 257). Both are cached per act and canvas size.
 function drawBackground(level) {
-  const key = level.background[0] + '|' + level.background[1];
+  const key = level.act + '|' + canvasH;
   if (!cachedGradient || cachedGradientKey !== key) {
+    const { sky } = Theme.forAct(level.act);
     cachedGradient = ctx.createLinearGradient(0, 0, 0, canvasH);
-    cachedGradient.addColorStop(0, level.background[0]);
-    cachedGradient.addColorStop(1, level.background[1]);
+    cachedGradient.addColorStop(0, sky[0]);
+    cachedGradient.addColorStop(1, sky[1]);
     cachedGradientKey = key;
   }
   ctx.fillStyle = cachedGradient;
@@ -153,34 +157,16 @@ function drawBackground(level) {
 }
 
 function drawGround(level) {
-  const key = level.groundColor + '|' + canvasW;
+  const key = level.act + '|' + canvasW;
   if (!cachedGroundCanvas || cachedGroundKey !== key) {
-    const GRASS_MAX = 9, GROUND_H = 40;
     const oc = document.createElement('canvas');
     oc.width = canvasW;
-    oc.height = GRASS_MAX + GROUND_H;
-    const gctx = oc.getContext('2d');
-
-    gctx.fillStyle = level.groundColor;
-    gctx.fillRect(0, GRASS_MAX, canvasW, GROUND_H);
-
-    gctx.strokeStyle = 'rgba(0,0,0,0.5)';
-    gctx.lineWidth = 3;
-    gctx.beginPath();
-    gctx.moveTo(0, GRASS_MAX);
-    gctx.lineTo(canvasW, GRASS_MAX);
-    gctx.stroke();
-
-    gctx.fillStyle = '#3a8f3a';
-    for (let x = 10; x < canvasW; x += 22) {
-      const h = 6 + Math.sin(x * 0.3) * 3;
-      gctx.fillRect(x, GRASS_MAX - h, 4, h);
-    }
-
+    oc.height = Theme.GROUND_DETAIL_H + Theme.GROUND_H;
+    Theme.paintGround(oc.getContext('2d'), canvasW, Theme.forAct(level.act));
     cachedGroundCanvas = oc;
     cachedGroundKey = key;
   }
-  ctx.drawImage(cachedGroundCanvas, 0, canvasH - 49);
+  ctx.drawImage(cachedGroundCanvas, 0, canvasH - Theme.GROUND_DETAIL_H - Theme.GROUND_H);
 }
 
 /**

@@ -41,6 +41,7 @@ swinging/
 │   ├── main.js            ← game loop, state machine, event wiring
 │   ├── physics.js         ← Matter.js wrapper — bodies, constraints, collisions, fragments
 │   ├── renderer.js        ← Canvas 2D drawing
+│   ├── theme.js           ← the look: per-act palettes and ground painter (presentation only)
 │   ├── input.js           ← Pointer Events input — pivot follows pointer
 │   ├── ui.js               ← DOM panel management (picker, result, level select)
 │   ├── levels.js           ← level data, localStorage progress save/load
