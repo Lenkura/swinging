@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { ACT_THEMES, forAct, paintGround, GROUND_H, GROUND_DETAIL_H } from '../js/theme.js';
+import { ACT_THEMES, forAct, paintGround, GROUND_H, GROUND_DETAIL_H, MATERIAL_LOOKS, paintMaterial, shade } from '../js/theme.js';
 import { LEVELS, ACT_NAMES } from '../js/levels.js';
+import { MATERIALS, SHIELD_TIERS } from '../js/target.js';
 
 // The art style keys every colour by act (item 257): a level carries none of
 // its own. These guards make a new act, or a level in an act with no palette,
@@ -37,6 +38,40 @@ describe('theme: act palettes', () => {
       expect(l, `L${l.id}`).not.toHaveProperty('background');
       expect(l, `L${l.id}`).not.toHaveProperty('groundColor');
     }
+  });
+});
+
+describe('theme: material looks', () => {
+  // Targets carry no text label since item 258: the look alone has to tell
+  // materials, and so shield tiers, apart.
+  it('gives every material a look, and no look to a material that does not exist', () => {
+    expect(Object.keys(MATERIAL_LOOKS).sort()).toEqual(Object.keys(MATERIALS).sort());
+  });
+
+  it('gives each shield tier a material with a different pattern', () => {
+    const patterns = Object.values(SHIELD_TIERS).map(t => MATERIAL_LOOKS[t.material].pattern);
+    expect(new Set(patterns).size).toBe(patterns.length);
+  });
+
+  it('paintMaterial throws, naming the material, on one with no look', () => {
+    expect(() => paintMaterial({ save() {}, restore() {} }, 'jelly', '#ffffff', { x: 0, y: 0, angle: 0, r: 10 }))
+      .toThrow(/jelly/);
+  });
+
+  it('no material keeps a field the cartoon style stopped reading', () => {
+    for (const [name, m] of Object.entries(MATERIALS)) {
+      for (const dead of ['label', 'outlineColor', 'glowColor']) expect(m, name).not.toHaveProperty(dead);
+    }
+  });
+});
+
+describe('theme: shade', () => {
+  it('darkens toward black and lightens toward white by the given share', () => {
+    expect(shade('#808080', -1)).toBe('#000000');
+    expect(shade('#808080', 1)).toBe('#ffffff');
+    expect(shade('#808080', 0)).toBe('#808080');
+    expect(shade('#ff0000', -0.5)).toBe('#800000');
+    expect(shade('#00ff00', 0.5)).toBe('#80ff80');
   });
 });
 

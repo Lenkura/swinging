@@ -305,8 +305,12 @@ export function applyDamageCap(rawDamage, maxHp, fraction = MAX_HIT_DAMAGE_FRACT
  * Campaign materials are COSMETIC plus exactly one dial.
  *
  * `yoyoDamage` scales how much hitting this material hurts your own rat, which
- * is how you win; `restitution` is read by physics; the four colours and
- * `label` are drawn. That is the whole list - nothing else here affects play,
+ * is how you win; `restitution` is read by physics; `color` is drawn and
+ * `crackedColor` colours hit debris. How a material LOOKS beyond its colour
+ * (glints, planks, rivets) is MATERIAL_LOOKS in js/theme.js; `label`,
+ * `outlineColor` and `glowColor` went on 2026-12-26 (item 258) when the cartoon
+ * style made every outline ink and dropped the text labels and the glow. That
+ * is the whole list - nothing else here affects play,
  * because targets in the campaign levels are indestructible.
  *
  * Six fields were removed on 2026-09-14 after an audit found no reader for any
@@ -331,27 +335,18 @@ export const MATERIALS = {
     yoyoDamage: 0.85,   // was 0.6; see the narrowed spread note above MATERIALS
     color: '#a8d8ea',
     crackedColor: '#6ba3be',
-    outlineColor: '#3a7ca5',
-    glowColor: 'rgba(168,216,234,0.35)',
-    label: 'Brittle',
   },
   wood: {
     restitution: 0.2,
     yoyoDamage: 1.0,
     color: '#c4a265',
     crackedColor: '#8b6914',
-    outlineColor: '#5a3e1b',
-    glowColor: 'rgba(196,162,101,0.25)',
-    label: 'Sturdy',
   },
   steel: {
     restitution: 0.55,
     yoyoDamage: 1.15,   // was 1.6; steel one-shot the rat on 60% of hits
     color: '#8a9ba8',
     crackedColor: '#5a6b78',
-    outlineColor: '#2c3e50',
-    glowColor: 'rgba(138,155,168,0.2)',
-    label: 'Armored',
   },
 };
 
