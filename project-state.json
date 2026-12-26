@@ -186,15 +186,6 @@
       "completed_date": "2026-12-26T00:28:33"
     },
     {
-      "id": 251,
-      "task": "Task 239: rate-probe over several hand paths (2 radii x 2 rev/s x 3 start phases) at 60 and 165 Hz, the steady 2-8 s swing scored against a pre-written criterion",
-      "status": "completed",
-      "priority": "medium",
-      "done_when": "results recorded in 239 notes with a verdict: equal if the 165 Hz median steady mean is within 15% of 60 Hz and the paired runs do not land 10+ of 12 on one side",
-      "notes": "2026-12-25 (dev/runs/rate-probe/2026-12-25T10-55-01-394Z, time glide, 12 paths): start-up peak median 28.2 at 60 Hz vs 27.9 at 165 Hz. Steady mean median 6.83 vs 7.85, ratio 1.148, 165 above in 9/12 - EQUAL by the pre-written criterion, but at its edge and with structure the criterion did not look for: r50 paths mean 4.2 vs 4.5, max 7.6 vs 9.6 (165 higher, 6/6); r90 0.9 rev/s mean 9.3 vs 11.3, max 11.1 vs 28.8; r90 1.4 rev/s mean 27.1 vs 17.0, max 68.4 vs 42.0 (165 LOWER, 3/3, beyond the phase spread 26.7-28.8 vs 16.8-21.6). Steady max median 9.5 vs 16.0. Not closed on the letter: the fast regime, where hits happen, reads rate-dependent. Player to decide. || 2026-12-25 (dev/runs/rate-probe/2026-12-25T11-14-24-176Z, --target on,off): target-on rows reproduce the previous run exactly (instrument unchanged). TARGET OFF, no contacts: the fast-path gap is gone - r90 1.4 rev/s mean 31.0-31.2 at 60 Hz vs 33.0-33.3 at 165 Hz - so the 27.1 vs 17.0 gap was contact resolution (165 Hz also took more hits: e.g. 5/10, 1/8). What remains is small and systematic: 165 Hz steady mean +5-15% on every path, 12/12 (ratio 1.10, max 15.2 vs 17.4), with phase spread only ~0.4 - verdict UNCLEAR by the criterion (within 15% but one-sided). Air drag alone predicts ~1% (Matter scales frictionAir linearly per step: 0.9625 vs 0.9629 kept per 1/60 s at 0.0375, inferred, not measured).",
-      "completed_date": "2026-12-25T22:46:19"
-    },
-    {
       "id": 252,
       "task": "Backlog: fixed physics timestep - step physics at a fixed rate with an accumulator whatever the display rate (render interpolation likely), so contacts and swing match between the player's screen and the 60 Hz bots",
       "status": "pending",
@@ -205,12 +196,12 @@
     {
       "id": 253,
       "task": "Confirm the 244 retune on layout 13: play the shield levels (L8, L9, L10, L13, L14) and a spread of others as the heavy rat with ?dev=1, then read report.md for layout 13 only",
-      "status": "in_progress",
+      "status": "completed",
       "priority": "medium",
       "context": "Task 244 raised the shield tiers x1.25 and heavy par to 3 from layout-12 runs; the 83% break estimate was a replay of old contacts, not play at the new tiers",
       "done_when": "report.md layout-13 groups show each shield-gated level breaking its shields in at least 80% of runs (level-design rule 6) and the heavy median hits to clear; any miss is retuned or filed",
-      "claimed_by": {"session": "D:\\Frameworkspace\\swinging", "branch": "swinging/chore/confirm-retune-layout-13", "at": "2026-12-26T20:45:25"},
-      "notes": "2026-12-26 Confirmed on 133 layout-13 heavy human runs (120 cleared, 13 cut). Gate shields (single target, rule 6) broke in every run: L8 17/17 (2-4 breaks), L9 16/16 (3-4), L14 13/13. Not gates, so rule 6 does not bind: L10 (two targets) cleared 19/19 - glass broke in 13 runs, wood in 2 (fastest wood block 43.7 vs breakSpeed 45.75, so wood is reachable but players go round it, which is the pick-a-shield intent); L13 (column off the direct line) broke 2/17, cleared 13/17, the 4 losses are blade cuts. Heavy median hits 3 = par 3 (L12/L16 4.5, blade levels). Break counts from summary.shieldBreaks and hits[] by material in dev/runs/playtests/2026-12-26.jsonl; report.md has no shield-break column. Nothing to retune."
+      "notes": "2026-12-26 Confirmed on 133 layout-13 heavy human runs (120 cleared, 13 cut). Gate shields (single target, rule 6) broke in every run: L8 17/17 (2-4 breaks), L9 16/16 (3-4), L14 13/13. Not gates, so rule 6 does not bind: L10 (two targets) cleared 19/19 - glass broke in 13 runs, wood in 2 (fastest wood block 43.7 vs breakSpeed 45.75, so wood is reachable but players go round it, which is the pick-a-shield intent); L13 (column off the direct line) broke 2/17, cleared 13/17, the 4 losses are blade cuts. Heavy median hits 3 = par 3 (L12/L16 4.5, blade levels). Break counts from summary.shieldBreaks and hits[] by material in dev/runs/playtests/2026-12-26.jsonl; report.md has no shield-break column. Nothing to retune. || 2026-12-26 Closed by the owner: L13 counted as not shield-gated (12 of its 13 clears broke no shield; the column is open above and below by design), and the shield-break counts come from the raw runs because report.md has no shield-break column.",
+      "completed_date": "2026-12-26T20:48:31"
     },
     {
       "id": 254,
