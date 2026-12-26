@@ -1345,5 +1345,15 @@
     "notes": "2026-12-25: dev/rate-probe.mjs built and registered (rate-probe). Shipped arm reproduces 28.4 at 60 Hz and 79.7 at 165 Hz with the harness per-frame opening glide; all 4 seeds identical (the policy ignores the seed, so this is n=1 per cell). FINDING: with the glide in seconds (1440 px/s) the start-up peak is 28.4 vs 27.9 - the yank difference was runBot openingGlide (24 px per FRAME, harness.js:149), not the physics.",
     "completed_date": "2026-12-25T22:46:19",
     "archived_date": "2026-12-26"
+  },
+  {
+    "id": 249,
+    "task": "Task 239 step 5: fix the stale comment at js/main.js:61-62 (says frame is shipped)",
+    "status": "completed",
+    "priority": "low",
+    "done_when": "comment reads physical",
+    "notes": "2026-12-25: main.js comment now says physical is shipped since layout 12.",
+    "completed_date": "2026-12-25T22:46:19",
+    "archived_date": "2026-12-26"
   }
 ]
