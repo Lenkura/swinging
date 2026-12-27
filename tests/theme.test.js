@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ACT_THEMES, forAct, paintGround, GROUND_H, GROUND_DETAIL_H, MATERIAL_LOOKS, paintMaterial, shade } from '../js/theme.js';
+import { ACT_THEMES, forAct, paintGround, GROUND_H, GROUND_DETAIL_H, GROUND_EDGES, BACKDROPS, INK, MATERIAL_LOOKS, paintMaterial, shade } from '../js/theme.js';
 import { LEVELS, ACT_NAMES } from '../js/levels.js';
 import { MATERIALS, SHIELD_TIERS } from '../js/target.js';
 
@@ -22,10 +22,29 @@ describe('theme: act palettes', () => {
   it('gives every palette every colour, each a valid colour', () => {
     for (const [act, t] of Object.entries(ACT_THEMES)) {
       expect(t.sky, `act ${act} sky`).toHaveLength(2);
-      for (const c of [...t.sky, t.ground, t.groundEdge, t.tuft]) {
+      for (const c of [...t.sky, t.ground, t.accent]) {
         expect(c, `act ${act}`).toMatch(COLOR);
       }
     }
+  });
+
+  it('gives every act a floor and a backdrop painter that exist, and no act reuses another act\'s', () => {
+    // Item 259: each act is a different place. A typo in a name would throw on
+    // first draw; a shared name would quietly make two acts look the same.
+    for (const [act, t] of Object.entries(ACT_THEMES)) {
+      expect(GROUND_EDGES[t.edge], `act ${act} edge '${t.edge}'`).toBeTypeOf('function');
+      expect(BACKDROPS[t.backdrop], `act ${act} backdrop '${t.backdrop}'`).toBeTypeOf('function');
+    }
+    const themes = Object.values(ACT_THEMES);
+    expect(new Set(themes.map(t => t.edge)).size).toBe(themes.length);
+    expect(new Set(themes.map(t => t.backdrop)).size).toBe(themes.length);
+    expect(new Set(themes.map(t => t.sky.join())).size).toBe(themes.length);
+  });
+
+  it('keeps one painter per act and none spare (an unused painter is dead code)', () => {
+    const themes = Object.values(ACT_THEMES);
+    expect(Object.keys(GROUND_EDGES).sort()).toEqual(themes.map(t => t.edge).sort());
+    expect(Object.keys(BACKDROPS).sort()).toEqual(themes.map(t => t.backdrop).sort());
   });
 
   it('forAct returns the act palette and throws, naming the act, on one it lacks', () => {
@@ -76,19 +95,27 @@ describe('theme: shade', () => {
 });
 
 describe('theme: paintGround', () => {
-  it('fills the ground strip below the detail headroom in the act ground colour', () => {
+  const mockContext = calls => ({
+    set fillStyle(v) { calls.push(['fillStyle', v]); },
+    set strokeStyle(v) { calls.push(['strokeStyle', v]); },
+    set lineWidth(v) {},
+    fillRect: (...a) => calls.push(['fillRect', ...a]),
+    beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() {},
+    arc() {}, ellipse() {}, rect() {}, clip() {}, save() {}, restore() {},
+  });
+
+  it.each(Object.keys(ACT_THEMES))('act %s: fills the ground strip in the act colour, paints its accent, ends in ink', act => {
     const calls = [];
-    const g = {
-      set fillStyle(v) { calls.push(['fillStyle', v]); },
-      set strokeStyle(v) { calls.push(['strokeStyle', v]); },
-      set lineWidth(v) {},
-      fillRect: (...a) => calls.push(['fillRect', ...a]),
-      beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
-    };
-    const t = ACT_THEMES[3];
-    paintGround(g, 200, t);
+    const t = ACT_THEMES[act];
+    paintGround(mockContext(calls), 200, t);
     expect(calls[0]).toEqual(['fillStyle', t.ground]);
     expect(calls[1]).toEqual(['fillRect', 0, GROUND_DETAIL_H, 200, GROUND_H]);
-    expect(calls).toContainEqual(['fillStyle', t.tuft]);
+    // The lab's accent is its grout, a stroke; the rest fill theirs.
+    expect(calls.some(([k, v]) => (k === 'fillStyle' || k === 'strokeStyle') && v === t.accent), `act ${act} accent`).toBe(true);
+    expect(calls.filter(([k]) => k === 'strokeStyle').at(-1)).toEqual(['strokeStyle', INK]);
+  });
+
+  it('throws, naming it, on a floor painter that does not exist', () => {
+    expect(() => paintGround(mockContext([]), 200, { ...ACT_THEMES[1], edge: 'lava' })).toThrow(/lava/);
   });
 });

@@ -6,7 +6,7 @@
 
 **New level**: add an entry to `LEVELS` in `levels.js`.
 
-Required fields: `id`, `act`, `name`, `kind`, `pivot`, `targets[]`, `parScore`, `stringLength`. A level has no colours of its own: its sky and ground come from its act's palette in `js/theme.js` (since 2026-12-26, item 257), so a level in a **new act** needs that act added to `ACT_THEMES` there too - `tests/theme.test.js` fails until it is.
+Required fields: `id`, `act`, `name`, `kind`, `pivot`, `targets[]`, `parScore`, `stringLength`. A level has no colours of its own: its sky and ground come from its act's palette in `js/theme.js` (since 2026-12-26, item 257), so a level in a **new act** needs that act added to `ACT_THEMES` there too, with its own floor (`GROUND_EDGES`) and backdrop (`BACKDROPS`) painter - `tests/theme.test.js` fails until it is, and fails if two acts share a painter or sky. Backdrops stay faint, take no ink outline, and never draw anything red or blade-shaped: that is the sharp blade's danger signal (item 259).
 
 **`kind`** — `'teaching'` or `'mixed'`, and a teaching level also sets **`teaches`**: one of `'swing'` (no new mechanic — the level varies pivot and placement only) or a mechanic from `MECHANICS` in `levels.js`. The suite checks the level against the **Level design rules** using its *derived* mechanics, so a teaching level that contains anything beyond what it declares fails — declare what the level is for, and the data has to agree. Read the rules before placing a level.
 
