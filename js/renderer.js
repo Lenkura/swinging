@@ -2,6 +2,7 @@ import { RAT_VARIANTS, tailBaseWorld } from './rat.js';
 import { MATERIALS } from './target.js';
 import * as Particles from './particles.js';
 import { GROUND_TOP_INSET } from './physics.js';
+import * as Theme from './theme.js';
 
 let canvas, ctx;
 let canvasW, canvasH;
@@ -11,8 +12,8 @@ const TRAIL_MAX = 30;
 const trail = [];
 
 // Per-level render caches (invalidated when level identity changes)
-let cachedGradient = null;
-let cachedGradientKey = '';
+let cachedBackdrop = null;
+let cachedBackdropKey = '';
 let cachedGroundCanvas = null;
 let cachedGroundKey = '';
 
@@ -140,47 +141,39 @@ export function draw({
   ctx.restore();
 }
 
+// The act's sky and ground come from js/theme.js: a level carries no colours
+// of its own (item 257). Both are cached per act and canvas size.
 function drawBackground(level) {
-  const key = level.background[0] + '|' + level.background[1];
-  if (!cachedGradient || cachedGradientKey !== key) {
-    cachedGradient = ctx.createLinearGradient(0, 0, 0, canvasH);
-    cachedGradient.addColorStop(0, level.background[0]);
-    cachedGradient.addColorStop(1, level.background[1]);
-    cachedGradientKey = key;
+  const key = level.act + '|' + canvasW + '|' + canvasH;
+  if (!cachedBackdrop || cachedBackdropKey !== key) {
+    const t = Theme.forAct(level.act);
+    const oc = document.createElement('canvas');
+    oc.width = canvasW;
+    oc.height = canvasH;
+    const g = oc.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 0, canvasH);
+    grad.addColorStop(0, t.sky[0]);
+    grad.addColorStop(1, t.sky[1]);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, canvasW, canvasH);
+    Theme.paintBackdrop(g, canvasW, canvasH, t);
+    cachedBackdrop = oc;
+    cachedBackdropKey = key;
   }
-  ctx.fillStyle = cachedGradient;
-  ctx.fillRect(0, 0, canvasW, canvasH);
+  ctx.drawImage(cachedBackdrop, 0, 0);
 }
 
 function drawGround(level) {
-  const key = level.groundColor + '|' + canvasW;
+  const key = level.act + '|' + canvasW;
   if (!cachedGroundCanvas || cachedGroundKey !== key) {
-    const GRASS_MAX = 9, GROUND_H = 40;
     const oc = document.createElement('canvas');
     oc.width = canvasW;
-    oc.height = GRASS_MAX + GROUND_H;
-    const gctx = oc.getContext('2d');
-
-    gctx.fillStyle = level.groundColor;
-    gctx.fillRect(0, GRASS_MAX, canvasW, GROUND_H);
-
-    gctx.strokeStyle = 'rgba(0,0,0,0.5)';
-    gctx.lineWidth = 3;
-    gctx.beginPath();
-    gctx.moveTo(0, GRASS_MAX);
-    gctx.lineTo(canvasW, GRASS_MAX);
-    gctx.stroke();
-
-    gctx.fillStyle = '#3a8f3a';
-    for (let x = 10; x < canvasW; x += 22) {
-      const h = 6 + Math.sin(x * 0.3) * 3;
-      gctx.fillRect(x, GRASS_MAX - h, 4, h);
-    }
-
+    oc.height = Theme.GROUND_DETAIL_H + Theme.GROUND_H;
+    Theme.paintGround(oc.getContext('2d'), canvasW, Theme.forAct(level.act));
     cachedGroundCanvas = oc;
     cachedGroundKey = key;
   }
-  ctx.drawImage(cachedGroundCanvas, 0, canvasH - 49);
+  ctx.drawImage(cachedGroundCanvas, 0, canvasH - Theme.GROUND_DETAIL_H - Theme.GROUND_H);
 }
 
 /**
@@ -356,8 +349,8 @@ function drawDullBlade(len, thick) {
   ctx.fill();
   ctx.fillStyle = '#8a9198';
   ctx.fillRect(x0, y0, len, thick);
-  ctx.strokeStyle = '#3c4248';
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = Theme.INK;
+  ctx.lineWidth = Theme.LINE.detail;
   ctx.strokeRect(x0, y0, len, thick);
 }
 
@@ -429,12 +422,7 @@ function drawHandZone(zone) {
   ctx.restore();
 }
 
-/** "#a8d8ea" -> "rgba(168,216,234,0.35)". Used to tint a shield by its tier. */
-function hexToRgba(hex, alpha) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
-}
-
+/** Mix two #rrggbb colours: t = 0 gives a, 1 gives b. */
 function blendHexColors(hexA, hexB, t) {
   const a = parseInt(hexA.slice(1), 16);
   const b = parseInt(hexB.slice(1), 16);
@@ -443,7 +431,8 @@ function blendHexColors(hexA, hexB, t) {
   const r = Math.round(ar + (br - ar) * t);
   const g = Math.round(ag + (bg - ag) * t);
   const bl = Math.round(ab + (bb - ab) * t);
-  return `rgb(${r},${g},${bl})`;
+  // #rrggbb, not rgb(): Theme.cartoonFill shades it, and shade() reads hex.
+  return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1);
 }
 
 function drawRat(body, variant, hpFraction, flash = false, squash = 0) {
@@ -468,19 +457,12 @@ function drawRat(body, variant, hpFraction, flash = false, squash = 0) {
 
   ctx.rotate(body.angle);
 
-  // Body
-  ctx.shadowColor = 'rgba(0,0,0,0.4)';
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 3;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, r * 0.92, r * 0.65, 0, 0, Math.PI * 2);
-  ctx.fillStyle = bodyColor;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
-  ctx.strokeStyle = variant.outlineColor;
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
+  // Body: the cartoon fill - rims lit from the top left of the screen, ink
+  // outline - in place of the old blurred drop shadow (item 258).
+  Theme.cartoonFill(ctx, g => {
+    g.beginPath();
+    g.ellipse(0, 0, r * 0.92, r * 0.65, 0, 0, Math.PI * 2);
+  }, bodyColor, r * 0.65, { line: Theme.LINE.body });
 
   // Belly highlight
   ctx.beginPath();
@@ -490,13 +472,10 @@ function drawRat(body, variant, hpFraction, flash = false, squash = 0) {
 
   // Head (right side)
   const hx = r * 0.68, hy = -r * 0.08, hr = r * 0.46;
-  ctx.beginPath();
-  ctx.arc(hx, hy, hr, 0, Math.PI * 2);
-  ctx.fillStyle = bodyColor;
-  ctx.fill();
-  ctx.strokeStyle = variant.outlineColor;
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  Theme.cartoonFill(ctx, g => {
+    g.beginPath();
+    g.arc(hx, hy, hr, 0, Math.PI * 2);
+  }, bodyColor, hr, { line: Theme.LINE.part });
 
   // Ears
   for (const [ex, ey, er] of [
@@ -507,8 +486,8 @@ function drawRat(body, variant, hpFraction, flash = false, squash = 0) {
     ctx.arc(ex, ey, er, 0, Math.PI * 2);
     ctx.fillStyle = variant.color;
     ctx.fill();
-    ctx.strokeStyle = variant.outlineColor;
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = Theme.INK;
+    ctx.lineWidth = Theme.LINE.detail;
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(ex, ey, er * 0.58, 0, Math.PI * 2);
@@ -662,81 +641,37 @@ function drawRatDamage(hpFraction, headX, headTopY, r) {
 
 function drawTargets(targets) {
   for (const body of targets) {
-    const mat = MATERIALS[body.plugin.materialKey];
+    const key = body.plugin.materialKey;
+    const mat = MATERIALS[key];
     const isShield = body.plugin.isShield;
-    // A shield keeps its translucent, glowing look but takes its TIER's colour:
-    // the tier resolves to a material, and if every shield rendered the same
-    // pale blue the player could not tell a light one from a heavy one, which
-    // is the entire point of tiering them (glass = light, wood = medium,
-    // steel = heavy). Previously this was hardcoded to rgba(180,230,255,0.35).
-    const fillColor = isShield
-      ? hexToRgba(mat.color, 0.35)
-      : (body.plugin.cracked ? mat.crackedColor : mat.color);
-    const strokeColor = isShield ? mat.color : mat.outlineColor;
-
-    if (body.plugin.isCircle) {
-      drawCircleBody(body, fillColor, strokeColor);
-    } else {
-      drawPhysicsBody(body, fillColor, strokeColor);
-    }
-
-    if (!isShield) {
-      if (body.plugin.cracked && body.plugin.crackPattern) drawCracks(body, body.plugin.crackPattern);
-
-      const { x, y } = body.position;
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.font = 'bold 11px system-ui';
-      ctx.textAlign = 'center';
-      ctx.fillText(mat.label, x, y + 4);
-
-      ctx.save();
-      ctx.globalAlpha = 0.18;
-      if (body.plugin.isCircle) {
-        ctx.beginPath();
-        ctx.arc(body.position.x, body.position.y, body.plugin.radius, 0, Math.PI * 2);
+    const { x, y } = body.position;
+    const verts = body.plugin.isCircle ? null : body.vertices;
+    const r = body.plugin.isCircle
+      ? body.plugin.radius
+      : Math.max(...verts.map(v => Math.hypot(v.x - x, v.y - y)));
+    const trace = g => {
+      g.beginPath();
+      if (verts) {
+        g.moveTo(verts[0].x, verts[0].y);
+        for (let i = 1; i < verts.length; i++) g.lineTo(verts[i].x, verts[i].y);
+        g.closePath();
       } else {
-        ctx.beginPath();
-        const verts = body.vertices;
-        ctx.moveTo(verts[0].x, verts[0].y);
-        for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
-        ctx.closePath();
+        g.arc(x, y, r, 0, Math.PI * 2);
       }
-      ctx.fillStyle = mat.glowColor;
-      ctx.fill();
-      ctx.restore();
-    } else {
-      // Shield sheen — vertical highlight strip
-      ctx.save();
-      ctx.globalAlpha = 0.25;
-      const { x, y } = body.position;
-      const w = body.plugin.width || 14;
-      const h = body.plugin.height || 80;
-      ctx.translate(x, y);
-      ctx.rotate(body.angle);
-      const sheen = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
-      sheen.addColorStop(0, 'transparent');
-      sheen.addColorStop(0.4, 'rgba(255,255,255,0.9)');
-      sheen.addColorStop(1, 'transparent');
-      ctx.fillStyle = sheen;
-      ctx.fillRect(-w / 2, -h / 2, w, h);
-      ctx.restore();
-    }
-  }
-}
+    };
+    // The material's look (glints, planks, rivets) says what it is - the text
+    // label it replaced is gone (item 258). A shield takes its TIER's material,
+    // so a light shield reads as glass and a heavy one as steel, drawn
+    // see-through so the target it guards stays visible behind it.
+    const base = !isShield && body.plugin.cracked ? mat.crackedColor : mat.color;
+    Theme.cartoonFill(ctx, trace, base, r, {
+      line: isShield ? Theme.LINE.part : Theme.LINE.body,
+      alpha: isShield ? 0.7 : 1,
+      inside: g => Theme.paintMaterial(g, key, base, { x, y, angle: body.angle, r, verts }),
+    });
 
-function drawCircleBody(body, fill, stroke) {
-  const { x, y } = body.position;
-  const r = body.plugin.radius;
-  ctx.shadowColor = 'rgba(0,0,0,0.2)';
-  ctx.shadowBlur = 6;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = 3;
-  ctx.stroke();
+    if (!isShield && body.plugin.cracked && body.plugin.crackPattern) drawCracks(body, body.plugin.crackPattern);
+  }
 }
 
 function drawBumpers(bumpers) {
@@ -744,39 +679,21 @@ function drawBumpers(bumpers) {
     const { x, y } = body.position;
     const r = body.plugin.radius;
 
-    // Metallic base
-    const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
-    grad.addColorStop(0, '#d0d8e0');
-    grad.addColorStop(0.5, '#8090a0');
-    grad.addColorStop(1, '#4a5560');
-    ctx.shadowColor = 'rgba(0,0,0,0.4)';
-    ctx.shadowBlur = 8;
+    // A flat steel disc in the cartoon fill, with an ink bullseye: it bounces
+    // the rat, it is not a target, so it carries no material look (item 258).
+    Theme.cartoonFill(ctx, g => {
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+    }, '#8a96a3', r);
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = '#2a3540';
-    ctx.lineWidth = 2.5;
+    ctx.arc(x, y, r * 0.45, 0, Math.PI * 2);
+    ctx.strokeStyle = Theme.INK;
+    ctx.lineWidth = Theme.LINE.detail;
     ctx.stroke();
-
-    // Shine highlight
-    ctx.save();
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.beginPath();
-    ctx.arc(x - r * 0.28, y - r * 0.28, r * 0.45, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.arc(x, y, r * 0.15, 0, Math.PI * 2);
+    ctx.fillStyle = Theme.INK;
     ctx.fill();
-    ctx.restore();
-
-    // Center ring
-    ctx.beginPath();
-    ctx.arc(x, y, r * 0.22, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
   }
 }
 
@@ -939,25 +856,6 @@ function drawFragments(frags) {
     ctx.restore();
     ctx.globalAlpha = 1;
   }
-}
-
-function drawPhysicsBody(body, fill, stroke) {
-  const verts = body.vertices;
-  ctx.beginPath();
-  ctx.moveTo(verts[0].x, verts[0].y);
-  for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
-  ctx.closePath();
-
-  ctx.shadowColor = 'rgba(0,0,0,0.2)';
-  ctx.shadowBlur = 6;
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = 3;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
 }
 
 function drawSpeedMeter(normalizedSpeed) {

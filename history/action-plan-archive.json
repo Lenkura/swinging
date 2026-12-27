@@ -1365,5 +1365,60 @@
     "notes": "2026-12-25 (dev/runs/rate-probe/2026-12-25T10-55-01-394Z, time glide, 12 paths): start-up peak median 28.2 at 60 Hz vs 27.9 at 165 Hz. Steady mean median 6.83 vs 7.85, ratio 1.148, 165 above in 9/12 - EQUAL by the pre-written criterion, but at its edge and with structure the criterion did not look for: r50 paths mean 4.2 vs 4.5, max 7.6 vs 9.6 (165 higher, 6/6); r90 0.9 rev/s mean 9.3 vs 11.3, max 11.1 vs 28.8; r90 1.4 rev/s mean 27.1 vs 17.0, max 68.4 vs 42.0 (165 LOWER, 3/3, beyond the phase spread 26.7-28.8 vs 16.8-21.6). Steady max median 9.5 vs 16.0. Not closed on the letter: the fast regime, where hits happen, reads rate-dependent. Player to decide. || 2026-12-25 (dev/runs/rate-probe/2026-12-25T11-14-24-176Z, --target on,off): target-on rows reproduce the previous run exactly (instrument unchanged). TARGET OFF, no contacts: the fast-path gap is gone - r90 1.4 rev/s mean 31.0-31.2 at 60 Hz vs 33.0-33.3 at 165 Hz - so the 27.1 vs 17.0 gap was contact resolution (165 Hz also took more hits: e.g. 5/10, 1/8). What remains is small and systematic: 165 Hz steady mean +5-15% on every path, 12/12 (ratio 1.10, max 15.2 vs 17.4), with phase spread only ~0.4 - verdict UNCLEAR by the criterion (within 15% but one-sided). Air drag alone predicts ~1% (Matter scales frictionAir linearly per step: 0.9625 vs 0.9629 kept per 1/60 s at 0.0375, inferred, not measured).",
     "completed_date": "2026-12-25T22:46:19",
     "archived_date": "2026-12-26"
+  },
+  {
+    "id": 79,
+    "task": "renderer.js — per-act ground detail: replace the universal green grass tufts in drawGround with act-appropriate detail (sewer slime/moss, warehouse planks/debris, lab tile seams), keeping the offscreen-canvas cache",
+    "priority": "medium",
+    "status": "superseded",
+    "context": "Act theming pass (graphics) — run /brainstorm on the bundle (79, 80, 92) before implementing.",
+    "notes": "2026-12-26 Superseded by the art-style plan: Act 1 ground in 258, Acts 2-4 in 259",
+    "archived_date": "2026-12-27"
+  },
+  {
+    "id": 80,
+    "task": "renderer.js — cached per-act background set dressing (sewer pipes/brick arcs, warehouse shelving silhouettes, lab grid/beakers) plus a subtle radial vignette, rendered once per level to an offscreen canvas",
+    "priority": "medium",
+    "status": "superseded",
+    "context": "Act theming pass (graphics) — same offscreen pattern as cachedGroundCanvas, zero per-frame cost.",
+    "notes": "2026-12-26 Superseded by the art-style plan: Act 1 background in 258, Acts 2-4 in 259",
+    "archived_date": "2026-12-27"
+  },
+  {
+    "id": 176,
+    "task": "Fixed-dt bot runs are not independent of earlier runs on the same page - find what carries over between runs",
+    "status": "completed",
+    "context": "Found 2026-09-19 remapping the gate: L7 seed 7 won alone yet timed out after other runs, and L7 seed 42 won in a fresh page but stalled after the two L1 gate cases. The gate is deterministic only because its case ORDER is fixed; a reordered or added case can change another case's outcome. Id 175 is skipped - it was filed in error and removed. MORE EVIDENCE 2026-09-20: the L9 gate case passed once then failed the gate twice (rat at rest, 24k rope contacts), while the same case cleared in ~13s in a probe that ran the same sequence WITHOUT the per-case beginRun the gate does. The gate case moved to L6. STILL LIVE 2026-09-20: the gate failed one case (50k rope contacts, 0 damaging hits) then passed 121/121 on an immediate rerun with no code change. A gate that fails intermittently cannot be used to judge a change. AGAIN 2026-09-26 (task 200): 1 failure in 3 gate runs on one commit ('run completes within deadline': 90s sim, 26 hits / 1 damaging, 60 yanks, 40k rope contacts), then 121/121 twice; 0 failures in the 5 earlier gates of 2026-09-25/26. The failing run was also the slowest gate (128s wall against 52-82s). NEW LEAD: runBot drives its policy and its yank cadence from WALL-CLOCK time (performance.now) even under fixedDt, so machine load shifts where yanks land in the simulation - a fixed-dt run is not reproducible while its inputs are timed by the wall clock. Check that before the carry-over hypothesis.",
+    "notes": "2026-12-25: concrete case - the gate's L12 seed 7 case ends in a SHATTER after the earlier gate cases on main but a blade cut at 166 after them on swinging/fix/startup-yank-rate (identical 60 Hz code), while on a fresh page both trees give FAILED, 2 hits, peak 31.39, 4.42 s, run for run. So page history flips a gate case's outcome; the gate check count (151 vs 145) follows it. || 2026-12-26: cause found - not page history but page SPEED: runBot timed yankEvery and the policy's t by performance.now() while physics steps a fixed dt, so the frame a yank lands on followed frame pacing. Gate L12 s7: traces identical to frame 90, the 2nd yank landed on f91 after the earlier cases vs f92 fresh, FAILED -> SHATTER (145 vs 151 checks). CPU throttling alone on two fresh pages reproduces it (yank f92 -> f54, FAILED -> SHATTER). Ruled out by probe: Matter body-id counter (4 values, identical runs), engine timing.timestamp (stored, never read), pairs (dropped each step), seeded RNG (equal call counts), input listeners (same fn refs). Fix: runBot sums its frame steps into a bot clock for yanks and policy t; the deadline stays wall clock. dev/pace-probe.mjs (instrument pace-probe): old harness 0/2 identical (diverge f40), fixed 2/2, and --history 1/1. Gate 145/145 twice (L12 s7 now always FAILED, 1 cut - the fresh-page result). vitest 231/231.",
+    "kind": "defect",
+    "done_when": "the same fixed-dt bot case runs frame-identical on a normal and a CPU-throttled page, after the gate's earlier cases too (dev/pace-probe.mjs --history, 0 differing); the gate gives the same check count on repeat runs; vitest green",
+    "sweep": {"date": "2026-12-26", "cause": "wall-clock time steering a fixed-dt bot run: runBot read performance.now() for the yank schedule (yankEvery) and the policy's t", "searched": "performance.now and Date.now in js/dev/*.js, js/main.js and dev/*.mjs", "found": "runBot yankEvery and policy t (fixed: bot clock); runBot deadline (kept on the wall - bounds a run, does not steer it; a timed-out run is speed-dependent, documented); calibrate.js clock (a human session in real time, by design); gate.mjs non-dev seam swing (wall-clock pointer path, asserts only that the canvas animates); run-batch/ab/gate wall-time printouts (reporting only)", "guard": "dev/pace-probe.mjs, the pace-probe instrument: the old harness fails it (0/2 identical, diverging at frame 40), the fix passes 2/2 and --history 1/1"},
+    "completed_date": "2026-12-26T00:28:33",
+    "archived_date": "2026-12-27"
+  },
+  {
+    "id": 242,
+    "task": "Simplification cuts (audit 2026-12-24, group 13; details in history/summonsmarts-audit-2026-12-24.md). Hold: delete dead spinAccum (main.js), renderer.resize, the IDLE_ARMED check (renderer.js), rat.js maxSpeed/spikes/desc (desc is also misleading next to index.html's picker text); import SPINUP_SPEEDS into calibrate.js from telemetry.js; drop the unread initDev setter wrappers; merge spawnTargets' three shape branches; one layer() helper for the ~15 audio chains (listen-through needed). Do not hold until checked: rope=0 path (dev/ab.mjs runs it, old captures carry the label), subs/segcap knobs (harness calls setSubSteps), maxCombo and the CRACK/SURVIVE classes (run-batch.mjs and the telemetry schema read maxCombo), getRatSweepCount (dev/runs/cage-trace.mjs). Verify: vitest and gate green; game plays and sounds the same",
+    "priority": "low",
+    "status": "completed",
+    "notes": [
+      "2026-12-25: non-audio cuts done on swinging/refactor/audit-simplification-cuts - deleted spinAccum (main.js), renderer.resize and the IDLE_ARMED check (renderer.js), rat.js maxSpeed/spikes/desc, the six unread initDev wrappers (setHeft/getHeft/setDrag/getDrag/setTaut/getTaut; harness reads Physics directly); calibrate.js imports SPINUP_SPEEDS from telemetry.js; spawnTargets builds one options object for all three shapes (-50 lines net). Each removed name grepped first: no other reader in js/, dev/, tests/ or docs. Verified: vitest 230/230, gate 151/151, and seed-7 bot runs on all 16 levels gave identical summaries on main and the branch (14 finished, covering wedge L5/L14, circle L1/L11/L15 and rectangles; L6 and L10 timed out on both). Left: the audio layer() helper, which needs a listen-through by the player; the do-not-hold cuts stay as they were.",
+      "2026-12-26: audio layer() + tone() helpers on swinging/refactor/audio-layer-helper - js/audio.js 319 -> 248 lines; every one-shot sound is now one layer() call per voice (whoosh untouched: its gain is driven live). Verified: a mock-AudioContext trace of every Web Audio call (9 cases: playHit on 4 materials incl. big hits, playShatter, playBladeGraze x2, playShieldBlock, playShieldBreak) is identical to main, ignoring call order, except playShatter start() -> start(t) (both start at once); vitest 231/231; gate 145/145. Left: the player listen-through (done_when: sounds the same), then /finish-branch."
+    ],
+    "completed_date": "2026-12-26T13:56:17",
+    "archived_date": "2026-12-27"
+  },
+  {
+    "id": 250,
+    "task": "Task 239: make runBot's opening glide per second (openingGlidePerS, 1440 px/s = the old 24 px per 60 Hz frame) in js/dev/harness.js, using the fixed dt or the frame's own elapsed time; rate-probe passes the new unit",
+    "status": "completed",
+    "priority": "medium",
+    "context": "Every bot run at a rate other than 60 Hz has carried a faster opening hand - it made the start-up yank look frame-rate dependent.",
+    "done_when": "gate 145/145 with 60 Hz bot runs unchanged; rate-probe start-up peaks equal at 60 and 165 Hz with the default glide (re-scoped 2026-12-26 by the player: task 176 showed the 151 was wall-clock yank luck and 145 is the correct count)",
+    "kind": "defect",
+    "notes": "2026-12-25: runBot openingGlidePerS (1440 px/s; frame dt = fixedDt, else elapsed capped 0.05 s); rate-probe passes it. At 1/60 s the step is exactly 24 px (1440*(1/60) === 24). Fresh-page L12 seed 7 runs x3 identical on main and branch (FAILED, 2 hits, peak 31.39, 4.42 s). Gate: main 151/151 twice (L12 shatter), branch 145/145 twice (L12 clean blade loss at 166 vs 130 - the 6 score checks only run on a shatter); the L12 outcome is carried over from earlier runs on the same page (task 176), not this change. vitest 231/231. || 2026-12-25 (finish-branch): bot-batch instrument after the glide change identical run for run to the pre-glide batch (24 runs, 6 levels, 60 Hz); held open on 'gate 151/151' (branch 145/145, L12 outcome page-history dependent, item 176) and the defect sweep record. || 2026-12-26: task 176 found the 151 was luck - runBot's wall-clock yank timing let the gate's L12 s7 case flip to SHATTER on a busy page. With the yank on the bot clock it is FAILED (1 cut) every time and the gate is 145/145 on repeat: 145 is the correct count, so this item's \"gate 151/151\" clause cannot be met as written and needs re-scoping to 145 by the player.",
+    "sweep": {"date": "2026-12-26", "cause": "a bot-harness quantity defined per frame (openingGlide, 24 px per frame) driving runs whose frame rate varies, so the bot moved 2.75x faster at 165 Hz", "searched": "per-frame constants and per-frame-scaled steps in js/dev/*.js (harness.js, bot.js, calibrate.js, spinup.js, telemetry.js)", "found": "openingGlide (fixed: openingGlidePerS, 1440 px/s); the pump policy's +/-6 px jitter is re-drawn every frame but is a position offset, not a per-frame step, so it does not scale speed with rate; the yank and policy-t clock (wall time, fixed under item 176); none else", "guard": "the rate-probe instrument: start-up peak 28.2 at 60 Hz vs 27.9 at 165 Hz with the default glide; --glide frame reproduces the old 28 vs 80"},
+    "completed_date": "2026-12-26T00:28:33",
+    "archived_date": "2026-12-27"
   }
 ]

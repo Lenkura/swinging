@@ -8,5 +8,10 @@
     "date": "2026-12-26",
     "decision": "Task 244 retune from 54 human layout-12 runs (heavy rat, 2026-12-26): shield tiers x1.25 (32/49/56 -> 40/61/70), MAX_OBSERVED_CONTACT_SPEED -> 197.82 (fastest layout-12 unzoned contact), heavy parHits 4 -> 3, RULES_VERSION 3 and LAYOUT_VERSION 13; L12 blade, standard par and the zoned ceiling unchanged",
     "rationale": "Measured: 28 of 30 shield contacts broke, at 1.5-2x breakSpeed; replaying those contacts at x1.25 breaks 25/30 (83%) and 13/14 runs, above level-design rule 6 (gate shields break in 80% of runs), where x1.4 drops to 70%. Median heavy hits 3 over 49 cleared runs on 16 levels. One factor for all tiers because arrival speed moved the scale (L0542, L0169); per-tier n of 11-12 too thin to re-fit the shape (L0765). Player decisions: par nudged down, L12 kept, shields raised a bit, standard left. Principles applied: none"
+  },
+  {
+    "date": "2026-12-26",
+    "decision": "Art style: bold cartoon (thick dark outlines, flat colour with one highlight and one shadow tone, small per-act palette), procedural Canvas 2D, via a new js/theme.js (style rules, act palettes and cached set-dressing painters, material looks keyed by name); pilot on Act 1 with screenshot sign-off before Acts 2-4 and the HUD",
+    "rationale": "User chose all four recommendations and option B on 2026-12-26. Cartoon over pixel art: pixel art needs a low-res integer-scaled canvas (L0025), a retrofit that would make the smooth rope jagged; over painterly: legibility of material and hazards is a play requirement (L0118). Theme module over in-place restyle: the palette is split across target.js, levels.js (per-level background/groundColor) and renderer.js, and per-act styling would be enforced by nothing; over a ?style=classic switch: screenshots of main and branch at the same scenes compare fairly without a second render path (L0341). Presentation only, no layout bump (L0120). Principles applied: none"
   }
 ]

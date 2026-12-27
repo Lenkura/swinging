@@ -387,11 +387,16 @@ describe('level score versions', () => {
   // level's data changes this fails: bump that level's `version` (its saved
   // score no longer applies) AND LAYOUT_VERSION (telemetry), then update its
   // row here. A change that only edits comments does not trip it.
+  //
+  // Re-hashed at the same versions on 2026-12-26 (item 257): every level lost
+  // its `background` and `groundColor` to the act palettes in js/theme.js. That
+  // is presentation, not play, so no version moved; main's levels with those
+  // two fields stripped hash to exactly these 16 values.
   const FINGERPRINTS = {
-    1: [1, '1588933a'], 2: [1, '8cb0e210'], 3: [1, '0831b428'], 4: [1, '379a308f'],
-    5: [1, 'eb25201b'], 6: [1, '9d7e946d'], 7: [1, '48ed5b58'], 8: [1, '41d38494'],
-    9: [1, 'a23a9fd5'], 10: [1, '3622b171'], 11: [1, '934eb774'], 12: [1, '13fb6db4'],
-    13: [1, '8f491a2c'], 14: [1, '97fb920f'], 15: [1, '606d4d99'], 16: [1, 'af4ccf6a'],
+    1: [1, '70e25b6d'], 2: [1, '479b68c2'], 3: [1, 'c5043f80'], 4: [1, 'fe599cdd'],
+    5: [1, 'ebc8c9eb'], 6: [1, '6deb337c'], 7: [1, 'eb3b28ed'], 8: [1, '36b8e9e0'],
+    9: [1, 'ce7de47e'], 10: [1, 'a7b031d6'], 11: [1, '9018775f'], 12: [1, 'e196a5f4'],
+    13: [1, '9d45177b'], 14: [1, '036de9dc'], 15: [1, '668b0491'], 16: [1, 'eefaf4f2'],
   }
   const fnv = s => {
     let h = 0x811c9dc5

@@ -5,7 +5,7 @@
   "last_session_date": "2026-09-18",
   "last_session_summary_path": "history/session-008-summary.md",
   "last_solution_architect_review": null,
-  "current_activity": "2026-12-26: 253 confirmed on layout 13 (133 heavy runs: gate shields 100%, heavy median 3 = par) on swinging/chore/confirm-retune-layout-13 - next: /finish-branch || 254 start-up hitch has 133 fresh runs to read || 2026-12-26: 244 retune done on swinging/feat/retune-layout-12 (vitest 231, gate 145) - next: /finish-branch, then 253 confirm on layout 13 || Unverified: the new shield tiers in play (83% break was a replay of old contacts) || 254 start-up hitch filed || 2026-12-26: 242 audio layer() helper done on swinging/refactor/audio-layer-helper (call trace identical to main, vitest 231, gate 145) - next: player listen-through on that branch, then /finish-branch || Unverified: the sounds by ear || then 244 human playtest on layout 12 || 2026-12-26: Task 176 merged (bot yank clock off the wall; pace-probe instrument); 250 closed with done_when re-scoped to gate 145 - next: 244 human playtest on layout 12 || archive candidates 239, 241 left in the plan (not approved this run) || then 244 human playtest on layout 12 || 2026-12-25: Task 239 work done on swinging/fix/startup-yank-rate - next: /finish-branch to merge (items 239, 245, 249, 250, 251) || Then 244 human playtest on layout 12 || Unverified: source of the ~5-15% faster free swing at 165 Hz (clamp vs solver, not isolated) || 2026-12-25: Task 239: player to decide on the fast-swing gap (r90 1.4 rev/s: 165 Hz steady mean 17.0 vs 27.1 at 60 Hz) - probe it, or close 239 on the start-up result and let 244 judge || Unverified: cause of the fast-regime gap (contacts vs clamp) || Merge pending: 250 harness glide per second, 245 probe, 249 comment || 2026-12-25: Task 239: start-up yank traced to the bot opening glide (per frame), not physics - player to decide next (harness glide per second? steady-swing check over varied paths?). Steps 246-248 likely unneeded. || Unverified: steady swing equal across rates (n=1 trajectories diverge ~2x) || 2026-12-25: Task 239 step 1: dev/rate-probe.mjs on swinging/fix/startup-yank-rate || 2026-12-25: tautvel physical merged to main (LAYOUT_VERSION 12, RULES_VERSION 2). 239 stays open: the start-up yank is still frame-rate dependent (peak 28 at 60 Hz vs 80 at 165 Hz; 61 before physical). Next: 244 human playtest on layout 12; merge 242 cuts (swinging/refactor/audit-simplification-cuts; 242 owes its audio helper). || 2026-12-25: task 241 quick fixes done on swinging/fix/dev-limits-hardening, awaiting merge; its decision (minimum hit speed) and backlog moved to 243. Unverified: the blade-graze-dropped path end to end. Next: merge, then 242 (simplification cuts) or decide 239/243. || 2026-12-24: task 240 (accessibility/UI pass) done on swinging/fix/accessibility-ui-pass, awaiting merge. Not checked: a real screen reader (NVDA/VoiceOver) pass - only the ARIA attributes were verified. Next: merge it, then decide 239 and 241 item 1.",
+  "current_activity": "2026-12-27: Art style 256-258 done and signed off on swinging/feat/art-style-theme (vitest 242, gate 145) - next: /finish-branch, then 259 Acts 2-4 || rat design and giblets filed || 2026-12-27: Art style 258 built on swinging/feat/art-style-theme (vitest 242, gate 145) - next: the player signs off on history/screenshots/art-style/after vs before || unverified: rim shading strength, backdrop busyness, sharp blade not yet restyled || 2026-12-27: Art style 256-257 done on swinging/feat/art-style-theme (theme.js, act palettes, vitest 237, gate 145) - next: 258 Act 1 pilot (outlines, shading, material looks, Act 1 dressing); add an L1 heavy shot to the after set || 2026-12-26: Art style 256 done on swinging/feat/art-style-theme (before set in history/screenshots/art-style/before) - next: 257 js/theme.js and wiring || 2026-12-26: 253 confirmed on layout 13 (133 heavy runs: gate shields 100%, heavy median 3 = par) on swinging/chore/confirm-retune-layout-13 - next: /finish-branch || 254 start-up hitch has 133 fresh runs to read || 2026-12-26: 244 retune done on swinging/feat/retune-layout-12 (vitest 231, gate 145) - next: /finish-branch, then 253 confirm on layout 13 || Unverified: the new shield tiers in play (83% break was a replay of old contacts) || 254 start-up hitch filed || 2026-12-26: 242 audio layer() helper done on swinging/refactor/audio-layer-helper (call trace identical to main, vitest 231, gate 145) - next: player listen-through on that branch, then /finish-branch || Unverified: the sounds by ear || then 244 human playtest on layout 12 || 2026-12-26: Task 176 merged (bot yank clock off the wall; pace-probe instrument); 250 closed with done_when re-scoped to gate 145 - next: 244 human playtest on layout 12 || archive candidates 239, 241 left in the plan (not approved this run) || then 244 human playtest on layout 12 || 2026-12-25: Task 239 work done on swinging/fix/startup-yank-rate - next: /finish-branch to merge (items 239, 245, 249, 250, 251) || Then 244 human playtest on layout 12 || Unverified: source of the ~5-15% faster free swing at 165 Hz (clamp vs solver, not isolated) || 2026-12-25: Task 239: player to decide on the fast-swing gap (r90 1.4 rev/s: 165 Hz steady mean 17.0 vs 27.1 at 60 Hz) - probe it, or close 239 on the start-up result and let 244 judge || Unverified: cause of the fast-regime gap (contacts vs clamp) || Merge pending: 250 harness glide per second, 245 probe, 249 comment || 2026-12-25: Task 239: start-up yank traced to the bot opening glide (per frame), not physics - player to decide next (harness glide per second? steady-swing check over varied paths?). Steps 246-248 likely unneeded. || Unverified: steady swing equal across rates (n=1 trajectories diverge ~2x) || 2026-12-25: Task 239 step 1: dev/rate-probe.mjs on swinging/fix/startup-yank-rate || 2026-12-25: tautvel physical merged to main (LAYOUT_VERSION 12, RULES_VERSION 2). 239 stays open: the start-up yank is still frame-rate dependent (peak 28 at 60 Hz vs 80 at 165 Hz; 61 before physical). Next: 244 human playtest on layout 12; merge 242 cuts (swinging/refactor/audit-simplification-cuts; 242 owes its audio helper). || 2026-12-25: task 241 quick fixes done on swinging/fix/dev-limits-hardening, awaiting merge; its decision (minimum hit speed) and backlog moved to 243. Unverified: the blade-graze-dropped path end to end. Next: merge, then 242 (simplification cuts) or decide 239/243. || 2026-12-24: task 240 (accessibility/UI pass) done on swinging/fix/accessibility-ui-pass, awaiting merge. Not checked: a real screen reader (NVDA/VoiceOver) pass - only the ARIA attributes were verified. Next: merge it, then decide 239 and 241 item 1.",
   "action_plan": [
     {
       "id": 78,
@@ -13,20 +13,6 @@
       "priority": "low",
       "status": "pending",
       "context": "Caveat recorded in the 2026-06-14 tail-attachment rebalance decision; promote to a fix if bounce feel surfaces during task 45."
-    },
-    {
-      "id": 79,
-      "task": "renderer.js — per-act ground detail: replace the universal green grass tufts in drawGround with act-appropriate detail (sewer slime/moss, warehouse planks/debris, lab tile seams), keeping the offscreen-canvas cache",
-      "priority": "medium",
-      "status": "pending",
-      "context": "Act theming pass (graphics) — run /brainstorm on the bundle (79, 80, 92) before implementing."
-    },
-    {
-      "id": 80,
-      "task": "renderer.js — cached per-act background set dressing (sewer pipes/brick arcs, warehouse shelving silhouettes, lab grid/beakers) plus a subtle radial vignette, rendered once per level to an offscreen canvas",
-      "priority": "medium",
-      "status": "pending",
-      "context": "Act theming pass (graphics) — same offscreen pattern as cachedGroundCanvas, zero per-frame cost."
     },
     {
       "id": 84,
@@ -110,17 +96,6 @@
       "context": "A single maximum is a fragile ceiling - one outlier moves it. Consider a high percentile instead. Current value errs strict, so nothing is broken meanwhile."
     },
     {
-      "id": 176,
-      "task": "Fixed-dt bot runs are not independent of earlier runs on the same page - find what carries over between runs",
-      "status": "completed",
-      "context": "Found 2026-09-19 remapping the gate: L7 seed 7 won alone yet timed out after other runs, and L7 seed 42 won in a fresh page but stalled after the two L1 gate cases. The gate is deterministic only because its case ORDER is fixed; a reordered or added case can change another case's outcome. Id 175 is skipped - it was filed in error and removed. MORE EVIDENCE 2026-09-20: the L9 gate case passed once then failed the gate twice (rat at rest, 24k rope contacts), while the same case cleared in ~13s in a probe that ran the same sequence WITHOUT the per-case beginRun the gate does. The gate case moved to L6. STILL LIVE 2026-09-20: the gate failed one case (50k rope contacts, 0 damaging hits) then passed 121/121 on an immediate rerun with no code change. A gate that fails intermittently cannot be used to judge a change. AGAIN 2026-09-26 (task 200): 1 failure in 3 gate runs on one commit ('run completes within deadline': 90s sim, 26 hits / 1 damaging, 60 yanks, 40k rope contacts), then 121/121 twice; 0 failures in the 5 earlier gates of 2026-09-25/26. The failing run was also the slowest gate (128s wall against 52-82s). NEW LEAD: runBot drives its policy and its yank cadence from WALL-CLOCK time (performance.now) even under fixedDt, so machine load shifts where yanks land in the simulation - a fixed-dt run is not reproducible while its inputs are timed by the wall clock. Check that before the carry-over hypothesis.",
-      "notes": "2026-12-25: concrete case - the gate's L12 seed 7 case ends in a SHATTER after the earlier gate cases on main but a blade cut at 166 after them on swinging/fix/startup-yank-rate (identical 60 Hz code), while on a fresh page both trees give FAILED, 2 hits, peak 31.39, 4.42 s, run for run. So page history flips a gate case's outcome; the gate check count (151 vs 145) follows it. || 2026-12-26: cause found - not page history but page SPEED: runBot timed yankEvery and the policy's t by performance.now() while physics steps a fixed dt, so the frame a yank lands on followed frame pacing. Gate L12 s7: traces identical to frame 90, the 2nd yank landed on f91 after the earlier cases vs f92 fresh, FAILED -> SHATTER (145 vs 151 checks). CPU throttling alone on two fresh pages reproduces it (yank f92 -> f54, FAILED -> SHATTER). Ruled out by probe: Matter body-id counter (4 values, identical runs), engine timing.timestamp (stored, never read), pairs (dropped each step), seeded RNG (equal call counts), input listeners (same fn refs). Fix: runBot sums its frame steps into a bot clock for yanks and policy t; the deadline stays wall clock. dev/pace-probe.mjs (instrument pace-probe): old harness 0/2 identical (diverge f40), fixed 2/2, and --history 1/1. Gate 145/145 twice (L12 s7 now always FAILED, 1 cut - the fresh-page result). vitest 231/231.",
-      "kind": "defect",
-      "done_when": "the same fixed-dt bot case runs frame-identical on a normal and a CPU-throttled page, after the gate's earlier cases too (dev/pace-probe.mjs --history, 0 differing); the gate gives the same check count on repeat runs; vitest green",
-      "sweep": {"date": "2026-12-26", "cause": "wall-clock time steering a fixed-dt bot run: runBot read performance.now() for the yank schedule (yankEvery) and the policy's t", "searched": "performance.now and Date.now in js/dev/*.js, js/main.js and dev/*.mjs", "found": "runBot yankEvery and policy t (fixed: bot clock); runBot deadline (kept on the wall - bounds a run, does not steer it; a timed-out run is speed-dependent, documented); calibrate.js clock (a human session in real time, by design); gate.mjs non-dev seam swing (wall-clock pointer path, asserts only that the canvas animates); run-batch/ab/gate wall-time printouts (reporting only)", "guard": "dev/pace-probe.mjs, the pace-probe instrument: the old harness fails it (0/2 identical, diverging at frame 40), the fix passes 2/2 and --history 1/1"},
-      "completed_date": "2026-12-26T00:28:33"
-    },
-    {
       "id": 183,
       "task": "L9 Narrow Column: the bot ends at rest with 20-24k rope contacts inside the zone - check whether a human can get stuck there too",
       "status": "pending",
@@ -149,17 +124,6 @@
       "status": "pending"
     },
     {
-      "id": 242,
-      "task": "Simplification cuts (audit 2026-12-24, group 13; details in history/summonsmarts-audit-2026-12-24.md). Hold: delete dead spinAccum (main.js), renderer.resize, the IDLE_ARMED check (renderer.js), rat.js maxSpeed/spikes/desc (desc is also misleading next to index.html's picker text); import SPINUP_SPEEDS into calibrate.js from telemetry.js; drop the unread initDev setter wrappers; merge spawnTargets' three shape branches; one layer() helper for the ~15 audio chains (listen-through needed). Do not hold until checked: rope=0 path (dev/ab.mjs runs it, old captures carry the label), subs/segcap knobs (harness calls setSubSteps), maxCombo and the CRACK/SURVIVE classes (run-batch.mjs and the telemetry schema read maxCombo), getRatSweepCount (dev/runs/cage-trace.mjs). Verify: vitest and gate green; game plays and sounds the same",
-      "priority": "low",
-      "status": "completed",
-      "notes": [
-        "2026-12-25: non-audio cuts done on swinging/refactor/audit-simplification-cuts - deleted spinAccum (main.js), renderer.resize and the IDLE_ARMED check (renderer.js), rat.js maxSpeed/spikes/desc, the six unread initDev wrappers (setHeft/getHeft/setDrag/getDrag/setTaut/getTaut; harness reads Physics directly); calibrate.js imports SPINUP_SPEEDS from telemetry.js; spawnTargets builds one options object for all three shapes (-50 lines net). Each removed name grepped first: no other reader in js/, dev/, tests/ or docs. Verified: vitest 230/230, gate 151/151, and seed-7 bot runs on all 16 levels gave identical summaries on main and the branch (14 finished, covering wedge L5/L14, circle L1/L11/L15 and rectangles; L6 and L10 timed out on both). Left: the audio layer() helper, which needs a listen-through by the player; the do-not-hold cuts stay as they were.",
-        "2026-12-26: audio layer() + tone() helpers on swinging/refactor/audio-layer-helper - js/audio.js 319 -> 248 lines; every one-shot sound is now one layer() call per voice (whoosh untouched: its gain is driven live). Verified: a mock-AudioContext trace of every Web Audio call (9 cases: playHit on 4 materials incl. big hits, playShatter, playBladeGraze x2, playShieldBlock, playShieldBreak) is identical to main, ignoring call order, except playShatter start() -> start(t) (both start at once); vitest 231/231; gate 145/145. Left: the player listen-through (done_when: sounds the same), then /finish-branch."
-      ],
-      "completed_date": "2026-12-26T13:56:17"
-    },
-    {
       "id": 243,
       "task": "Remainder of task 241 (audit 2026-12-24, group 12; details in history/summonsmarts-audit-2026-12-24.md). Decision first: (1) any target contact counts as a hit at any speed (physics.js onCollision), so a drifting rat costs 500 points - a minimum hit speed is a rules change (bump RULES_VERSION or level versions; set the number from human play). Backlog: (7) stretch telemetry can come from the sweeps rewinding bodies after the taut clamp; (8) Query.ray allocates per call with no bounds pre-check; (10) no cache-busting on JS/CSS for published builds; (11) ?dev=1 is reachable in a published build; (12) no CI and no error reporting. Verify: per item - the decision recorded, and vitest and gate green after any change",
       "priority": "low",
@@ -172,18 +136,6 @@
       "status": "completed",
       "notes": "2026-12-26: retuned on swinging/feat/retune-layout-12 from 54 layout-12 human runs (heavy, all 16 levels in report.md; 54 rows added to history/calibration/human-runs-log.csv): SHIELD_TIERS x1.25 40/61/70, MAX_OBSERVED_CONTACT_SPEED 62.94 -> 197.82, heavy parHits 4 -> 3, LAYOUT_VERSION 13, RULES_VERSION 3; each value cites its runs in target.js, rat.js and docs/mechanics.md. L12 blade and standard par kept by the player. Verified: vitest 231/231, gate 145/145. Confirmation in play is task 253.",
       "completed_date": "2026-12-26T15:36:34"
-    },
-    {
-      "id": 250,
-      "task": "Task 239: make runBot's opening glide per second (openingGlidePerS, 1440 px/s = the old 24 px per 60 Hz frame) in js/dev/harness.js, using the fixed dt or the frame's own elapsed time; rate-probe passes the new unit",
-      "status": "completed",
-      "priority": "medium",
-      "context": "Every bot run at a rate other than 60 Hz has carried a faster opening hand - it made the start-up yank look frame-rate dependent.",
-      "done_when": "gate 145/145 with 60 Hz bot runs unchanged; rate-probe start-up peaks equal at 60 and 165 Hz with the default glide (re-scoped 2026-12-26 by the player: task 176 showed the 151 was wall-clock yank luck and 145 is the correct count)",
-      "kind": "defect",
-      "notes": "2026-12-25: runBot openingGlidePerS (1440 px/s; frame dt = fixedDt, else elapsed capped 0.05 s); rate-probe passes it. At 1/60 s the step is exactly 24 px (1440*(1/60) === 24). Fresh-page L12 seed 7 runs x3 identical on main and branch (FAILED, 2 hits, peak 31.39, 4.42 s). Gate: main 151/151 twice (L12 shatter), branch 145/145 twice (L12 clean blade loss at 166 vs 130 - the 6 score checks only run on a shatter); the L12 outcome is carried over from earlier runs on the same page (task 176), not this change. vitest 231/231. || 2026-12-25 (finish-branch): bot-batch instrument after the glide change identical run for run to the pre-glide batch (24 runs, 6 levels, 60 Hz); held open on 'gate 151/151' (branch 145/145, L12 outcome page-history dependent, item 176) and the defect sweep record. || 2026-12-26: task 176 found the 151 was luck - runBot's wall-clock yank timing let the gate's L12 s7 case flip to SHATTER on a busy page. With the yank on the bot clock it is FAILED (1 cut) every time and the gate is 145/145 on repeat: 145 is the correct count, so this item's \"gate 151/151\" clause cannot be met as written and needs re-scoping to 145 by the player.",
-      "sweep": {"date": "2026-12-26", "cause": "a bot-harness quantity defined per frame (openingGlide, 24 px per frame) driving runs whose frame rate varies, so the bot moved 2.75x faster at 165 Hz", "searched": "per-frame constants and per-frame-scaled steps in js/dev/*.js (harness.js, bot.js, calibrate.js, spinup.js, telemetry.js)", "found": "openingGlide (fixed: openingGlidePerS, 1440 px/s); the pump policy's +/-6 px jitter is re-drawn every frame but is a position offset, not a per-frame step, so it does not scale speed with rate; the yank and policy-t clock (wall time, fixed under item 176); none else", "guard": "the rate-probe instrument: start-up peak 28.2 at 60 Hz vs 27.9 at 165 Hz with the default glide; --glide frame reproduces the old 28 vs 80"},
-      "completed_date": "2026-12-26T00:28:33"
     },
     {
       "id": 252,
@@ -219,6 +171,56 @@
       "done_when": "designed in /brainstorm (what armour protects, how it is shown, which obstacle strips it faster and why), built on one level, and tuned from human play",
       "source": "player, during the 253 playtest",
       "context": "Open for /brainstorm: the rat has no HP today (it is lost only to a blade cut), so decide what the armour does while on - dampens the rat hits on the target, guards against cuts, or something else - and which obstacle strips it faster"
+    },
+    {
+      "id": 256,
+      "task": "Art style step 1: dev/shots.mjs --scene ready --levels <list>, then capture main's current look at L1, L3, L5, L8, L12, L14, L16 into a fresh history/screenshots/art-style/before/",
+      "status": "completed",
+      "priority": "medium",
+      "context": "Baseline for the art-style pilot (decision 2026-12-26): before/after compared at the same scenes",
+      "done_when": "the seven PNGs exist and each has been looked at",
+      "notes": "2026-12-26 dev/shots.mjs gained --scene ready --levels <list> (refuses a folder that already holds PNGs). Before set captured from this branch with no render change, i.e. main's look: history/screenshots/art-style/before/ L01, L03, L05, L08, L12, L14, L16 (standard rat, seed 2026, fixed 1/60), all seven looked at - flat two-stop gradients, the same green grass tufts in every act, plain shapes named only by Brittle/Sturdy/Armored text.",
+      "completed_date": "2026-12-27T12:15:04"
+    },
+    {
+      "id": 257,
+      "task": "Art style step 2: js/theme.js (style rules, palette per act with Acts 2-4 carrying today's colours), renderer reads the theme, per-level background/groundColor removed from levels.js and docs/adding-content.md, guard test that every act has a palette and every material a look",
+      "status": "completed",
+      "priority": "medium",
+      "done_when": "vitest green including the guard test, npm run gate green, L8/L12/L14 screenshots look as before",
+      "notes": "2026-12-27 js/theme.js: ACT_THEMES (one palette per act: Act 1 = L1, Act 2 = L8, Act 3 = L12, Act 4 = L14 colours), forAct() throws naming a missing act, paintGround() (the old drawGround body, moved). renderer reads the theme, caches per act and size (the gradient cache now keys on canvasH too). background/groundColor removed from all 16 levels and from docs/adding-content.md; CLAUDE.md Key Files lists theme.js. tests/theme.test.js (6 tests) guards every act having a palette and no level carrying colours. tests/levels.test.js FINGERPRINTS re-hashed at version 1 with the owner's approval: main's levels with the two fields stripped hash to exactly the new 16 values, so no play data moved. Vitest 237 passed; gate 145/145. Screenshots vs the before set: L1/L8/L12/L14 differ only in the rat/tail/spin-meter patch (25-330, 543-587), and two captures of identical code differ by 0-1238 px in that same patch, so that is capture noise; L3, L5 (was a green tint) and L16 now take their act palette, looked at. Style rules and material looks moved to 258, where they are first read - in 257 they would have been unread fields.",
+      "completed_date": "2026-12-27T12:15:04"
+    },
+    {
+      "id": 258,
+      "task": "Art style step 3: Act 1 pilot - cartoon outlines and shading on rat, targets, shields, blades, bumpers; material looks replace text labels (MATERIALS.label removed, docs updated); Act 1 background and ground dressing",
+      "status": "completed",
+      "priority": "medium",
+      "done_when": "after set in history/screenshots/art-style/after/ at the step-1 levels, shown beside the before set; vitest and gate green; the player signs off by looking",
+      "notes": "2026-12-27 Built: theme.js style rules (INK, LINE weights, shade(), cartoonFill with screen-space top-left light, highlight/shadow rims and ink outline), MATERIAL_LOOKS + paintMaterial (glass glints, wood planks, steel rivets), Act 1 sewer backdrop (faint brickwork, two tunnel arches, a pipe along the top) and slime ground edge. Renderer: targets and shields drawn with cartoonFill + material look (text labels gone; shields at 70% alpha), rat body/head cartoonFill with ink outlines (blurred drop shadow gone), bumpers a flat steel disc with an ink bullseye, dull blade ink outline; hexToRgba, drawCircleBody, drawPhysicsBody removed; blendHexColors returns hex. Removed unread fields: MATERIALS label/outlineColor/glowColor, rat variant outlineColor; docs/mechanics.md and adding-content.md updated. tests/theme.test.js +5 (looks per material, distinct pattern per shield tier, shade). Vitest 242, gate 145/145. After set in history/screenshots/art-style/after (+ after-heavy/L01) looked at: materials read without labels. Open for sign-off: the shading rims are subtle at play size. || 2026-12-27 Signed off by the player on the after set (2026-12-27). Rat design and giblets filed separately for a closer look.",
+      "completed_date": "2026-12-27T12:15:04"
+    },
+    {
+      "id": 259,
+      "task": "Art style step 4: Acts 2-4 palettes and background/ground dressing (completes 79 and 80)",
+      "status": "pending",
+      "priority": "medium",
+      "done_when": "screenshot set covering all four acts, the player signs off"
+    },
+    {
+      "id": 260,
+      "task": "Art style step 5: HUD and menus - HP bar, speed meter, hit counter, picker and result panels in the cartoon style",
+      "status": "pending",
+      "priority": "low",
+      "done_when": "screenshots of each HUD element and panel, the player signs off"
+    },
+    {
+      "id": 261,
+      "task": "Art style: rat design and giblets - a closer look at the rat (shape, face, tail, damage states) and the shatter giblets (flesh, bone, organ, gut pieces) in the cartoon style",
+      "status": "pending",
+      "priority": "medium",
+      "context": "Asked for by the player at the Act 1 pilot sign-off (item 258): the pilot only gave the rat ink outlines and rim shading, and left the giblets untouched",
+      "done_when": "designed in /brainstorm, built, before/after screenshots of the rat at each damage state and of the shatter (node dev/shots.mjs, both variants), and the player signs off by looking"
     }
   ],
   "recently_updated_files": [
