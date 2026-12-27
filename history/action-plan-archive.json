@@ -1420,5 +1420,14 @@
     "sweep": {"date": "2026-12-26", "cause": "a bot-harness quantity defined per frame (openingGlide, 24 px per frame) driving runs whose frame rate varies, so the bot moved 2.75x faster at 165 Hz", "searched": "per-frame constants and per-frame-scaled steps in js/dev/*.js (harness.js, bot.js, calibrate.js, spinup.js, telemetry.js)", "found": "openingGlide (fixed: openingGlidePerS, 1440 px/s); the pump policy's +/-6 px jitter is re-drawn every frame but is a position offset, not a per-frame step, so it does not scale speed with rate; the yank and policy-t clock (wall time, fixed under item 176); none else", "guard": "the rate-probe instrument: start-up peak 28.2 at 60 Hz vs 27.9 at 165 Hz with the default glide; --glide frame reproduces the old 28 vs 80"},
     "completed_date": "2026-12-26T00:28:33",
     "archived_date": "2026-12-27"
+  },
+  {
+    "id": 244,
+    "task": "Recalibrate from human play after tautvel physical (layout 12, task 239). On a 165 Hz display the clamped tail now keeps ~2.75x the velocity it did, so contact speeds, spin-up and hits to clear may all move; every shield tier, blade tier, parHits and pushMaxSpeed was set on layout 6-11 human runs. Play L1-L16 at least a few runs each with ?dev=1 (npm run serve), read dev/runs/playtests/report.md for layout 12 only (never pool with 11), and retune what moved, starting deliberately easy. Verify: report.md layout-12 groups cover every level, each retuned value cites its runs, vitest and gate green",
+    "priority": "medium",
+    "status": "completed",
+    "notes": "2026-12-26: retuned on swinging/feat/retune-layout-12 from 54 layout-12 human runs (heavy, all 16 levels in report.md; 54 rows added to history/calibration/human-runs-log.csv): SHIELD_TIERS x1.25 40/61/70, MAX_OBSERVED_CONTACT_SPEED 62.94 -> 197.82, heavy parHits 4 -> 3, LAYOUT_VERSION 13, RULES_VERSION 3; each value cites its runs in target.js, rat.js and docs/mechanics.md. L12 blade and standard par kept by the player. Verified: vitest 231/231, gate 145/145. Confirmation in play is task 253.",
+    "completed_date": "2026-12-26T15:36:34",
+    "archived_date": "2026-12-27"
   }
 ]

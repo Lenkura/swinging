@@ -130,14 +130,6 @@
       "status": "pending"
     },
     {
-      "id": 244,
-      "task": "Recalibrate from human play after tautvel physical (layout 12, task 239). On a 165 Hz display the clamped tail now keeps ~2.75x the velocity it did, so contact speeds, spin-up and hits to clear may all move; every shield tier, blade tier, parHits and pushMaxSpeed was set on layout 6-11 human runs. Play L1-L16 at least a few runs each with ?dev=1 (npm run serve), read dev/runs/playtests/report.md for layout 12 only (never pool with 11), and retune what moved, starting deliberately easy. Verify: report.md layout-12 groups cover every level, each retuned value cites its runs, vitest and gate green",
-      "priority": "medium",
-      "status": "completed",
-      "notes": "2026-12-26: retuned on swinging/feat/retune-layout-12 from 54 layout-12 human runs (heavy, all 16 levels in report.md; 54 rows added to history/calibration/human-runs-log.csv): SHIELD_TIERS x1.25 40/61/70, MAX_OBSERVED_CONTACT_SPEED 62.94 -> 197.82, heavy parHits 4 -> 3, LAYOUT_VERSION 13, RULES_VERSION 3; each value cites its runs in target.js, rat.js and docs/mechanics.md. L12 blade and standard par kept by the player. Verified: vitest 231/231, gate 145/145. Confirmation in play is task 253.",
-      "completed_date": "2026-12-26T15:36:34"
-    },
-    {
       "id": 252,
       "task": "Backlog: fixed physics timestep - step physics at a fixed rate with an accumulator whatever the display rate (render interpolation likely), so contacts and swing match between the player's screen and the 60 Hz bots",
       "status": "pending",
@@ -203,11 +195,11 @@
     {
       "id": 259,
       "task": "Art style step 4: Acts 2-4 palettes and background/ground dressing (completes 79 and 80)",
-      "status": "in_progress",
+      "status": "completed",
       "priority": "medium",
       "done_when": "screenshot set covering all four acts, the player signs off",
-      "claimed_by": {"session": "D:\\Frameworkspace\\swinging", "branch": "swinging/feat/art-style-acts-2-4", "at": "2026-12-27T13:20:08"},
-      "notes": "2026-12-27 Built: Act 2 Warehouse (dusty ochre sky, faint pallet racking with crate/sack silhouettes, hanging lamps with light pools, board floor with nails), Act 3 Lab (tile wall, bench with glassware, white tile floor with steel skirting), Act 4 Gauntlet (steel trusses, cross beam, amber lamps - no red, no blade shapes - and a hazard-striped floor edge). theme.js: tuft->accent, groundEdge dropped (every floor ends in one ink line), GROUND_EDGES and BACKDROPS painter maps, both throw naming an unknown painter. Warehouse racking first drawn at 0.4 alpha competed with L10 shields; lowered to 0.22, trusses 0.45->0.3. tests/theme.test.js +6 (every act has a painter, no two acts share painter or sky, no spare painters, per-act floor mock, unknown floor throws). Vitest 248, gate 145/145. All 16 levels in history/screenshots/art-style/acts, looked at. No level uses the heavy shield tier, so the glass/wood tiers are the only ones on screen. Seen for 260: HUD text (Hits, SPIN) is white and faint on the light Lab sky. || 2026-12-27 Signed off by the player on history/screenshots/art-style/acts (2026-12-27): \"approve\". No tier icon needed - only glass and wood shields appear in any level."
+      "notes": "2026-12-27 Built: Act 2 Warehouse (dusty ochre sky, faint pallet racking with crate/sack silhouettes, hanging lamps with light pools, board floor with nails), Act 3 Lab (tile wall, bench with glassware, white tile floor with steel skirting), Act 4 Gauntlet (steel trusses, cross beam, amber lamps - no red, no blade shapes - and a hazard-striped floor edge). theme.js: tuft->accent, groundEdge dropped (every floor ends in one ink line), GROUND_EDGES and BACKDROPS painter maps, both throw naming an unknown painter. Warehouse racking first drawn at 0.4 alpha competed with L10 shields; lowered to 0.22, trusses 0.45->0.3. tests/theme.test.js +6 (every act has a painter, no two acts share painter or sky, no spare painters, per-act floor mock, unknown floor throws). Vitest 248, gate 145/145. All 16 levels in history/screenshots/art-style/acts, looked at. No level uses the heavy shield tier, so the glass/wood tiers are the only ones on screen. Seen for 260: HUD text (Hits, SPIN) is white and faint on the light Lab sky. || 2026-12-27 Signed off by the player on history/screenshots/art-style/acts (2026-12-27): \"approve\". No tier icon needed - only glass and wood shields appear in any level.",
+      "completed_date": "2026-12-27T17:51:26"
     },
     {
       "id": 260,
