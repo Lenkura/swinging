@@ -806,7 +806,9 @@ function drawCracks(body, pattern) {
   ctx.restore();
 }
 
-const GIBLET_COLORS = ['#cc0000', '#ff1111', '#ff3333', '#dd0000', '#ff4444'];
+// Meat, not paint (item 261): the old pure reds (#ff1111..) read as neon
+// against the act backdrops.
+const GIBLET_COLORS = ['#b8323c', '#c4414a', '#a82a35', '#cf4f57', '#b13a3f'];
 
 // Trace the smoothed blob outline (quadratic curve toward each edge midpoint)
 // and return the projected vertices so callers can decorate the outline.
@@ -832,49 +834,78 @@ function traceBlobPath(blobVerts, r) {
 // Piece painters draw in local body space (translated + rotated by the
 // caller); all jitter comes from the spawn-time piece geometry.
 function drawFleshPiece(piece, r, furColor) {
-  const verts = traceBlobPath(piece.blobVerts, r);
-  ctx.fillStyle = GIBLET_COLORS[Math.floor(piece.colorRoll * GIBLET_COLORS.length)];
-  ctx.fill();
-  ctx.strokeStyle = '#660000';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Ragged fur edge: short tufts pointing outward along part of the outline
-  ctx.strokeStyle = furColor;
-  ctx.lineWidth = 2.5;
+  // Ragged fur edge first, so the meat's outline sits over the tuft roots:
+  // each tuft an ink stroke under a fur-coloured one.
+  const verts = piece.blobVerts.map(v => ({
+    angle: v.angle,
+    x: Math.cos(v.angle) * r * v.radiusMul,
+    y: Math.sin(v.angle) * r * v.radiusMul,
+  }));
   ctx.lineCap = 'round';
-  let t = 0;
-  for (const v of verts) {
-    const rel = (v.angle - piece.furStart + Math.PI * 4) % (Math.PI * 2);
-    if (rel > piece.furSpan) continue;
-    const len = piece.tufts[t % piece.tufts.length] * r;
-    t++;
-    ctx.beginPath();
-    ctx.moveTo(v.x, v.y);
-    ctx.lineTo(v.x + Math.cos(v.angle) * len, v.y + Math.sin(v.angle) * len);
-    ctx.stroke();
+  for (const [color, width] of [[Theme.INK, 4], [furColor, 2.5]]) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    let t = 0;
+    for (const v of verts) {
+      const rel = (v.angle - piece.furStart + Math.PI * 4) % (Math.PI * 2);
+      if (rel > piece.furSpan) continue;
+      const len = piece.tufts[t % piece.tufts.length] * r;
+      t++;
+      ctx.beginPath();
+      ctx.moveTo(v.x, v.y);
+      ctx.lineTo(v.x + Math.cos(v.angle) * len, v.y + Math.sin(v.angle) * len);
+      ctx.stroke();
+    }
   }
   ctx.lineCap = 'butt';
+
+  const base = GIBLET_COLORS[Math.floor(piece.colorRoll * GIBLET_COLORS.length)];
+  traceBlobPath(piece.blobVerts, r);
+  ctx.fillStyle = base;
+  ctx.fill();
+  // One shade step: a light patch toward the top left, in piece space (a
+  // screen-space rim per giblet per frame is more than 8 pieces are worth).
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.25, -r * 0.25, r * 0.3, r * 0.18, -0.6, 0, Math.PI * 2);
+  ctx.fillStyle = Theme.shade(base, 0.3);
+  ctx.fill();
+  traceBlobPath(piece.blobVerts, r);
+  ctx.strokeStyle = Theme.INK;
+  ctx.lineWidth = Theme.LINE.detail;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
 }
 
 function drawBonePiece(piece, r) {
   const len = r * piece.lenMul;
   const wid = r * piece.widMul;
   const knob = r * piece.knobMul;
-  ctx.fillStyle = '#e8e0cc';
-  ctx.beginPath();
-  ctx.rect(-len + knob * 0.5, -wid, (len - knob * 0.5) * 2, wid * 2);
-  ctx.fill();
-  // Knobbed ends: paired lobes at each tip
-  for (const side of [-1, 1]) {
-    for (const off of [-0.55, 0.55]) {
-      ctx.beginPath();
-      ctx.arc(side * len, off * knob, knob * 0.75, 0, Math.PI * 2);
-      ctx.fill();
+  // The shaft and four lobes as one outline: each shape is first painted ink,
+  // grown by the line width, then all of them cream - so the ink shows only
+  // round the outside of the union, never across the joins.
+  const shapes = () => {
+    const out = [g => g.rect(-len + knob * 0.5, -wid, (len - knob * 0.5) * 2, wid * 2)];
+    for (const side of [-1, 1]) {
+      for (const off of [-0.55, 0.55]) {
+        out.push(g => g.arc(side * len, off * knob, knob * 0.75, 0, Math.PI * 2));
+      }
     }
+    return out;
+  };
+  ctx.lineJoin = 'round';
+  for (const s of shapes()) {
+    ctx.beginPath(); s(ctx);
+    ctx.strokeStyle = Theme.INK;
+    ctx.lineWidth = Theme.LINE.detail * 1.2;
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#efe6cf';
+  for (const s of shapes()) {
+    ctx.beginPath(); s(ctx);
+    ctx.fill();
   }
   // Single shading line sells the cylinder without per-frame gradients
-  ctx.strokeStyle = '#b5aa8e';
+  ctx.strokeStyle = '#c4b68f';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(-len * 0.6, wid * 0.35);
@@ -884,10 +915,13 @@ function drawBonePiece(piece, r) {
 
 function drawOrganPiece(piece, r) {
   traceBlobPath(piece.blobVerts, r);
-  ctx.fillStyle = '#5e1220';
+  // Liver-dark, but lighter than the old #5e1220, which vanished on the
+  // dark act backdrops once it had an ink edge
+  ctx.fillStyle = '#8a2438';
   ctx.fill();
-  ctx.strokeStyle = '#38080f';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = Theme.INK;
+  ctx.lineWidth = Theme.LINE.detail;
+  ctx.lineJoin = 'round';
   ctx.stroke();
   // Baked gloss highlight — position fixed at spawn, reads as wet sheen
   ctx.beginPath();
@@ -904,10 +938,11 @@ function drawGutPiece(piece, r) {
   const len = r * piece.lenMul;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  // Two-pass stroke: dark casing under a lighter core = tube read
-  for (const [color, mul] of [['#a34a55', 1.0], ['#d98a94', 0.55]]) {
+  // Three passes: ink casing, the tube, a lighter core = a tube read in ink
+  const tube = Math.max(1.5, r * piece.tubeMul * 2);
+  for (const [color, w] of [[Theme.INK, tube + Theme.LINE.detail * 2], ['#c4606c', tube], ['#e8a3ab', tube * 0.45]]) {
     ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(1.5, r * piece.tubeMul * 2 * mul);
+    ctx.lineWidth = w;
     ctx.beginPath();
     for (let i = 0; i < piece.segs.length; i++) {
       const s = piece.segs[i];
