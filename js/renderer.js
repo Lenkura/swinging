@@ -465,85 +465,87 @@ function drawRat(body, variant, hpFraction, flash = false, squash = 0, time = Da
     g.ellipse(0, 0, r * 0.92, r * 0.65, 0, 0, Math.PI * 2);
   }, bodyColor, r * 0.65, { line: Theme.LINE.body });
 
-  // Belly highlight
+  // Belly patch, its edge a darker trim rather than ink: an ink ring inside the
+  // body read as a second outline at play size.
   ctx.beginPath();
   ctx.ellipse(r * 0.05, r * 0.14, r * 0.44, r * 0.27, 0, 0, Math.PI * 2);
   ctx.fillStyle = variant.trimColor;
   ctx.fill();
+  ctx.strokeStyle = Theme.shade(variant.trimColor, -0.3);
+  ctx.lineWidth = Theme.LINE.detail * 0.8;
+  ctx.stroke();
 
-  // Head (right side)
+  // Head (right side). Ears are drawn first so they sit behind it and only
+  // their tops show - circles stacked on top read as buttons, not ears.
   const hx = r * 0.68, hy = -r * 0.08, hr = r * 0.46;
+  const torn = look === 'injured' || look === 'critical';
+  for (const [ex, ey, er] of ratEars(r, hx, hy, hr)) {
+    // The back ear (first) takes a notch from injured on (item 261).
+    const notch = torn && ex < hx ? -2.3 : null;
+    const trace = scale => {
+      ctx.beginPath();
+      if (notch === null) {
+        ctx.arc(ex, ey, er * scale, 0, Math.PI * 2);
+      } else {
+        ctx.arc(ex, ey, er * scale, notch + 0.4, notch - 0.4 + Math.PI * 2);
+        ctx.lineTo(ex + Math.cos(notch) * er * 0.45, ey + Math.sin(notch) * er * 0.45);
+        ctx.closePath();
+      }
+    };
+    trace(1);
+    ctx.fillStyle = bodyColor;
+    ctx.fill();
+    ctx.strokeStyle = Theme.INK;
+    ctx.lineWidth = Theme.LINE.detail;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    trace(0.6);
+    ctx.fillStyle = variant.earColor;
+    ctx.fill();
+  }
   Theme.cartoonFill(ctx, g => {
     g.beginPath();
     g.arc(hx, hy, hr, 0, Math.PI * 2);
   }, bodyColor, hr, { line: Theme.LINE.part });
 
-  // Ears
-  for (const [ex, ey, er] of [
-    [hx - r * 0.12, hy - hr * 0.85, r * 0.22],
-    [hx + r * 0.22, hy - hr * 0.72, r * 0.18],
-  ]) {
+  // Eye: big enough to carry the damage state at play size (~6 px across).
+  drawRatEye(look, hx + r * 0.18, hy - r * 0.12, r);
+
+  // Snout, inked, with the nose at its tip
+  const sx = hx + hr * 0.82, sy = hy + r * 0.05;
+  if (look === 'critical') {
+    // Tongue out: lolls from under the snout, drawn first so the snout overlaps it
     ctx.beginPath();
-    ctx.arc(ex, ey, er, 0, Math.PI * 2);
-    ctx.fillStyle = variant.color;
+    ctx.ellipse(sx - r * 0.04, sy + r * 0.2, r * 0.09, r * 0.15, 0.15, 0, Math.PI * 2);
+    ctx.fillStyle = '#e86a7a';
     ctx.fill();
     ctx.strokeStyle = Theme.INK;
-    ctx.lineWidth = Theme.LINE.detail;
+    ctx.lineWidth = Theme.LINE.detail * 0.8;
     ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(ex, ey, er * 0.58, 0, Math.PI * 2);
-    ctx.fillStyle = variant.earColor;
-    ctx.fill();
   }
-
-  // Eye
-  const eyeX = hx + r * 0.2, eyeY = hy - r * 0.13;
-  if (look === 'critical') {
-    const xs = r * 0.11;
-    ctx.strokeStyle = '#dd0000';
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = 'round';
+  // Whiskers fan forward from under the snout, which covers their roots; the
+  // old backward strokes crossed the eye, the feature that now carries state.
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 1;
+  for (let i = -1; i <= 1; i++) {
+    const wy = sy + i * r * 0.07;
+    ctx.strokeStyle = `rgba(220,215,200,${0.85 - Math.abs(i) * 0.2})`;
     ctx.beginPath();
-    ctx.moveTo(eyeX - xs, eyeY - xs); ctx.lineTo(eyeX + xs, eyeY + xs);
-    ctx.moveTo(eyeX + xs, eyeY - xs); ctx.lineTo(eyeX - xs, eyeY + xs);
+    ctx.moveTo(sx, wy);
+    ctx.lineTo(sx + r * 0.55, wy + i * r * 0.14 - r * 0.04);
     ctx.stroke();
-  } else {
-    ctx.beginPath();
-    ctx.arc(eyeX, eyeY, r * 0.1, 0, Math.PI * 2);
-    ctx.fillStyle = '#111';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(eyeX + r * 0.04, eyeY - r * 0.04, r * 0.04, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.fill();
   }
-
-  // Snout
-  const sx = hx + hr * 0.82, sy = hy + r * 0.05;
   ctx.beginPath();
-  ctx.ellipse(sx, sy, r * 0.14, r * 0.1, 0.2, 0, Math.PI * 2);
+  ctx.ellipse(sx, sy, r * 0.15, r * 0.11, 0.2, 0, Math.PI * 2);
   ctx.fillStyle = variant.snoutColor;
   ctx.fill();
+  ctx.strokeStyle = Theme.INK;
+  ctx.lineWidth = Theme.LINE.detail;
+  ctx.stroke();
   ctx.beginPath();
-  ctx.arc(sx + r * 0.08, sy, r * 0.065, 0, Math.PI * 2);
-  ctx.fillStyle = '#111';
+  ctx.arc(sx + r * 0.1, sy - r * 0.01, r * 0.065, 0, Math.PI * 2);
+  ctx.fillStyle = Theme.INK;
   ctx.fill();
-
-  // Whiskers
-  ctx.lineCap = 'round';
-  for (let i = -1; i <= 1; i++) {
-    const wy = sy + i * r * 0.1;
-    ctx.strokeStyle = `rgba(220,215,200,${0.85 - Math.abs(i) * 0.2})`;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(sx, wy);
-    ctx.lineTo(sx + r * 0.52, wy + i * r * 0.12 - r * 0.05);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(sx, wy);
-    ctx.lineTo(sx - r * 0.18, wy - i * r * 0.07);
-    ctx.stroke();
-  }
 
   // Damage state overlays
   if (look !== 'healthy') drawRatDamage(look, hx, hy - hr * 0.6, r, time);
@@ -558,10 +560,7 @@ function drawRat(body, variant, hpFraction, flash = false, squash = 0, time = Da
     ctx.beginPath();
     ctx.arc(hx, hy, hr, 0, Math.PI * 2);
     ctx.fill();
-    for (const [ex, ey, er] of [
-      [hx - r * 0.12, hy - hr * 0.85, r * 0.22],
-      [hx + r * 0.22, hy - hr * 0.72, r * 0.18],
-    ]) {
+    for (const [ex, ey, er] of ratEars(r, hx, hy, hr)) {
       ctx.beginPath();
       ctx.arc(ex, ey, er, 0, Math.PI * 2);
       ctx.fill();
@@ -570,6 +569,70 @@ function drawRat(body, variant, hpFraction, flash = false, squash = 0, time = Da
   }
 
   ctx.restore();
+}
+
+/** The two ears as [x, y, radius], back ear first, for the head at (hx, hy). */
+function ratEars(r, hx, hy, hr) {
+  return [
+    [hx - r * 0.2, hy - hr * 1.2, r * 0.25],
+    [hx + r * 0.16, hy - hr * 1.12, r * 0.21],
+  ];
+}
+
+/**
+ * The eye carries the damage state (item 261): bright with a glint, spiralled
+ * when dazed, squeezed shut when injured, crossed out when critical.
+ */
+function drawRatEye(look, x, y, r) {
+  const er = r * 0.15;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = Theme.INK;
+  if (look === 'injured' || look === 'critical') {
+    ctx.lineWidth = Math.max(1.5, r * 0.08);
+    ctx.beginPath();
+    if (look === 'injured') {
+      // A wince: a chevron pointing at the snout, the eye squeezed shut
+      ctx.moveTo(x - er * 0.8, y - er * 0.8);
+      ctx.lineTo(x + er * 0.6, y);
+      ctx.lineTo(x - er * 0.8, y + er * 0.8);
+    } else {
+      ctx.moveTo(x - er, y - er); ctx.lineTo(x + er, y + er);
+      ctx.moveTo(x + er, y - er); ctx.lineTo(x - er, y + er);
+    }
+    ctx.stroke();
+    return;
+  }
+  // The white, inked
+  ctx.beginPath();
+  ctx.ellipse(x, y, er, er * 1.15, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#f4efe4';
+  ctx.fill();
+  ctx.lineWidth = Theme.LINE.detail * 0.8;
+  ctx.stroke();
+  if (look === 'dazed') {
+    // A spiral of about two turns, from the centre out
+    ctx.lineWidth = Math.max(1, r * 0.045);
+    ctx.beginPath();
+    const turns = 2, steps = 24;
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * turns * Math.PI * 2;
+      const d = (i / steps) * er * 0.85;
+      const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 1.1;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    return;
+  }
+  // Healthy: the pupil looks ahead, toward the snout, with a glint
+  ctx.beginPath();
+  ctx.arc(x + er * 0.3, y + er * 0.05, er * 0.6, 0, Math.PI * 2);
+  ctx.fillStyle = Theme.INK;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x + er * 0.45, y - er * 0.25, er * 0.22, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
 }
 
 function drawRatDamage(look, headX, headTopY, r, time) {
