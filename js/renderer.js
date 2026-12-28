@@ -206,8 +206,9 @@ function strokeTaperedTail(pts, r, variant) {
   // already about getting shadowBlur out of the per-frame path.
   // Underlay kept narrow: at +1.9 the rope read as a thick stick next to the
   // old thin drawn tail, which is a visual regression even though the
-  // geometry is now honest.
-  for (const [color, widen] of [['rgba(0,0,0,0.28)', 0.9], [variant.tailColor, 0]]) {
+  // geometry is now honest. Since item 261 the underlay is the ink outline of
+  // the cartoon style, at +1.4 (0.7 px a side), not a 28% black shadow.
+  for (const [color, widen] of [[Theme.INK, 1.4], [variant.tailColor, 0]]) {
     ctx.strokeStyle = color;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -636,72 +637,96 @@ function drawRatEye(look, x, y, r) {
 }
 
 function drawRatDamage(look, headX, headTopY, r, time) {
-  const t = time / 500;
-  if (look === 'dazed') {
-    // Dazed: golden orbiting stars
+  // Orbiting stars, drawn as inked paths (item 261) - the old text glyph came
+  // out in whatever font the system had. The orbit sits a quarter radius above
+  // the old one so the stars no longer cover the eye, which carries the state.
+  const orbitY = headTopY - r * 0.25;
+  const stars = (color, period) => {
+    const t = time / period;
     for (let i = 0; i < 3; i++) {
       const a = t + (i * Math.PI * 2 / 3);
-      ctx.fillStyle = '#FFD700';
-      ctx.font = `${Math.ceil(r * 0.5)}px system-ui`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('★', headX + Math.cos(a) * r * 0.55, headTopY + Math.sin(a) * r * 0.25);
+      drawInkStar(headX + Math.cos(a) * r * 0.62, orbitY + Math.sin(a) * r * 0.22, r * 0.27, color);
     }
-    ctx.textBaseline = 'alphabetic';
-  } else {
-    // Injured / Critical: wound marks + blood drips
-    const critical = look === 'critical';
-    const woundCount = critical ? 4 : 2;
-    const woundPositions = [
-      [-r * 0.35, -r * 0.18],
-      [r * 0.06, r * 0.28],
-      [-r * 0.52, r * 0.12],
-      [r * 0.22, -r * 0.32],
-    ];
-    ctx.strokeStyle = '#cc2222';
-    ctx.lineWidth = 1.8;
-    ctx.lineCap = 'round';
-    for (let i = 0; i < woundCount; i++) {
-      const [wx, wy] = woundPositions[i];
-      const s = r * 0.14;
-      ctx.beginPath();
-      ctx.moveTo(wx - s, wy - s * 0.4); ctx.lineTo(wx + s, wy + s * 0.4);
-      ctx.moveTo(wx - s * 0.4, wy - s); ctx.lineTo(wx + s * 0.4, wy + s);
-      ctx.stroke();
-    }
-
-    // Blood drips — in local space so they fling outward as the rat spins
-    const dripPositions = critical
-      ? [[-r*0.28, r*0.58, r*0.42], [r*0.12, r*0.62, r*0.32], [-r*0.58, r*0.42, r*0.28], [r*0.32, r*0.54, r*0.38]]
-      : [[-r*0.28, r*0.58, r*0.22], [r*0.12, r*0.62, r*0.18]];
-    ctx.fillStyle = '#aa0000';
-    for (const [dx, dy, len] of dripPositions) {
-      const dr = r * 0.075;
-      ctx.beginPath();
-      ctx.arc(dx, dy, dr, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(dx - dr * 0.9, dy);
-      ctx.lineTo(dx + dr * 0.9, dy);
-      ctx.lineTo(dx, dy + len);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Critical: red spinning stars too
-    if (critical) {
-      const tf = time / 380;
-      for (let i = 0; i < 3; i++) {
-        const a = tf + (i * Math.PI * 2 / 3);
-        ctx.fillStyle = '#FF3333';
-        ctx.font = `${Math.ceil(r * 0.5)}px system-ui`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('★', headX + Math.cos(a) * r * 0.55, headTopY + Math.sin(a) * r * 0.25);
-      }
-      ctx.textBaseline = 'alphabetic';
-    }
+  };
+  if (look === 'dazed') {
+    stars('#FFD700', 500);
+    return;
   }
+  // Injured / Critical: gashes + blood drips
+  const critical = look === 'critical';
+  const woundCount = critical ? 4 : 2;
+  const woundPositions = [
+    [-r * 0.35, -r * 0.18, 0.5],
+    [r * 0.06, r * 0.28, -0.3],
+    [-r * 0.52, r * 0.12, 0.9],
+    [r * 0.22, -r * 0.32, -0.7],
+  ];
+  // A gash: a thin lens, dark red inside, inked
+  for (let i = 0; i < woundCount; i++) {
+    const [wx, wy, rot] = woundPositions[i];
+    const s = r * 0.17, w = r * 0.06;
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    ctx.moveTo(-s, 0);
+    ctx.quadraticCurveTo(0, -w * 2, s, 0);
+    ctx.quadraticCurveTo(0, w * 2, -s, 0);
+    ctx.closePath();
+    ctx.fillStyle = '#7a0d16';
+    ctx.fill();
+    ctx.strokeStyle = Theme.INK;
+    ctx.lineWidth = Theme.LINE.detail * 0.7;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Blood drips — in local space so they fling outward as the rat spins.
+  // A teardrop, inked, with one highlight.
+  const dripPositions = critical
+    ? [[-r*0.28, r*0.58, r*0.42], [r*0.12, r*0.62, r*0.32], [-r*0.58, r*0.42, r*0.28], [r*0.32, r*0.54, r*0.38]]
+    : [[-r*0.28, r*0.58, r*0.22], [r*0.12, r*0.62, r*0.18]];
+  for (const [dx, dy, len] of dripPositions) {
+    // Fat at the bottom, pointed at the body: a drop about to fall
+    const dr = r * 0.12;
+    const by = dy + len - dr;
+    ctx.beginPath();
+    ctx.moveTo(dx, dy - dr * 0.3);
+    ctx.quadraticCurveTo(dx + dr * 0.3, by - dr * 0.8, dx + dr, by);
+    ctx.arc(dx, by, dr, 0, Math.PI);
+    ctx.quadraticCurveTo(dx - dr * 0.3, by - dr * 0.8, dx, dy - dr * 0.3);
+    ctx.closePath();
+    ctx.fillStyle = '#b3121f';
+    ctx.fill();
+    ctx.strokeStyle = Theme.INK;
+    ctx.lineWidth = Theme.LINE.detail * 0.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(dx - dr * 0.35, by - dr * 0.1, dr * 0.28, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,200,200,0.7)';
+    ctx.fill();
+  }
+
+  if (critical) stars('#FF3333', 380);
+}
+
+/** A five-point star at (x, y), outer radius `R`, filled and inked. */
+function drawInkStar(x, y, R, color) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5;
+    const d = i % 2 ? R * 0.45 : R;
+    if (i === 0) ctx.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    else ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = Theme.INK;
+  ctx.lineWidth = Theme.LINE.detail * 0.6;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
 }
 
 function drawTargets(targets) {
