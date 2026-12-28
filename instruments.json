@@ -12,9 +12,9 @@
     {
       "name": "shots",
       "command": "node dev/shots.mjs",
-      "measures": "screenshots of Level 1's damage states and shatter, both variants, into history/screenshots/ for a person to look at",
+      "measures": "screenshots of Level 1's damage states and shatter, both variants, into history/screenshots/ for a person to look at; --scene ready gives one ready frame per level, --scene sheet a 4x close-up of each variant at each damage state and of the giblets, drawn by the game's own painters",
       "watch": [ "js", "css", "index.html", "dev/shots.mjs", "dev/serve.mjs" ],
-      "limits": "pictures, not assertions: nothing checks them, a person must look; Level 1 only",
+      "limits": "pictures, not assertions: nothing checks them, a person must look; the shatter scene is Level 1 only and its airborne frame can land under the impact burst, and the result panel can cover the landed frame (the sheet is the close look)",
       "timeout_seconds": 600
     },
     {
