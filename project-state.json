@@ -5,7 +5,7 @@
   "last_session_date": "2026-09-18",
   "last_session_summary_path": "history/session-008-summary.md",
   "last_solution_architect_review": null,
-  "current_activity": "2026-12-27: Art style 259 signed off on swinging/feat/art-style-acts-2-4 - next: /finish-branch, then 261 (rat and giblets) or 260 (HUD; Lab sky makes white HUD text faint) || 2026-12-27: Art style 259 built on swinging/feat/art-style-acts-2-4 (vitest 248, gate 145) - next: player signs off on history/screenshots/art-style/acts || unverified: how the backdrops feel in motion || 2026-12-27: Art style 256-258 done and signed off on swinging/feat/art-style-theme (vitest 242, gate 145) - next: /finish-branch, then 259 Acts 2-4 || rat design and giblets filed || 2026-12-27: Art style 258 built on swinging/feat/art-style-theme (vitest 242, gate 145) - next: the player signs off on history/screenshots/art-style/after vs before || unverified: rim shading strength, backdrop busyness, sharp blade not yet restyled || 2026-12-27: Art style 256-257 done on swinging/feat/art-style-theme (theme.js, act palettes, vitest 237, gate 145) - next: 258 Act 1 pilot (outlines, shading, material looks, Act 1 dressing); add an L1 heavy shot to the after set || 2026-12-26: Art style 256 done on swinging/feat/art-style-theme (before set in history/screenshots/art-style/before) - next: 257 js/theme.js and wiring || 2026-12-26: 253 confirmed on layout 13 (133 heavy runs: gate shields 100%, heavy median 3 = par) on swinging/chore/confirm-retune-layout-13 - next: /finish-branch || 254 start-up hitch has 133 fresh runs to read || 2026-12-26: 244 retune done on swinging/feat/retune-layout-12 (vitest 231, gate 145) - next: /finish-branch, then 253 confirm on layout 13 || Unverified: the new shield tiers in play (83% break was a replay of old contacts) || 254 start-up hitch filed || 2026-12-26: 242 audio layer() helper done on swinging/refactor/audio-layer-helper (call trace identical to main, vitest 231, gate 145) - next: player listen-through on that branch, then /finish-branch || Unverified: the sounds by ear || then 244 human playtest on layout 12 || 2026-12-26: Task 176 merged (bot yank clock off the wall; pace-probe instrument); 250 closed with done_when re-scoped to gate 145 - next: 244 human playtest on layout 12 || archive candidates 239, 241 left in the plan (not approved this run) || then 244 human playtest on layout 12 || 2026-12-25: Task 239 work done on swinging/fix/startup-yank-rate - next: /finish-branch to merge (items 239, 245, 249, 250, 251) || Then 244 human playtest on layout 12 || Unverified: source of the ~5-15% faster free swing at 165 Hz (clamp vs solver, not isolated) || 2026-12-25: Task 239: player to decide on the fast-swing gap (r90 1.4 rev/s: 165 Hz steady mean 17.0 vs 27.1 at 60 Hz) - probe it, or close 239 on the start-up result and let 244 judge || Unverified: cause of the fast-regime gap (contacts vs clamp) || Merge pending: 250 harness glide per second, 245 probe, 249 comment || 2026-12-25: Task 239: start-up yank traced to the bot opening glide (per frame), not physics - player to decide next (harness glide per second? steady-swing check over varied paths?). Steps 246-248 likely unneeded. || Unverified: steady swing equal across rates (n=1 trajectories diverge ~2x) || 2026-12-25: Task 239 step 1: dev/rate-probe.mjs on swinging/fix/startup-yank-rate || 2026-12-25: tautvel physical merged to main (LAYOUT_VERSION 12, RULES_VERSION 2). 239 stays open: the start-up yank is still frame-rate dependent (peak 28 at 60 Hz vs 80 at 165 Hz; 61 before physical). Next: 244 human playtest on layout 12; merge 242 cuts (swinging/refactor/audit-simplification-cuts; 242 owes its audio helper). || 2026-12-25: task 241 quick fixes done on swinging/fix/dev-limits-hardening, awaiting merge; its decision (minimum hit speed) and backlog moved to 243. Unverified: the blade-graze-dropped path end to end. Next: merge, then 242 (simplification cuts) or decide 239/243. || 2026-12-24: task 240 (accessibility/UI pass) done on swinging/fix/accessibility-ui-pass, awaiting merge. Not checked: a real screen reader (NVDA/VoiceOver) pass - only the ARIA attributes were verified. Next: merge it, then decide 239 and 241 item 1.",
+  "current_activity": "2026-12-28: Item 261 merged (rat and giblets restyled) - 262 kept in_progress: the heavy shatter capture shows no giblets before the result panel (rig limit, in instruments.json) || next: 260 HUD and menus || 2026-12-27: Art style 259 signed off on swinging/feat/art-style-acts-2-4 - next: /finish-branch, then 261 (rat and giblets) or 260 (HUD; Lab sky makes white HUD text faint) || 2026-12-27: Art style 259 built on swinging/feat/art-style-acts-2-4 (vitest 248, gate 145) - next: player signs off on history/screenshots/art-style/acts || unverified: how the backdrops feel in motion || 2026-12-27: Art style 256-258 done and signed off on swinging/feat/art-style-theme (vitest 242, gate 145) - next: /finish-branch, then 259 Acts 2-4 || rat design and giblets filed || 2026-12-27: Art style 258 built on swinging/feat/art-style-theme (vitest 242, gate 145) - next: the player signs off on history/screenshots/art-style/after vs before || unverified: rim shading strength, backdrop busyness, sharp blade not yet restyled || 2026-12-27: Art style 256-257 done on swinging/feat/art-style-theme (theme.js, act palettes, vitest 237, gate 145) - next: 258 Act 1 pilot (outlines, shading, material looks, Act 1 dressing); add an L1 heavy shot to the after set || 2026-12-26: Art style 256 done on swinging/feat/art-style-theme (before set in history/screenshots/art-style/before) - next: 257 js/theme.js and wiring || 2026-12-26: 253 confirmed on layout 13 (133 heavy runs: gate shields 100%, heavy median 3 = par) on swinging/chore/confirm-retune-layout-13 - next: /finish-branch || 254 start-up hitch has 133 fresh runs to read || 2026-12-26: 244 retune done on swinging/feat/retune-layout-12 (vitest 231, gate 145) - next: /finish-branch, then 253 confirm on layout 13 || Unverified: the new shield tiers in play (83% break was a replay of old contacts) || 254 start-up hitch filed || 2026-12-26: 242 audio layer() helper done on swinging/refactor/audio-layer-helper (call trace identical to main, vitest 231, gate 145) - next: player listen-through on that branch, then /finish-branch || Unverified: the sounds by ear || then 244 human playtest on layout 12 || 2026-12-26: Task 176 merged (bot yank clock off the wall; pace-probe instrument); 250 closed with done_when re-scoped to gate 145 - next: 244 human playtest on layout 12 || archive candidates 239, 241 left in the plan (not approved this run) || then 244 human playtest on layout 12 || 2026-12-25: Task 239 work done on swinging/fix/startup-yank-rate - next: /finish-branch to merge (items 239, 245, 249, 250, 251) || Then 244 human playtest on layout 12 || Unverified: source of the ~5-15% faster free swing at 165 Hz (clamp vs solver, not isolated) || 2026-12-25: Task 239: player to decide on the fast-swing gap (r90 1.4 rev/s: 165 Hz steady mean 17.0 vs 27.1 at 60 Hz) - probe it, or close 239 on the start-up result and let 244 judge || Unverified: cause of the fast-regime gap (contacts vs clamp) || Merge pending: 250 harness glide per second, 245 probe, 249 comment || 2026-12-25: Task 239: start-up yank traced to the bot opening glide (per frame), not physics - player to decide next (harness glide per second? steady-swing check over varied paths?). Steps 246-248 likely unneeded. || Unverified: steady swing equal across rates (n=1 trajectories diverge ~2x) || 2026-12-25: Task 239 step 1: dev/rate-probe.mjs on swinging/fix/startup-yank-rate || 2026-12-25: tautvel physical merged to main (LAYOUT_VERSION 12, RULES_VERSION 2). 239 stays open: the start-up yank is still frame-rate dependent (peak 28 at 60 Hz vs 80 at 165 Hz; 61 before physical). Next: 244 human playtest on layout 12; merge 242 cuts (swinging/refactor/audit-simplification-cuts; 242 owes its audio helper). || 2026-12-25: task 241 quick fixes done on swinging/fix/dev-limits-hardening, awaiting merge; its decision (minimum hit speed) and backlog moved to 243. Unverified: the blade-graze-dropped path end to end. Next: merge, then 242 (simplification cuts) or decide 239/243. || 2026-12-24: task 240 (accessibility/UI pass) done on swinging/fix/accessibility-ui-pass, awaiting merge. Not checked: a real screen reader (NVDA/VoiceOver) pass - only the ARIA attributes were verified. Next: merge it, then decide 239 and 241 item 1.",
   "action_plan": [
     {
       "id": 78,
@@ -138,16 +138,6 @@
       "done_when": "rate-probe EQUAL with --target on and off; gate green; LAYOUT_VERSION bumped and a human recalibration filed"
     },
     {
-      "id": 253,
-      "task": "Confirm the 244 retune on layout 13: play the shield levels (L8, L9, L10, L13, L14) and a spread of others as the heavy rat with ?dev=1, then read report.md for layout 13 only",
-      "status": "completed",
-      "priority": "medium",
-      "context": "Task 244 raised the shield tiers x1.25 and heavy par to 3 from layout-12 runs; the 83% break estimate was a replay of old contacts, not play at the new tiers",
-      "done_when": "report.md layout-13 groups show each shield-gated level breaking its shields in at least 80% of runs (level-design rule 6) and the heavy median hits to clear; any miss is retuned or filed",
-      "notes": "2026-12-26 Confirmed on 133 layout-13 heavy human runs (120 cleared, 13 cut). Gate shields (single target, rule 6) broke in every run: L8 17/17 (2-4 breaks), L9 16/16 (3-4), L14 13/13. Not gates, so rule 6 does not bind: L10 (two targets) cleared 19/19 - glass broke in 13 runs, wood in 2 (fastest wood block 43.7 vs breakSpeed 45.75, so wood is reachable but players go round it, which is the pick-a-shield intent); L13 (column off the direct line) broke 2/17, cleared 13/17, the 4 losses are blade cuts. Heavy median hits 3 = par 3 (L12/L16 4.5, blade levels). Break counts from summary.shieldBreaks and hits[] by material in dev/runs/playtests/2026-12-26.jsonl; report.md has no shield-break column. Nothing to retune. || 2026-12-26 Closed by the owner: L13 counted as not shield-gated (12 of its 13 clears broke no shield; the column is open above and below by design), and the shield-break counts come from the raw runs because report.md has no shield-break column.",
-      "completed_date": "2026-12-26T20:48:31"
-    },
-    {
       "id": 254,
       "task": "Start-up frame hitch: every long frame in the 54 layout-12 runs (2026-12-26, Firefox 165 Hz) fell in the first 0.3 s of a run, 38 of 54 runs, retries as often as new levels, 30-54 ms frames. Profile the first second of a run and fix what it finds",
       "status": "pending",
@@ -165,43 +155,6 @@
       "context": "Open for /brainstorm: the rat has no HP today (it is lost only to a blade cut), so decide what the armour does while on - dampens the rat hits on the target, guards against cuts, or something else - and which obstacle strips it faster"
     },
     {
-      "id": 256,
-      "task": "Art style step 1: dev/shots.mjs --scene ready --levels <list>, then capture main's current look at L1, L3, L5, L8, L12, L14, L16 into a fresh history/screenshots/art-style/before/",
-      "status": "completed",
-      "priority": "medium",
-      "context": "Baseline for the art-style pilot (decision 2026-12-26): before/after compared at the same scenes",
-      "done_when": "the seven PNGs exist and each has been looked at",
-      "notes": "2026-12-26 dev/shots.mjs gained --scene ready --levels <list> (refuses a folder that already holds PNGs). Before set captured from this branch with no render change, i.e. main's look: history/screenshots/art-style/before/ L01, L03, L05, L08, L12, L14, L16 (standard rat, seed 2026, fixed 1/60), all seven looked at - flat two-stop gradients, the same green grass tufts in every act, plain shapes named only by Brittle/Sturdy/Armored text.",
-      "completed_date": "2026-12-27T12:15:04"
-    },
-    {
-      "id": 257,
-      "task": "Art style step 2: js/theme.js (style rules, palette per act with Acts 2-4 carrying today's colours), renderer reads the theme, per-level background/groundColor removed from levels.js and docs/adding-content.md, guard test that every act has a palette and every material a look",
-      "status": "completed",
-      "priority": "medium",
-      "done_when": "vitest green including the guard test, npm run gate green, L8/L12/L14 screenshots look as before",
-      "notes": "2026-12-27 js/theme.js: ACT_THEMES (one palette per act: Act 1 = L1, Act 2 = L8, Act 3 = L12, Act 4 = L14 colours), forAct() throws naming a missing act, paintGround() (the old drawGround body, moved). renderer reads the theme, caches per act and size (the gradient cache now keys on canvasH too). background/groundColor removed from all 16 levels and from docs/adding-content.md; CLAUDE.md Key Files lists theme.js. tests/theme.test.js (6 tests) guards every act having a palette and no level carrying colours. tests/levels.test.js FINGERPRINTS re-hashed at version 1 with the owner's approval: main's levels with the two fields stripped hash to exactly the new 16 values, so no play data moved. Vitest 237 passed; gate 145/145. Screenshots vs the before set: L1/L8/L12/L14 differ only in the rat/tail/spin-meter patch (25-330, 543-587), and two captures of identical code differ by 0-1238 px in that same patch, so that is capture noise; L3, L5 (was a green tint) and L16 now take their act palette, looked at. Style rules and material looks moved to 258, where they are first read - in 257 they would have been unread fields.",
-      "completed_date": "2026-12-27T12:15:04"
-    },
-    {
-      "id": 258,
-      "task": "Art style step 3: Act 1 pilot - cartoon outlines and shading on rat, targets, shields, blades, bumpers; material looks replace text labels (MATERIALS.label removed, docs updated); Act 1 background and ground dressing",
-      "status": "completed",
-      "priority": "medium",
-      "done_when": "after set in history/screenshots/art-style/after/ at the step-1 levels, shown beside the before set; vitest and gate green; the player signs off by looking",
-      "notes": "2026-12-27 Built: theme.js style rules (INK, LINE weights, shade(), cartoonFill with screen-space top-left light, highlight/shadow rims and ink outline), MATERIAL_LOOKS + paintMaterial (glass glints, wood planks, steel rivets), Act 1 sewer backdrop (faint brickwork, two tunnel arches, a pipe along the top) and slime ground edge. Renderer: targets and shields drawn with cartoonFill + material look (text labels gone; shields at 70% alpha), rat body/head cartoonFill with ink outlines (blurred drop shadow gone), bumpers a flat steel disc with an ink bullseye, dull blade ink outline; hexToRgba, drawCircleBody, drawPhysicsBody removed; blendHexColors returns hex. Removed unread fields: MATERIALS label/outlineColor/glowColor, rat variant outlineColor; docs/mechanics.md and adding-content.md updated. tests/theme.test.js +5 (looks per material, distinct pattern per shield tier, shade). Vitest 242, gate 145/145. After set in history/screenshots/art-style/after (+ after-heavy/L01) looked at: materials read without labels. Open for sign-off: the shading rims are subtle at play size. || 2026-12-27 Signed off by the player on the after set (2026-12-27). Rat design and giblets filed separately for a closer look.",
-      "completed_date": "2026-12-27T12:15:04"
-    },
-    {
-      "id": 259,
-      "task": "Art style step 4: Acts 2-4 palettes and background/ground dressing (completes 79 and 80)",
-      "status": "completed",
-      "priority": "medium",
-      "done_when": "screenshot set covering all four acts, the player signs off",
-      "notes": "2026-12-27 Built: Act 2 Warehouse (dusty ochre sky, faint pallet racking with crate/sack silhouettes, hanging lamps with light pools, board floor with nails), Act 3 Lab (tile wall, bench with glassware, white tile floor with steel skirting), Act 4 Gauntlet (steel trusses, cross beam, amber lamps - no red, no blade shapes - and a hazard-striped floor edge). theme.js: tuft->accent, groundEdge dropped (every floor ends in one ink line), GROUND_EDGES and BACKDROPS painter maps, both throw naming an unknown painter. Warehouse racking first drawn at 0.4 alpha competed with L10 shields; lowered to 0.22, trusses 0.45->0.3. tests/theme.test.js +6 (every act has a painter, no two acts share painter or sky, no spare painters, per-act floor mock, unknown floor throws). Vitest 248, gate 145/145. All 16 levels in history/screenshots/art-style/acts, looked at. No level uses the heavy shield tier, so the glass/wood tiers are the only ones on screen. Seen for 260: HUD text (Hits, SPIN) is white and faint on the light Lab sky. || 2026-12-27 Signed off by the player on history/screenshots/art-style/acts (2026-12-27): \"approve\". No tier icon needed - only glass and wood shields appear in any level.",
-      "completed_date": "2026-12-27T17:51:26"
-    },
-    {
       "id": 260,
       "task": "Art style step 5: HUD and menus - HP bar, speed meter, hit counter, picker and result panels in the cartoon style",
       "status": "pending",
@@ -211,10 +164,58 @@
     {
       "id": 261,
       "task": "Art style: rat design and giblets - a closer look at the rat (shape, face, tail, damage states) and the shatter giblets (flesh, bone, organ, gut pieces) in the cartoon style",
-      "status": "pending",
+      "status": "completed",
       "priority": "medium",
       "context": "Asked for by the player at the Act 1 pilot sign-off (item 258): the pilot only gave the rat ink outlines and rim shading, and left the giblets untouched",
-      "done_when": "designed in /brainstorm, built, before/after screenshots of the rat at each damage state and of the shatter (node dev/shots.mjs, both variants), and the player signs off by looking"
+      "done_when": "designed in /brainstorm, built, before/after screenshots of the rat at each damage state and of the shatter (node dev/shots.mjs, both variants), and the player signs off by looking",
+      "notes": "2026-12-28 Designed in /brainstorm 2026-12-28 (decision in history/decisions-archive.json, option A restyle in place), built as items 262-266; before/after sets in history/screenshots/art-style/rat-before and rat-after (sheet + shatter, both variants, node dev/shots.mjs); signed off by the player by looking (\"Looks good\", 2026-12-28).",
+      "completed_date": "2026-12-28T15:25:23"
+    },
+    {
+      "id": 262,
+      "task": "Item 261 step 1: damageState() in rat.js + tests/rat.test.js, export generatePiece, renderer paintRatSheet, harness ratSheet(), shots.mjs --scene sheet and slowed shatter; capture before set to history/screenshots/art-style/rat-before/{sheet,shatter}",
+      "status": "in_progress",
+      "priority": "medium",
+      "context": "Instrument for item 261 sign-off - the rat is too small and the giblets hidden in the existing captures",
+      "done_when": "vitest green; sheet PNGs show 8 rats and giblet row close up; shatter PNGs show giblets airborne before the panel; looked at",
+      "claimed_by": {"session": "D:\\Frameworkspace\\swinging", "branch": "swinging/feat/art-style-rat-giblets", "at": "2026-12-28T14:30:02"},
+      "notes": "2026-12-28 Built: rat.js damageState() (one threshold definition; exactly 25% is now injured, was critical for the eye only) + tests/rat.test.js (9 cases); physics generatePiece exported; renderer drawPiece + paintRatSheet (real painters, module ctx swapped and restored in finally); harness ratSheet({sheet}) returns a PNG data URL from an offscreen canvas (instead of the designed overlay on the game canvas - simpler, no clip); shots.mjs --scene sheet, and the shatter scene drops to dt 1/480 once fragments appear. Vitest 257/257. Before set captured: history/screenshots/art-style/rat-before/{sheet,shatter}; looked at - sheet shows all 4 states and 5 giblet rows close up, shatter-airborne now shows giblets in flight."
+    },
+    {
+      "id": 263,
+      "task": "Item 261 step 2: rat face by damage state (glint, spiral, wince, X + tongue), ink on ears/snout/belly, back-ear notch from injured",
+      "status": "completed",
+      "priority": "medium",
+      "done_when": "vitest and gate green; after-sheet looked at",
+      "notes": "2026-12-28 Built: ears moved up and drawn behind the head (were stacked circles in front, read as buttons) in the worn body colour with ink; back ear notched from injured; eye via drawRatEye - inked white with pupil and glint (healthy), spiral (dazed), wince chevron (injured), ink X (critical, was red X); snout and nose inked; tongue at critical; whiskers fan forward from under the snout only (backward strokes crossed the eye); belly edge a darker trim, not ink - an ink ring read as a second outline. Vitest 257/257, gate 145/145. Scratch sheet looked at (both variants): states read apart; the critical X sits under the red stars on the heavy rat - step 264 moves the stars.",
+      "completed_date": "2026-12-28T15:25:24"
+    },
+    {
+      "id": 264,
+      "task": "Item 261 step 3: damage overlays drawn (ink stars, gashes, outlined drips) and tail INK outline",
+      "status": "completed",
+      "priority": "medium",
+      "done_when": "gate green; after-sheet and an in-play frame looked at",
+      "notes": "2026-12-28 Built: stars drawn as inked five-point paths (drawInkStar, outer radius 0.27r; 0.17r was swallowed by its ink), orbit lifted 0.25r so it no longer covers the eye (a departure from the design call that kept positions - the eye now carries the state); wounds as inked dark-red lens gashes at the old positions with a rotation each; drips as inked fat-bottomed drops with a highlight, same positions and counts; tail underlay is Theme.INK at +1.4 (was 28% black at +0.9). Vitest 257/257, gate 145/145. Scratch sheets (both variants) and an in-play L1 dazed frame looked at.",
+      "completed_date": "2026-12-28T15:25:24"
+    },
+    {
+      "id": 265,
+      "task": "Item 261 step 4: giblets ink-outlined, one shade step, meatier flesh reds",
+      "status": "completed",
+      "priority": "medium",
+      "done_when": "gate green incl. giblet roster; giblet row and slowed shatter looked at",
+      "notes": "2026-12-28 Built: GIBLET_COLORS meat reds (#a82a35..#cf4f57, were #cc0000..#ff4444); flesh - fur tufts inked under fur colour and drawn first, blob filled with one light patch (Theme.shade +0.3) and an ink outline; bone - shaft and lobes as one inked union (ink pass grown, then cream), #efe6cf; organ - #8a2438 (old #5e1220 vanished on dark backdrops) with ink edge, gloss kept; gut - ink casing, tube, light core. Vitest 257/257, gate 145/145. Scratch giblet sheet looked at; bone ink halved to match the other pieces.",
+      "completed_date": "2026-12-28T15:25:24"
+    },
+    {
+      "id": 266,
+      "task": "Item 261 step 5: after set to history/screenshots/art-style/rat-after/{sheet,shatter}, docs/mechanics.md damage states, docs/dev-tooling.md and instruments.json shots entry",
+      "status": "completed",
+      "priority": "medium",
+      "done_when": "vitest and gate green quoted; before/after shown side by side; player signs off",
+      "notes": "2026-12-28 After set captured: history/screenshots/art-style/rat-after/{sheet,shatter} (same rig, seed 2026, as rat-before). docs/mechanics.md damage states rewritten (damageState(), per-state looks), docs/dev-tooling.md shots row (sheet scene, slowed shatter), instruments.json shots entry. Vitest 257/257, gate 145/145 (run on 926930f, renderer unchanged since). Known rig limit: the heavy shatter-airborne frame lands under the impact burst and the result panel covers both landed frames - recorded in the instrument limits; the sheet is the close look. Waiting on: player sign-off by looking. || 2026-12-28 Signed off by the player on the before/after sets (\"Looks good\", 2026-12-28).",
+      "completed_date": "2026-12-28T15:25:24"
     }
   ],
   "recently_updated_files": [

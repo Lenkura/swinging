@@ -6,6 +6,9 @@
 //   node dev/shots.mjs --out some/dir
 //   node dev/shots.mjs --scene ready --levels 1,3,5 --out history/screenshots/x
 //                                         one ready-state frame per level
+//   node dev/shots.mjs --scene sheet --out history/screenshots/x
+//                                         close-up model sheet: each variant at
+//                                         each damage state, and the giblets
 //
 // --scene ready writes only into a folder that holds no PNG yet, so an image
 // left by an earlier run can never pass for this one's (L1035). It is the
@@ -35,8 +38,8 @@ const outDir = join(PROJECT_ROOT, arg('--out', join('history', 'screenshots')));
 const variants = arg('--variants', 'standard,heavy').split(',');
 const scene = arg('--scene', 'shatter');
 const levels = arg('--levels', String(level)).split(',').map(Number);
-if (!['shatter', 'ready'].includes(scene)) {
-  console.error(`unknown --scene ${scene} (shatter | ready)`);
+if (!['shatter', 'ready', 'sheet'].includes(scene)) {
+  console.error(`unknown --scene ${scene} (shatter | ready | sheet)`);
   process.exit(2);
 }
 if (levels.some(n => !Number.isInteger(n) || n < 1)) {
@@ -45,7 +48,7 @@ if (levels.some(n => !Number.isInteger(n) || n < 1)) {
 }
 
 await mkdir(outDir, { recursive: true });
-if (scene === 'ready') {
+if (scene === 'ready' || scene === 'sheet') {
   const stale = (await readdir(outDir)).filter(f => f.endsWith('.png'));
   if (stale.length) {
     console.error(`${outDir} already holds ${stale.length} PNG(s): use a fresh folder`);
@@ -91,6 +94,19 @@ if (scene === 'ready') {
       await page.waitForTimeout(400);
       captured.push(await shot(`L${String(lv).padStart(2, '0')}-${variant}-ready.png`));
     }
+  }
+}
+
+if (scene === 'sheet') {
+  // Close-up (item 261): at play size the rat is ~36 px and the giblets live
+  // for a second under the impact burst, too small and too brief to judge. The
+  // harness draws them with the game's own painters at 4x; this only saves it.
+  for (const sheet of [...variants, 'giblets']) {
+    const url = await page.evaluate(o => window.__ratsmash.ratSheet(o), { sheet });
+    const name = `sheet-${sheet}.png`;
+    await writeFile(join(outDir, name), Buffer.from(url.split(',')[1], 'base64'));
+    console.log(`  ${name}`);
+    captured.push(join(outDir, name));
   }
 }
 
@@ -142,6 +158,12 @@ for (const variant of (scene === 'shatter' ? variants : [])) {
   // again once they have landed and painted their splats.
   await page.waitForFunction(() => window.__ratsmash.state().fragments > 0, null, { timeout: 60000, polling: 16 })
     .catch(() => console.log('  (no fragments observed)'));
+  // Slow motion from the shatter on (item 261): at 1/60 the giblets fly for
+  // about a second and the result panel covers them. 1/480 stretches the
+  // flight and the IMPACT timer before the panel ~8x in wall time. Nothing
+  // measured comes after this point, so the changed step costs no data.
+  await page.evaluate(() => window.__ratsmash.setFixedDt(1 / 480));
+  await page.waitForTimeout(500);
   captured.push(await shot(`L${level}-${variant}-05-shatter-airborne.png`));
 
   await page.waitForFunction(
@@ -153,6 +175,7 @@ for (const variant of (scene === 'shatter' ? variants : [])) {
     { timeout: 10000, polling: 16 }
   ).catch(() => console.log('  (giblets did not all land in time)'));
   captured.push(await shot(`L${level}-${variant}-06-giblets-landed.png`));
+  await page.evaluate(() => window.__ratsmash.setFixedDt(1 / 60));
 
   const res = await runPromise;
   const s = res.document?.summary;
@@ -176,6 +199,8 @@ await writeFile(join(outDir, 'README.md'),
   + `on ${new Date().toISOString().slice(0, 10)}.\n\n`
   + (scene === 'ready'
     ? `Ready state, levels ${levels.join(', ')}, variants: ${variants.join(', ')}. `
+    : scene === 'sheet'
+    ? `Close-up sheet, variants: ${variants.join(', ')}, plus giblets. `
     : `Level ${level}, variants: ${variants.join(', ')}. `)
   + `Seed 2026, fixed 1/60 timestep, `
   + `so a re-run is comparable image-for-image.\n\n`
