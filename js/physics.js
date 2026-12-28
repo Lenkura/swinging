@@ -1292,7 +1292,8 @@ function weightedPieceType() {
 
 // One geometry object per piece, generated once at spawn (the blobVerts
 // pattern): the renderer reads this verbatim so no per-frame randomness.
-function generatePiece(type) {
+// Exported for the dev review sheet (item 261), which draws real pieces.
+export function generatePiece(type) {
   if (type === 'bone') {
     return {
       type,

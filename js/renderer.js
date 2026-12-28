@@ -1,4 +1,4 @@
-import { RAT_VARIANTS, tailBaseWorld } from './rat.js';
+import { RAT_VARIANTS, tailBaseWorld, tailBaseLocal, damageState } from './rat.js';
 import { MATERIALS } from './target.js';
 import * as Particles from './particles.js';
 import { GROUND_TOP_INSET } from './physics.js';
@@ -435,9 +435,10 @@ function blendHexColors(hexA, hexB, t) {
   return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1);
 }
 
-function drawRat(body, variant, hpFraction, flash = false, squash = 0) {
+function drawRat(body, variant, hpFraction, flash = false, squash = 0, time = Date.now()) {
   const { x, y } = body.position;
   const r = variant.radius;
+  const look = damageState(hpFraction);
   const bodyColor = blendHexColors(variant.color, variant.wornColor, 1 - hpFraction);
   ctx.save();
   ctx.translate(x, y);
@@ -497,7 +498,7 @@ function drawRat(body, variant, hpFraction, flash = false, squash = 0) {
 
   // Eye
   const eyeX = hx + r * 0.2, eyeY = hy - r * 0.13;
-  if (hpFraction <= 0.25) {
+  if (look === 'critical') {
     const xs = r * 0.11;
     ctx.strokeStyle = '#dd0000';
     ctx.lineWidth = 2.5;
@@ -545,7 +546,7 @@ function drawRat(body, variant, hpFraction, flash = false, squash = 0) {
   }
 
   // Damage state overlays
-  if (hpFraction < 0.75) drawRatDamage(hpFraction, hx, hy - hr * 0.6, r);
+  if (look !== 'healthy') drawRatDamage(look, hx, hy - hr * 0.6, r, time);
 
   // Impact flash — white blink over the rat silhouette for a couple frames
   if (flash) {
@@ -571,9 +572,9 @@ function drawRat(body, variant, hpFraction, flash = false, squash = 0) {
   ctx.restore();
 }
 
-function drawRatDamage(hpFraction, headX, headTopY, r) {
-  const t = Date.now() / 500;
-  if (hpFraction >= 0.5) {
+function drawRatDamage(look, headX, headTopY, r, time) {
+  const t = time / 500;
+  if (look === 'dazed') {
     // Dazed: golden orbiting stars
     for (let i = 0; i < 3; i++) {
       const a = t + (i * Math.PI * 2 / 3);
@@ -586,7 +587,8 @@ function drawRatDamage(hpFraction, headX, headTopY, r) {
     ctx.textBaseline = 'alphabetic';
   } else {
     // Injured / Critical: wound marks + blood drips
-    const woundCount = hpFraction < 0.25 ? 4 : 2;
+    const critical = look === 'critical';
+    const woundCount = critical ? 4 : 2;
     const woundPositions = [
       [-r * 0.35, -r * 0.18],
       [r * 0.06, r * 0.28],
@@ -606,7 +608,7 @@ function drawRatDamage(hpFraction, headX, headTopY, r) {
     }
 
     // Blood drips — in local space so they fling outward as the rat spins
-    const dripPositions = hpFraction < 0.25
+    const dripPositions = critical
       ? [[-r*0.28, r*0.58, r*0.42], [r*0.12, r*0.62, r*0.32], [-r*0.58, r*0.42, r*0.28], [r*0.32, r*0.54, r*0.38]]
       : [[-r*0.28, r*0.58, r*0.22], [r*0.12, r*0.62, r*0.18]];
     ctx.fillStyle = '#aa0000';
@@ -624,8 +626,8 @@ function drawRatDamage(hpFraction, headX, headTopY, r) {
     }
 
     // Critical: red spinning stars too
-    if (hpFraction < 0.25) {
-      const tf = Date.now() / 380;
+    if (critical) {
+      const tf = time / 380;
       for (let i = 0; i < 3; i++) {
         const a = tf + (i * Math.PI * 2 / 3);
         ctx.fillStyle = '#FF3333';
@@ -843,18 +845,63 @@ function drawFragments(frags) {
     ctx.save();
     ctx.translate(body.position.x, body.position.y);
     ctx.rotate(body.angle);
-    if (piece.type === 'bone') {
-      drawBonePiece(piece, r);
-    } else if (piece.type === 'organ') {
-      drawOrganPiece(piece, r);
-    } else if (piece.type === 'gut') {
-      drawGutPiece(piece, r);
-    } else {
-      const variant = RAT_VARIANTS[body.plugin.variantKey || 'standard'];
-      drawFleshPiece(piece, r, variant.color);
-    }
+    drawPiece(piece, r, body.plugin.variantKey);
     ctx.restore();
     ctx.globalAlpha = 1;
+  }
+}
+
+function drawPiece(piece, r, variantKey) {
+  if (piece.type === 'bone') {
+    drawBonePiece(piece, r);
+  } else if (piece.type === 'organ') {
+    drawOrganPiece(piece, r);
+  } else if (piece.type === 'gut') {
+    drawGutPiece(piece, r);
+  } else {
+    drawFleshPiece(piece, r, RAT_VARIANTS[variantKey || 'standard'].color);
+  }
+}
+
+/**
+ * Dev review sheet (item 261): draw rats and giblets close up onto `g` with the
+ * very painters the game uses, so the sheet cannot drift from play. Each cell
+ * is { x, y, scale } plus either
+ *   { variantKey, hpFraction, time }  - a rat at rest, angle 0, with a tail stub
+ *   { piece, r, variantKey }          - one giblet, `r` its draw radius
+ * The painters draw on the module ctx, so it is pointed at `g` for the call
+ * and restored however the call ends.
+ */
+export function paintRatSheet(g, cells) {
+  const saved = ctx;
+  ctx = g;
+  try {
+    for (const c of cells) {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.scale(c.scale, c.scale);
+      if (c.piece) {
+        drawPiece(c.piece, c.r, c.variantKey);
+      } else {
+        const v = RAT_VARIANTS[c.variantKey];
+        const r = v.radius;
+        // A tail stub drooping from the real tail base, through the stroke the
+        // rope uses, so the tail's look is on the sheet too.
+        const b = tailBaseLocal(r);
+        const stub = [
+          { x: b.x - r * 2.2, y: b.y - r * 1.4 },
+          { x: b.x - r * 1.5, y: b.y + r * 0.5 },
+          { x: b.x - r * 0.7, y: b.y + r * 0.4 },
+          b,
+        ];
+        strokeTaperedTail(smoothPolyline(stub), r, v);
+        const body = { position: { x: 0, y: 0 }, velocity: { x: 0, y: 0 }, angle: 0, plugin: { radius: r } };
+        drawRat(body, v, c.hpFraction, false, 0, c.time);
+      }
+      ctx.restore();
+    }
+  } finally {
+    ctx = saved;
   }
 }
 

@@ -8,6 +8,9 @@ import * as Physics from '../physics.js';
 import * as Telemetry from './telemetry.js';
 import { POLICIES, sendPointer, sendYank } from './bot.js';
 import { calibrate } from './calibrate.js';
+import { paintRatSheet } from '../renderer.js';
+import { RAT_VARIANTS } from '../rat.js';
+import * as Theme from '../theme.js';
 
 let deps = null;
 
@@ -270,6 +273,65 @@ export function initDev(injected) {
         zone,
       };
     },
+  };
+
+  /**
+   * Close-up review sheet (item 261), drawn by the game's own painters onto an
+   * offscreen canvas; resolves to a PNG data URL. `sheet` is a variant key
+   * (that rat at each damage state, tail stub included) or 'giblets' (three of
+   * each piece type, from the real generator under a fixed seed). The ground
+   * is the Act 1 sky, where the rat is first seen.
+   */
+  api.ratSheet = ({ sheet = 'standard', scale = 4 } = {}) => {
+    const STATES = [['healthy', 1], ['dazed', 0.62], ['injured', 0.38], ['critical', 0.12]];
+    const cells = [];
+    const labels = [];
+    let w, h;
+    if (sheet === 'giblets') {
+      // Typical draw radii: spawn radius 18 * 0.32 * SIZE_MULS, times the 2.2
+      // that drawFragments applies.
+      const rows = [
+        ['flesh', 16.5, 'standard'], ['flesh', 16.5, 'heavy'], ['gut', 12.7, 'standard'],
+        ['bone', 8.2, 'standard'], ['organ', 8.2, 'standard'],
+      ];
+      const colW = 70 * scale, rowH = 52 * scale;
+      w = colW * 3 + 160; h = rowH * rows.length;
+      setSeed(2026);
+      try {
+        rows.forEach(([type, r, variantKey], i) => {
+          labels.push({ text: `${type}${type === 'flesh' ? ' / ' + variantKey : ''}`, x: 12, y: rowH * i + rowH / 2 });
+          for (let k = 0; k < 3; k++) {
+            cells.push({ x: 160 + colW * k + colW / 2, y: rowH * i + rowH / 2, scale, piece: Physics.generatePiece(type), r, variantKey });
+          }
+        });
+      } finally {
+        setSeed(null);
+      }
+    } else {
+      const v = RAT_VARIANTS[sheet];
+      if (!v) throw new Error(`ratSheet: no variant ${sheet}`);
+      const cellW = v.radius * 5.2 * scale, cellH = v.radius * 4.2 * scale;
+      w = cellW * STATES.length; h = cellH + 40;
+      STATES.forEach(([name, hp], i) => {
+        // Rat centred a little right of the cell centre: the tail stub hangs left.
+        cells.push({ x: cellW * i + cellW * 0.6, y: 40 + cellH * 0.55, scale, variantKey: sheet, hpFraction: hp, time: 1000 });
+        labels.push({ text: `${v.label} - ${name} (${Math.round(hp * 100)}%)`, x: cellW * i + 12, y: 24 });
+      });
+    }
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w); c.height = Math.ceil(h);
+    const g = c.getContext('2d');
+    const sky = Theme.forAct(1).sky;
+    const grad = g.createLinearGradient(0, 0, 0, c.height);
+    grad.addColorStop(0, sky[0]); grad.addColorStop(1, sky[1]);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, c.width, c.height);
+    paintRatSheet(g, cells);
+    g.fillStyle = '#e8dcc8';
+    g.font = '16px system-ui';
+    g.textBaseline = 'middle';
+    for (const l of labels) g.fillText(l.text, l.x, l.y);
+    return c.toDataURL('image/png');
   };
 
   /** Timed free-swing measurement in an empty arena. */

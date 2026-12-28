@@ -70,6 +70,21 @@ export const RAT_VARIANTS = {
 };
 
 /**
+ * The rat's look by HP fraction (item 261): healthy (>= 75%), dazed (50-75%),
+ * injured (25-50%), critical (< 25%). One definition for the face, the damage
+ * overlays and the review sheet - the thresholds were written out three times
+ * before, and the X eyes showed at exactly 25% while the red stars did not.
+ * @param {number} hpFraction  0..1
+ * @returns {'healthy'|'dazed'|'injured'|'critical'}
+ */
+export function damageState(hpFraction) {
+  if (hpFraction >= 0.75) return 'healthy';
+  if (hpFraction >= 0.5) return 'dazed';
+  if (hpFraction >= 0.25) return 'injured';
+  return 'critical';
+}
+
+/**
  * Where the tail joins the rat, in rat-local space as a fraction of its radius:
  * behind (-x) and a little below (+y) the centre. One definition for the rope's
  * anchor, the spawn layout, the drawing, the bleed and the rigs - it was copied
