@@ -254,6 +254,44 @@ const t0 = Date.now();
   await page.close();
 }
 
+// --- narrow windows ------------------------------------------------------
+// Everything else here runs at 1280x800, so a picker cut off on an upright phone
+// stayed green (task 272). Each control must be on screen AND be what a tap at
+// its middle and near each edge lands on; every level's hint must fit as well.
+{
+  console.log('\n[narrow windows] picker and hints fit');
+  const page = await browser.newPage();
+  for (const [width, height] of [[390, 844], [360, 640], [568, 320], [812, 375]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(base, { waitUntil: 'load' });
+    await page.waitForSelector('#ls-grid button', { state: 'visible' });
+    await page.locator('#ls-grid button').first().click();
+    await page.waitForSelector('#rat-picker', { state: 'visible' });
+    const r = await page.evaluate(async hints => {
+      const UI = await import('/js/ui.js');
+      const offScreen = b => b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight;
+      const controls = [...document.querySelectorAll('#rat-picker button, #mute-btn')];
+      const bad = controls.filter(el => {
+        const b = el.getBoundingClientRect();
+        const cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
+        const taps = [[cx, cy], [b.left + 4, cy], [b.right - 4, cy], [cx, b.top + 4], [cx, b.bottom - 4]];
+        return offScreen(b) || taps.some(([x, y]) => !el.contains(document.elementFromPoint(x, y)));
+      }).map(el => el.id || el.dataset.type);
+      const el = document.getElementById('hint-text');
+      const badHints = hints.filter(h => {
+        UI.setHint(h.hint);
+        const b = el.getBoundingClientRect();
+        return b.width === 0 || offScreen(b);
+      }).map(h => `L${h.id}`);
+      return { count: controls.length, bad, badHints };
+    }, LEVELS.filter(l => l.hint).map(l => ({ id: l.id, hint: l.hint })));
+    check(`${width}x${height}: picker and mute controls on screen and tappable`,
+      r.count === 5 && r.bad.length === 0, r.bad.join(', ') || `${r.count} controls`);
+    check(`${width}x${height}: every level hint on screen`, r.badHints.length === 0, r.badHints.join(', '));
+  }
+  await page.close();
+}
+
 // --- bot cases -----------------------------------------------------------
 {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });

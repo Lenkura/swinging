@@ -180,6 +180,24 @@ button:focus-visible {
   .rat-icon { width: 52px; }
 }
 
+/* An upright phone: one row needs about 513px, so the rats go above the two
+   buttons. The canvas is only about 200px tall here; the sizes keep the picker
+   clear of the mute button. dev/gate.mjs checks both at 390 and 360px. */
+@media (max-width: 560px) {
+  #rat-picker {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    bottom: 4px;
+    width: min(340px, calc(100% - 16px));
+    padding: 6px 10px 8px;
+  }
+  .picker-label { display: none; }
+  .rat-btn { flex: 1 1 40%; padding: 4px 6px; }
+  .rat-icon { width: 44px; }
+  .picker-back-btn, .start-btn { order: 1; flex: 1 1 40%; min-height: 40px; padding: 6px 12px; }
+}
+
 /* Hint text: ink, not paper, so nothing bright sits over the swing. Levels are
    laid out around its width (L8 in levels.js): do not make it bolder or larger. */
 #hint-text {
@@ -195,7 +213,9 @@ button:focus-visible {
   font-style: italic;
   pointer-events: none;
   text-align: center;
-  white-space: nowrap;
+  /* One line wherever it fits; wraps only when the canvas is narrower than it */
+  width: max-content;
+  max-width: calc(100% - 16px);
 }
 
 /* No empty backing pill when there is no hint */
