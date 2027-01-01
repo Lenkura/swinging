@@ -22,7 +22,7 @@
 .hidden { display: none; }
 
 body {
-  background: #1a1a2e;
+  background: var(--page);
   height: 100vh;
   height: 100dvh;
   display: flex;
@@ -49,8 +49,8 @@ body {
   align-items: center;
   justify-content: center;
   padding: 40px;
-  background: #1a1a2e;
-  color: #fff;
+  background: var(--page);
+  color: var(--cream);
   font-size: 18px;
   text-align: center;
 }
@@ -60,9 +60,34 @@ body {
   width: 100%;
   height: 100%;
   border-radius: 12px;
-  box-shadow: 0 0 40px rgba(0,0,0,0.6);
+  box-shadow: 0 0 0 4px var(--ink);
   cursor: crosshair;
 }
+
+/* Every button: a card cut out of paper - ink outline, flat fill, a hard ink
+   edge below that it presses down onto. No blur anywhere (theme.js style rules). */
+button {
+  font-family: inherit;
+  background: var(--card);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+button:hover:not(:disabled) { transform: translateY(-2px); }
+button:active:not(:disabled) { transform: translateY(2px); }
+
+/* Two rings, so one of them shows on paper and the other over the dark acts. */
+button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--cream);
+}
+
+/* The action a player most likely wants */
+.start-btn, #next-btn { background: var(--gold); }
 
 /* Mute toggle */
 #mute-btn {
@@ -72,18 +97,15 @@ body {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(0,0,0,0.45);
-  border: 2px solid rgba(255,255,255,0.18);
-  color: white;
-  font-size: 17px;
-  cursor: pointer;
-  transition: all 0.18s ease;
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-#mute-btn:hover {
-  background: rgba(255,255,255,0.14);
-  border-color: rgba(255,255,255,0.4);
-}
+#mute-btn svg { width: 24px; height: 24px; }
+#mute-btn[aria-pressed="true"] .icon-waves,
+#mute-btn[aria-pressed="false"] .icon-cross { display: none; }
 
 /* Rat picker */
 #rat-picker {
@@ -94,112 +116,79 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(0,0,0,0.55);
-  border-radius: 50px;
-  padding: 10px 18px;
-  backdrop-filter: blur(8px);
-  border: 2px solid rgba(255,255,255,0.15);
+  background: var(--paper);
+  border-radius: 22px;
+  padding: 10px 16px;
+  border: 3.5px solid var(--ink);
 }
 
 .picker-label {
-  color: rgba(255,255,255,0.7);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
   white-space: nowrap;
 }
 
 /* Back to the level select from the picker */
 .picker-back-btn {
-  background: rgba(255,255,255,0.08);
-  border: 2px solid rgba(255,255,255,0.2);
   border-radius: 22px;
   padding: 8px 14px;
-  color: white;
   font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.18s ease;
+  font-weight: 800;
 }
-
-.picker-back-btn:hover { background: rgba(255,255,255,0.16); }
 
 .rat-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  background: rgba(255,255,255,0.08);
-  border: 2px solid rgba(255,255,255,0.2);
   border-radius: 12px;
-  padding: 8px 14px;
-  cursor: pointer;
-  transition: all 0.18s ease;
-  color: white;
+  padding: 6px 8px;
 }
 
-.rat-btn:hover {
-  background: rgba(255,255,255,0.16);
-  border-color: rgba(255,255,255,0.4);
-}
+.rat-btn.active { background: var(--gold); }
 
-.rat-btn.active {
-  background: rgba(255,255,255,0.22);
-  border-color: #f9c74f;
-  box-shadow: 0 0 12px rgba(249,199,79,0.3);
-}
-
+/* Painted by main.js with the game's own rat painter */
 .rat-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
   display: block;
-  border: 3px solid rgba(0,0,0,0.35);
+  width: 76px;
+  height: auto;
 }
-
-.standard-icon { background: #8B5E3C; }
-.heavy-icon { background: #4A5240; border-color: #7A8A6A; }
 
 .rat-name {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
+  font-size: 13px;
+  font-weight: 800;
 }
 
 .rat-desc {
-  font-size: 10px;
-  color: rgba(255,255,255,0.55);
+  font-size: 11px;
+  color: var(--muted);
 }
 
+.rat-btn.active .rat-desc { color: var(--ink); }
+
 .start-btn {
-  background: linear-gradient(135deg, #f9c74f, #f8961e);
-  border: none;
   border-radius: 22px;
   padding: 10px 22px;
-  font-size: 15px;
-  font-weight: 800;
-  color: #1a1a1a;
-  cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
-  box-shadow: 0 4px 14px rgba(248,150,30,0.4);
+  font-size: 16px;
+  font-weight: 900;
   letter-spacing: 0.5px;
 }
 
-.start-btn:hover {
-  transform: scale(1.06);
-  box-shadow: 0 6px 20px rgba(248,150,30,0.55);
+/* A shrunk canvas leaves the picker little room */
+@media (max-width: 900px) {
+  .rat-icon { width: 52px; }
 }
 
-.start-btn:active { transform: scale(0.97); }
-
-/* Hint text */
+/* Hint text: ink, not paper, so nothing bright sits over the swing. Levels are
+   laid out around its width (L8 in levels.js): do not make it bolder or larger. */
 #hint-text {
   position: absolute;
   bottom: 110px;
   left: 50%;
   transform: translateX(-50%);
-  color: #fff;
-  background: rgba(0,0,0,0.6);
+  color: var(--cream);
+  background: var(--ink);
   padding: 4px 12px;
   border-radius: 12px;
   font-size: 13px;
@@ -208,6 +197,9 @@ body {
   text-align: center;
   white-space: nowrap;
 }
+
+/* No empty backing pill when there is no hint */
+#hint-text:empty { display: none; }
 
 /* Result panel */
 #result-panel {
@@ -219,15 +211,14 @@ body {
   max-height: calc(100dvh - 24px);
   max-width: calc(100vw - 24px);
   overflow-y: auto;
-  background: rgba(10,10,20,0.88);
+  background: var(--paper);
   border-radius: 20px;
-  border: 2px solid rgba(255,255,255,0.15);
-  backdrop-filter: blur(12px);
-  padding: 32px 48px;
+  border: 3.5px solid var(--ink);
+  padding: 28px 32px 32px;
   text-align: center;
-  color: white;
+  color: var(--ink);
   min-width: 280px;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  box-shadow: 0 6px 0 var(--ink);
   animation: slideIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
 }
 
@@ -239,35 +230,48 @@ body {
 #result-panel.hidden { display: none; }
 
 #result-outcome {
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 900;
   letter-spacing: 1px;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
-.outcome-shatter { color: #f9c74f; text-shadow: 0 0 20px rgba(249,199,79,0.5); }
-.outcome-crack   { color: #90e0ef; }
-.outcome-survive { color: #adb5bd; }
-.outcome-failed  { color: #ff6b6b; text-shadow: 0 0 20px rgba(255,107,107,0.45); }
+.outcome-shatter   { color: var(--win); }
+.outcome-gameclear { color: var(--win); }
+.outcome-actclear  { color: var(--act-clear); }
+.outcome-crack     { color: var(--crack); }
+.outcome-survive   { color: var(--survive); }
+.outcome-failed    { color: var(--fail); }
 
 #result-stars {
-  font-size: 28px;
-  margin-bottom: 12px;
-  letter-spacing: 4px;
+  font-size: 34px;
+  line-height: 1.3;
+  margin-bottom: 8px;
+  letter-spacing: 5px;
 }
 
+/* Gold is only 1.3:1 on paper: the ink outline is what makes a star readable. */
+.star-on {
+  color: var(--gold);
+  text-shadow:
+    1.5px 0 var(--ink), -1.5px 0 var(--ink), 0 1.5px var(--ink), 0 -1.5px var(--ink),
+    1px 1px var(--ink), -1px 1px var(--ink), 1px -1px var(--ink), -1px -1px var(--ink);
+}
+
+.star-off { color: var(--muted); }
+
 #result-score-label {
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 2px;
-  color: rgba(255,255,255,0.6);
+  color: var(--muted);
   margin-bottom: 2px;
 }
 
 #result-score {
   font-size: 48px;
   font-weight: 900;
-  color: #f9c74f;
   line-height: 1;
   margin-bottom: 20px;
 }
@@ -279,38 +283,12 @@ body {
 }
 
 #result-buttons button {
-  padding: 10px 26px;
+  padding: 9px 24px;
   border-radius: 22px;
-  border: none;
   font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
+  font-weight: 800;
 }
 
-#ls-btn {
-  background: rgba(255,255,255,0.07);
-  color: rgba(255,255,255,0.7);
-  border: 2px solid rgba(255,255,255,0.18);
-}
-
-#ls-btn:hover { background: rgba(255,255,255,0.14); }
-
-#retry-btn {
-  background: rgba(255,255,255,0.12);
-  color: white;
-  border: 2px solid rgba(255,255,255,0.25);
-}
-
-#retry-btn:hover { background: rgba(255,255,255,0.2); }
-
-#next-btn {
-  background: linear-gradient(135deg, #f9c74f, #f8961e);
-  color: #1a1a1a;
-  box-shadow: 0 4px 14px rgba(248,150,30,0.35);
-}
-
-#next-btn:hover { transform: scale(1.05); }
 #next-btn.hidden { display: none; }
 
 /* Level select */
@@ -326,14 +304,15 @@ body {
   max-height: calc(100vh - 24px);
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
-  background: rgba(15, 15, 30, 0.94);
-  border: 1px solid rgba(255,255,255,0.12);
+  background: var(--paper);
+  border: 3.5px solid var(--ink);
   border-radius: 20px;
-  padding: 22px 24px;
+  padding: 20px 24px 24px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 14px;
+  gap: 12px;
+  box-shadow: 0 6px 0 var(--ink);
   animation: slideIn 0.2s ease;
 }
 
@@ -341,9 +320,9 @@ body {
 
 .ls-title {
   text-align: center;
-  color: white;
-  font-size: 20px;
-  font-weight: 800;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 900;
   letter-spacing: 1.5px;
   text-transform: uppercase;
 }
@@ -357,61 +336,42 @@ body {
 }
 
 .ls-card {
-  background: rgba(255,255,255,0.07);
-  border: 2px solid rgba(255,255,255,0.14);
   border-radius: 14px;
-  padding: 12px 10px;
+  padding: 10px;
   min-width: 0;
-  cursor: pointer;
-  color: white;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  transition: all 0.18s ease;
-  font-family: inherit;
+  gap: 4px;
 }
 
-.ls-card:hover:not(:disabled) {
-  background: rgba(255,255,255,0.15);
-  border-color: rgba(255,255,255,0.35);
-  transform: translateY(-2px);
+/* Locked: darker paper lying flat, at full-strength text so the name reads */
+.ls-card:disabled {
+  background: var(--paper-dim);
+  color: var(--ink);
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
-.ls-card:disabled { opacity: 0.38; cursor: not-allowed; }
-.ls-card.ls-played { border-color: rgba(144,224,239,0.35); }
-
-.ls-num  { font-size: 11px; color: rgba(255,255,255,0.6); font-weight: 700; letter-spacing: 1px; }
+.ls-num  { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 1px; }
+.ls-card:disabled .ls-num { color: var(--ink); }
 .ls-name { font-size: 14px; font-weight: 800; }
-.ls-stars { font-size: 15px; color: #f9c74f; letter-spacing: 2px; min-height: 18px; }
-.ls-score { font-size: 11px; color: rgba(255,255,255,0.5); }
-.ls-lock  { font-size: 18px; margin-top: 4px; }
+.ls-stars { font-size: 17px; letter-spacing: 3px; min-height: 22px; }
+.ls-score { font-size: 12px; color: var(--muted); }
+.ls-lock svg { display: block; width: 22px; height: 22px; margin-top: 4px; }
 
 .ls-act-header {
   grid-column: 1 / -1;
   text-align: center;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 800;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: rgba(255,255,255,0.6);
-  padding: 6px 0 2px;
-  border-bottom: 1px solid rgba(255,255,255,0.1);
+  color: var(--muted);
+  padding: 4px 0 2px;
+  border-bottom: 2px solid var(--ink);
 }
-
-.outcome-actclear {
-  color: #80ffdb;
-  text-shadow: 0 0 24px rgba(128,255,219,0.55);
-}
-
-.outcome-gameclear {
-  color: #f9c74f;
-  text-shadow: 0 0 30px rgba(249,199,79,0.8), 0 0 60px rgba(249,199,79,0.35);
-}
-
-/* No empty backing pill when there is no hint */
-#hint-text:empty { display: none; }
 
 /* Players who ask the OS for reduced motion: panels appear without sliding or
    overshooting, and hover effects snap instead of animating. Screen shake is

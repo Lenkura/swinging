@@ -134,4 +134,67 @@ describe('theme: UI palette in style.css (item 260)', () => {
     expect(vars.page).toMatch(/^#[0-9a-f]{6}$/);
     expect(vars).toEqual(expected);
   });
+
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .map(m => ({ selector: m[1].trim(), body: m[2] }))
+    .filter(r => r.selector !== ':root');
+  const varOf = (body, prop) => body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*var\\(--([a-z-]+)\\)`))?.[1];
+
+  it('uses only the palette: no raw colour outside :root', () => {
+    for (const { selector, body } of rules) {
+      expect(body, selector).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|\b(white|black)\b(?!-)/i);
+    }
+  });
+
+  // What each text colour sits on, where its own rule does not say. A new rule
+  // that sets a colour and neither sets a background nor is listed here fails.
+  const TEXT_ON = {
+    '.picker-label': ['paper'],
+    '.rat-desc': ['card'],
+    '.rat-btn.active .rat-desc': ['gold'],
+    '.outcome-shatter': ['paper'], '.outcome-gameclear': ['paper'], '.outcome-actclear': ['paper'],
+    '.outcome-crack': ['paper'], '.outcome-survive': ['paper'], '.outcome-failed': ['paper'],
+    '.star-off': ['paper', 'card'],
+    '#result-score-label': ['paper'],
+    '.ls-title': ['paper'],
+    '.ls-num': ['card'],
+    '.ls-card:disabled .ls-num': ['paper-dim'],
+    '.ls-score': ['card'],
+    '.ls-act-header': ['paper'],
+  };
+  const luminance = hex => [1, 3, 5]
+    .map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  it('keeps every panel text at 4.5:1 or better (WCAG AA)', () => {
+    const coloured = rules.filter(r => varOf(r.body, 'color'));
+    expect(coloured.length).toBeGreaterThan(15);
+    const low = [];
+    for (const { selector, body } of coloured) {
+      const fg = varOf(body, 'color');
+      // Gold on paper is 1.3:1 by design; its ink outline carries it instead.
+      if (selector === '.star-on') { expect(body).toMatch(/text-shadow:[^;]*var\(--ink\)/); continue; }
+      const bg = varOf(body, 'background');
+      const on = bg ? [bg] : TEXT_ON[selector];
+      expect(on, `${selector} sets a colour: list its background in TEXT_ON`).toBeDefined();
+      for (const b of on) {
+        const ratio = contrast(vars[fg], vars[b]);
+        if (ratio < 4.5) low.push(`${selector}: ${fg} on ${b} ${ratio.toFixed(2)}`);
+      }
+    }
+    expect(low).toEqual([]);
+  });
+
+  it('keeps the button text at 4.5:1 on every button fill', () => {
+    // `button` sets ink; these rules change only the fill under it.
+    const fills = rules.filter(r => varOf(r.body, 'background') && !varOf(r.body, 'color')
+      && /btn/.test(r.selector)).map(r => varOf(r.body, 'background'));
+    expect(fills.length).toBeGreaterThanOrEqual(3);
+    for (const f of fills) expect(contrast(vars.ink, vars[f]), f).toBeGreaterThanOrEqual(4.5);
+  });
 });

@@ -25,7 +25,7 @@ Target fields: `shape` (`'rectangle'`, `'circle'` or `'wedge'`), `x`, `y`, `mate
 
 Bumper fields: `x`, `y`, `radius`.
 
-**New rat variant**: add to `RAT_VARIANTS` in `rat.js` and add a picker button in `index.html` with class `rat-btn`. Color fields `wornColor` (body-wear blend target) and `chunkColor` (fur-debris particle color) are required — `renderer.js`'s `blendHexColors` and `main.js`'s `emitImpactBurst` read them unconditionally. `parHits` is also required: `main.js` reads it unconditionally when scoring a shatter, and a variant without one scores as though its par were `undefined`.
+**New rat variant**: add to `RAT_VARIANTS` in `rat.js` and add a picker button in `index.html` with class `rat-btn`, its `data-type` the variant key and a `<canvas class="rat-icon" width="228" height="100">` inside: `main.js` paints the rat on it with the game's own painter. Color fields `wornColor` (body-wear blend target) and `chunkColor` (fur-debris particle color) are required — `renderer.js`'s `blendHexColors` and `main.js`'s `emitImpactBurst` read them unconditionally. `parHits` is also required: `main.js` reads it unconditionally when scoring a shatter, and a variant without one scores as though its par were `undefined`.
 
 > **Before tuning a variant, read this.** `impactMultiplier` is the only field that
 > changes how fast a rat dies, and raising it is *purely* an advantage: the goal is to

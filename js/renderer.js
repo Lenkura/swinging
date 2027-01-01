@@ -987,8 +987,9 @@ function drawPiece(piece, r, variantKey) {
 }
 
 /**
- * Dev review sheet (item 261): draw rats and giblets close up onto `g` with the
- * very painters the game uses, so the sheet cannot drift from play. Each cell
+ * Draw rats and giblets at any scale onto `g` with the very painters the game
+ * uses, so none of them can drift from play: the dev review sheet (item 261) and
+ * the picker's rats (item 260). Each cell
  * is { x, y, scale } plus either
  *   { variantKey, hpFraction, time }  - a rat at rest, angle 0, with a tail stub
  *   { piece, r, variantKey }          - one giblet, `r` its draw radius
@@ -1108,7 +1109,7 @@ function drawSpeedMeter(normalizedSpeed) {
   }
   ctx.restore();
 
-  drawHudText('SPIN', cx, cy + 18, { size: 13, align: 'center' });
+  drawHudText('SPIN', cx, cy + 14, { size: 12, align: 'center' });
 }
 
 /**
