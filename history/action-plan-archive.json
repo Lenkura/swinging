@@ -1553,5 +1553,16 @@
     "notes": "2026-12-28 After set captured: history/screenshots/art-style/rat-after/{sheet,shatter} (same rig, seed 2026, as rat-before). docs/mechanics.md damage states rewritten (damageState(), per-state looks), docs/dev-tooling.md shots row (sheet scene, slowed shatter), instruments.json shots entry. Vitest 257/257, gate 145/145 (run on 926930f, renderer unchanged since). Known rig limit: the heavy shatter-airborne frame lands under the impact burst and the result panel covers both landed frames - recorded in the instrument limits; the sheet is the close look. Waiting on: player sign-off by looking. || 2026-12-28 Signed off by the player on the before/after sets (\"Looks good\", 2026-12-28).",
     "completed_date": "2026-12-28T15:25:24",
     "archived_date": "2027-01-01"
+  },
+  {
+    "id": 267,
+    "task": "Item 260 step 1: shots.mjs scenes hud (four acts, several HP and spin values, labels) and menus (picker, level select with played and locked levels, win/act-clear/all-clear/tail-cut results, phone-sized window); capture the before set",
+    "status": "completed",
+    "priority": "medium",
+    "context": "Instrument for the item 260 sign-off: the before set must be taken before any restyle",
+    "done_when": "before images looked at; artifact: history/screenshots/art-style/ui-before/",
+    "notes": "2027-01-01 Built: shots.mjs --scene hud and menus, harness hudSheet, renderer paintHudSheet. Before set in history/screenshots/art-style/ui-before/{hud,menus}, looked at. Found: in a 390 px wide window the picker is wider than the screen (existing bug, not in the approved design - raise with the user). Vitest 257/257, gate 145/145.",
+    "completed_date": "2027-01-01T18:30:32",
+    "archived_date": "2027-01-01"
   }
 ]
