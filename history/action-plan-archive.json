@@ -1492,5 +1492,66 @@
     "notes": "2026-12-28 Designed in /brainstorm 2026-12-28 (decision in history/decisions-archive.json, option A restyle in place), built as items 262-266; before/after sets in history/screenshots/art-style/rat-before and rat-after (sheet + shatter, both variants, node dev/shots.mjs); signed off by the player by looking (\"Looks good\", 2026-12-28).",
     "completed_date": "2026-12-28T15:25:23",
     "archived_date": "2027-01-01"
+  },
+  {
+    "id": 260,
+    "task": "Art style step 5: HUD and menus - HP bar, speed meter, hit counter, picker and result panels in the cartoon style",
+    "status": "completed",
+    "priority": "low",
+    "done_when": "screenshots of each HUD element and panel, the player signs off",
+    "notes": "2027-01-01 Steps 1-5 built (items 267-271); waiting for the player to sign off. Existing bug, not fixed: at 390 px wide the rat picker is wider than the screen. || 2027-01-01 Signed off by the player. Picker overflow filed as its own item.",
+    "completed_date": "2027-01-01T18:30:31",
+    "archived_date": "2027-01-01"
+  },
+  {
+    "id": 262,
+    "task": "Item 261 step 1: damageState() in rat.js + tests/rat.test.js, export generatePiece, renderer paintRatSheet, harness ratSheet(), shots.mjs --scene sheet and slowed shatter; capture before set to history/screenshots/art-style/rat-before/{sheet,shatter}",
+    "status": "completed",
+    "priority": "medium",
+    "context": "Instrument for item 261 sign-off - the rat is too small and the giblets hidden in the existing captures",
+    "done_when": "vitest green; sheet PNGs show 8 rats and giblet row close up; shatter PNGs show giblets airborne before the panel; looked at",
+    "notes": "2026-12-28 Built: rat.js damageState() (one threshold definition; exactly 25% is now injured, was critical for the eye only) + tests/rat.test.js (9 cases); physics generatePiece exported; renderer drawPiece + paintRatSheet (real painters, module ctx swapped and restored in finally); harness ratSheet({sheet}) returns a PNG data URL from an offscreen canvas (instead of the designed overlay on the game canvas - simpler, no clip); shots.mjs --scene sheet, and the shatter scene drops to dt 1/480 once fragments appear. Vitest 257/257. Before set captured: history/screenshots/art-style/rat-before/{sheet,shatter}; looked at - sheet shows all 4 states and 5 giblet rows close up, shatter-airborne now shows giblets in flight. 2027-01-01 Heavy capture fixed on swinging/fix/heavy-shatter-capture: the 500 ms wall-clock wait could fall inside the killing hit's hit-stop, and at 1/480 the giblets' 4 s wall-clock fade ran out before they landed. shots.mjs now times both frames in sim seconds since the shatter (airborne 0.25, landed by 0.72) at 1/240 then 1/120. rat-after/shatter recaptured and looked at: both variants show giblets in flight and before the panel. rat-before/shatter heavy keeps the old timing. Vitest 257/257.",
+    "completed_date": "2027-01-01T16:03:21",
+    "archived_date": "2027-01-01"
+  },
+  {
+    "id": 263,
+    "task": "Item 261 step 2: rat face by damage state (glint, spiral, wince, X + tongue), ink on ears/snout/belly, back-ear notch from injured",
+    "status": "completed",
+    "priority": "medium",
+    "done_when": "vitest and gate green; after-sheet looked at",
+    "notes": "2026-12-28 Built: ears moved up and drawn behind the head (were stacked circles in front, read as buttons) in the worn body colour with ink; back ear notched from injured; eye via drawRatEye - inked white with pupil and glint (healthy), spiral (dazed), wince chevron (injured), ink X (critical, was red X); snout and nose inked; tongue at critical; whiskers fan forward from under the snout only (backward strokes crossed the eye); belly edge a darker trim, not ink - an ink ring read as a second outline. Vitest 257/257, gate 145/145. Scratch sheet looked at (both variants): states read apart; the critical X sits under the red stars on the heavy rat - step 264 moves the stars.",
+    "completed_date": "2026-12-28T15:25:24",
+    "archived_date": "2027-01-01"
+  },
+  {
+    "id": 264,
+    "task": "Item 261 step 3: damage overlays drawn (ink stars, gashes, outlined drips) and tail INK outline",
+    "status": "completed",
+    "priority": "medium",
+    "done_when": "gate green; after-sheet and an in-play frame looked at",
+    "notes": "2026-12-28 Built: stars drawn as inked five-point paths (drawInkStar, outer radius 0.27r; 0.17r was swallowed by its ink), orbit lifted 0.25r so it no longer covers the eye (a departure from the design call that kept positions - the eye now carries the state); wounds as inked dark-red lens gashes at the old positions with a rotation each; drips as inked fat-bottomed drops with a highlight, same positions and counts; tail underlay is Theme.INK at +1.4 (was 28% black at +0.9). Vitest 257/257, gate 145/145. Scratch sheets (both variants) and an in-play L1 dazed frame looked at.",
+    "completed_date": "2026-12-28T15:25:24",
+    "archived_date": "2027-01-01"
+  },
+  {
+    "id": 265,
+    "task": "Item 261 step 4: giblets ink-outlined, one shade step, meatier flesh reds",
+    "status": "completed",
+    "priority": "medium",
+    "done_when": "gate green incl. giblet roster; giblet row and slowed shatter looked at",
+    "notes": "2026-12-28 Built: GIBLET_COLORS meat reds (#a82a35..#cf4f57, were #cc0000..#ff4444); flesh - fur tufts inked under fur colour and drawn first, blob filled with one light patch (Theme.shade +0.3) and an ink outline; bone - shaft and lobes as one inked union (ink pass grown, then cream), #efe6cf; organ - #8a2438 (old #5e1220 vanished on dark backdrops) with ink edge, gloss kept; gut - ink casing, tube, light core. Vitest 257/257, gate 145/145. Scratch giblet sheet looked at; bone ink halved to match the other pieces.",
+    "completed_date": "2026-12-28T15:25:24",
+    "archived_date": "2027-01-01"
+  },
+  {
+    "id": 266,
+    "task": "Item 261 step 5: after set to history/screenshots/art-style/rat-after/{sheet,shatter}, docs/mechanics.md damage states, docs/dev-tooling.md and instruments.json shots entry",
+    "status": "completed",
+    "priority": "medium",
+    "done_when": "vitest and gate green quoted; before/after shown side by side; player signs off",
+    "notes": "2026-12-28 After set captured: history/screenshots/art-style/rat-after/{sheet,shatter} (same rig, seed 2026, as rat-before). docs/mechanics.md damage states rewritten (damageState(), per-state looks), docs/dev-tooling.md shots row (sheet scene, slowed shatter), instruments.json shots entry. Vitest 257/257, gate 145/145 (run on 926930f, renderer unchanged since). Known rig limit: the heavy shatter-airborne frame lands under the impact burst and the result panel covers both landed frames - recorded in the instrument limits; the sheet is the close look. Waiting on: player sign-off by looking. || 2026-12-28 Signed off by the player on the before/after sets (\"Looks good\", 2026-12-28).",
+    "completed_date": "2026-12-28T15:25:24",
+    "archived_date": "2027-01-01"
   }
 ]
