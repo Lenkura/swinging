@@ -684,6 +684,105 @@ export const LEVELS = [
     pushParScore: 3000,
     hint: 'Boxed in, with a blade overhead. Sweep for speed - loop over the top and you lose your tail.',
   },
+  {
+    // PAIR: zone + moving. L4's target drifts past a hand that can follow it;
+    // here the hand is boxed in and the target drifts SIDEWAYS, in and out of
+    // reach. Chasing it is impossible, so the read is to keep the rat swinging
+    // and let the target come back.
+    //
+    // Reach, by arithmetic and not yet measured: the zone's right edge is at
+    // 473 px and a 150 px tail (taut limit 1.25x) puts the rat's nose at about
+    // 694 at most. The target's near face travels 554-752 px (centre +-99), so
+    // it is comfortably in reach at the near end and out of reach at the far
+    // one. Period 3.0 s, slower than L4's 2.4, so the return can be waited for.
+    //
+    // Working if (stated before measuring): >= 90% clear, and at least three
+    // quarters of damaging hits land with drift < 0 (the near half). An even
+    // split means the far end is still in reach and the drift is decoration:
+    // move the target right.
+    id: 17,
+    kind: 'mixed',
+    act: 4,
+    name: 'Come Closer',
+    pivot: { x: 0.12, y: 0.58 },
+    handZone: { x: 0.05, y: 0.34, w: 0.38, h: 0.59 },
+    stringLength: 140,
+    pushStringLength: 150,
+    targets: [
+      { shape: 'circle', r: 40, x: 0.63, y: 0.56, material: 'glass', movement: { axis: 'x', range: 0.09, period: 3.0 } },
+    ],
+    parScore: 2000,
+    pushParScore: 3000,
+    hint: 'You cannot chase it from in here. Keep the rat swinging and hit when the target drifts back to you.',
+  },
+  {
+    // PAIR: spike + blade. For once the point faces the hand, so the deep hit
+    // looks free - but a blade slants down over it like a lid. The big overhand
+    // downswing carries the tail through the blade; a flat swing from below it
+    // reaches the point clean, and the blunt back is safe but does ordinary
+    // damage. The blade is on the approach because that is where blades get
+    // met: L12's, across the path, cut 11 of 25 runs (layouts 12-13), L16's,
+    // off it, 2 of 13.
+    //
+    // Dull, and shorter than L12's (150 px against 237), to start easy (rule
+    // 8): L12's own rate would miss the clear aim below.
+    //
+    // Working if (stated before measuring): >= 70% clear; 15-40% of runs cut,
+    // FALLING across a player's attempts; and at least a third of damaging hits
+    // on the spike. Few cuts AND few spike hits means players go round the back
+    // and the blade is the dial; many cuts and flat means shorten it.
+    id: 18,
+    kind: 'mixed',
+    act: 4,
+    name: 'Bait',
+    pivot: { x: 0.18, y: 0.50 },
+    stringLength: 150,
+    pushStringLength: 160,
+    targets: [
+      { shape: 'wedge', size: 92, x: 0.66, y: 0.56, spikeDir: 'w', material: 'steel' },
+    ],
+    blades: [
+      { x: 0.54, y: 0.37, w: 150, h: 10, angle: 41, bladeTier: 'dull' },
+    ],
+    parScore: 2000,
+    pushParScore: 3000,
+    hint: 'The point is facing you, under a blade. Swing in low and flat - come down from above and you lose your tail.',
+  },
+  {
+    // PAIR: zone + bumper. In the open a hand can walk round a bumper (L15's
+    // first draft). Here the box stops it: the bumper stands on the straight
+    // line from the zone to the target, so the flat sweep that wins L7 hits
+    // rubber, and the rat has to be sent over or under it.
+    //
+    // The zone is taller and narrower than L17's, to leave room to change
+    // height, and the tail longer (170) to reach past the bumper. The gap from
+    // bumper to target is 73 px: the heavy rat is 44 across, so it cannot wedge
+    // there (the L8 soft-lock). Eased once before any human run (bumper radius
+    // 28 -> 24, zone 0.32 -> 0.34 wide): a zone-aware bot cleared 2 of 10 in
+    // 12 s against 9 of 10 on L7 and L16. Tune it from human play from here.
+    //
+    // Working if (stated before measuring): >= 90% clear, and in at least half
+    // the runs the rat hits the bumper before its first damaging hit - the
+    // bumper is in the way, not beside it. Rat contacts, not tail ones: L11 and
+    // L15 record some contact in every run, so a bare "touched" cannot fail.
+    id: 19,
+    kind: 'mixed',
+    act: 4,
+    name: 'Middleman',
+    pivot: { x: 0.12, y: 0.50 },
+    handZone: { x: 0.08, y: 0.22, w: 0.34, h: 0.71 },
+    stringLength: 140,
+    pushStringLength: 170,
+    targets: [
+      { shape: 'circle', r: 40, x: 0.60, y: 0.58, material: 'wood' },
+    ],
+    bumpers: [
+      { x: 0.475, y: 0.58, radius: 24 },
+    ],
+    parScore: 2000,
+    pushParScore: 3000,
+    hint: 'The bumper guards the straight line, and you cannot walk around it. Swing over it or under it.',
+  },
 ];
 
 const SAVE_KEY = 'yoyo_progress';
