@@ -8,7 +8,7 @@ import * as Physics from '../physics.js';
 import * as Telemetry from './telemetry.js';
 import { POLICIES, sendPointer, sendYank } from './bot.js';
 import { calibrate } from './calibrate.js';
-import { paintRatSheet } from '../renderer.js';
+import { paintRatSheet, paintHudSheet } from '../renderer.js';
 import { RAT_VARIANTS } from '../rat.js';
 import * as Theme from '../theme.js';
 
@@ -331,6 +331,35 @@ export function initDev(injected) {
     g.font = '16px system-ui';
     g.textBaseline = 'middle';
     for (const l of labels) g.fillText(l.text, l.x, l.y);
+    return c.toDataURL('image/png');
+  };
+
+  /**
+   * HUD review sheet for one act (item 260), drawn by the game's own painters at
+   * the game's canvas size; returns a PNG data URL. Label texts and colours are
+   * copies of main.js's hitLabel values.
+   */
+  api.hudSheet = ({ act = 1 } = {}) => {
+    const c = document.createElement('canvas');
+    c.width = deps.canvas.width; c.height = deps.canvas.height;
+    const at = (text, color, i, alpha = 1) =>
+      ({ text, color, alpha, x: 330 + (i % 3) * 200, y: 110 + Math.floor(i / 3) * 70 });
+    paintHudSheet(c.getContext('2d'), {
+      act,
+      rows: [
+        { hp: 1, spin: 0, hits: 0 },
+        { hp: 0.55, spin: 0.5, hits: 4 },
+        { hp: 0.15, spin: 1, hits: 12 },
+        { hp: 0, spin: 0.25, hits: 128 },
+      ],
+      labels: [
+        at('CLEAN HIT!', '#80ffdb', 0), at('GLANCING!', '#f4a261', 1), at('SPIKED!', '#ffd166', 2),
+        at('SHIELD BREAK!', '#ffd166', 3), at('TOO SLOW!', '#e07070', 4), at('TAIL CUT!', '#ff5d5d', 5),
+        at('CLEAN HIT!', '#80ffdb', 6, 0.5),
+      ],
+      tip: { x: 335, y: 480 },
+      hands: [{ x: 550, y: 480, state: 'READY' }, { x: 650, y: 480, state: 'SWINGING' }],
+    });
     return c.toDataURL('image/png');
   };
 

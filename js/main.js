@@ -791,6 +791,13 @@ function showResult() {
   UI.setHint('');
 }
 
+// The picker shows the rats themselves, at one shared scale so the Sewer Rat is
+// visibly the bulkier. Painted at 3x the size it is shown, for sharp screens.
+for (const btn of document.querySelectorAll('.rat-btn')) {
+  Renderer.paintRatSheet(btn.querySelector('.rat-icon').getContext('2d'),
+    [{ x: 137, y: 50, scale: 2, variantKey: btn.dataset.type, hpFraction: 1, time: 0 }]);
+}
+
 // Initial state
 UI.buildLevelSelect(LEVELS, loadProgress());
 UI.showLevelSelect();

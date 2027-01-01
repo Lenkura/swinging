@@ -10,7 +10,12 @@
 //                                         close-up model sheet: each variant at
 //                                         each damage state, and the giblets
 //
-// --scene ready writes only into a folder that holds no PNG yet, so an image
+//   node dev/shots.mjs --scene hud --out history/screenshots/x
+//                                         the HUD at several values, one per act
+//   node dev/shots.mjs --scene menus --out history/screenshots/x
+//                                         every panel, at desktop and phone size
+//
+// --scene ready (and sheet, hud, menus) writes only into a folder that holds no PNG yet, so an image
 // left by an earlier run can never pass for this one's (L1035). It is the
 // before/after rig for the art style (items 256-258): capture main, change the
 // look, capture again at the same levels, seed and timestep.
@@ -38,8 +43,8 @@ const outDir = join(PROJECT_ROOT, arg('--out', join('history', 'screenshots')));
 const variants = arg('--variants', 'standard,heavy').split(',');
 const scene = arg('--scene', 'shatter');
 const levels = arg('--levels', String(level)).split(',').map(Number);
-if (!['shatter', 'ready', 'sheet'].includes(scene)) {
-  console.error(`unknown --scene ${scene} (shatter | ready | sheet)`);
+if (!['shatter', 'ready', 'sheet', 'hud', 'menus'].includes(scene)) {
+  console.error(`unknown --scene ${scene} (shatter | ready | sheet | hud | menus)`);
   process.exit(2);
 }
 if (levels.some(n => !Number.isInteger(n) || n < 1)) {
@@ -48,7 +53,7 @@ if (levels.some(n => !Number.isInteger(n) || n < 1)) {
 }
 
 await mkdir(outDir, { recursive: true });
-if (scene === 'ready' || scene === 'sheet') {
+if (scene !== 'shatter') {
   const stale = (await readdir(outDir)).filter(f => f.endsWith('.png'));
   if (stale.length) {
     console.error(`${outDir} already holds ${stale.length} PNG(s): use a fresh folder`);
@@ -108,6 +113,73 @@ if (scene === 'sheet') {
     console.log(`  ${name}`);
     captured.push(join(outDir, name));
   }
+}
+
+if (scene === 'hud') {
+  for (const act of [1, 2, 3, 4]) {
+    const url = await page.evaluate(o => window.__ratsmash.hudSheet(o), { act });
+    const name = `hud-act${act}.png`;
+    await writeFile(join(outDir, name), Buffer.from(url.split(',')[1], 'base64'));
+    console.log(`  ${name}`);
+    captured.push(join(outDir, name));
+  }
+}
+
+if (scene === 'menus') {
+  // The whole window, not the canvas: the panels are fixed to the window and
+  // can be larger than a canvas shrunk to a phone.
+  const view = async name => {
+    const file = join(outDir, name);
+    await page.screenshot({ path: file });
+    console.log(`  ${name}`);
+    captured.push(file);
+  };
+  // A save with every kind of card: three, two and one stars, unlocked but not
+  // played, and locked. Written by the game's own saveProgress.
+  await page.evaluate(async () => {
+    const { LEVELS, saveProgress } = await import('/js/levels.js');
+    [1, 1, 0.7, 1, 0.3, 0.7, 1].forEach((share, i) =>
+      saveProgress(LEVELS[i].id, Math.ceil(LEVELS[i].pushParScore * share)));
+  });
+  // Results come from the real showResult rather than from playing to each one.
+  const RESULTS = {
+    smashed: ['SHATTER', 2500, 3000, false, false, true],
+    'act-clear': ['SHATTER', 3200, 3000, true, false, true],
+    'all-clear': ['SHATTER', 3200, 3000, false, true, false],
+    'tail-cut': ['FAILED', 0, 3000, false, false, false],
+  };
+  const result = async key => {
+    await page.evaluate(async ([outcome, score, par, act, game, next]) => {
+      const UI = await import('/js/ui.js');
+      UI.showResult(outcome, score, par, act, game);
+      UI.setNextVisible(next);
+      UI.focusResultAction();
+    }, RESULTS[key]);
+    await page.waitForTimeout(1200);   // the slide-in and the score count-up
+  };
+  const SIZES = [['desktop', 1280, 800], ['phone-wide', 812, 375], ['phone-tall', 390, 844]];
+  for (const [size, width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('#ls-grid button', { state: 'visible' });
+    await page.waitForTimeout(400);
+    await view(`${size}-01-level-select.png`);
+    await page.locator('#ls-grid button').first().click();
+    await page.waitForSelector('#rat-picker', { state: 'visible' });
+    await page.waitForTimeout(200);
+    await view(`${size}-02-picker.png`);
+    // Level 12 is a Lab level: the light backdrop is the hard case for the hint.
+    await page.evaluate(() => window.__ratsmash.beginRun({ level: 12, seed: 2026, source: 'shots', autoGrab: false }));
+    await page.evaluate(async () => (await import('/js/ui.js')).hidePicker());
+    await page.waitForTimeout(400);
+    await view(`${size}-03-hint.png`);
+    for (const [i, key] of Object.keys(RESULTS).entries()) {
+      if (size !== 'desktop' && key !== 'smashed') continue;
+      await result(key);
+      await view(`${size}-${String(i + 4).padStart(2, '0')}-result-${key}.png`);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
 }
 
 // Simulated seconds after the shatter. The result panel opens at 0.85 (main.js
@@ -236,6 +308,10 @@ await writeFile(join(outDir, 'README.md'),
     ? `Ready state, levels ${levels.join(', ')}, variants: ${variants.join(', ')}. `
     : scene === 'sheet'
     ? `Close-up sheet, variants: ${variants.join(', ')}, plus giblets. `
+    : scene === 'hud'
+    ? 'HUD at four values per act, hit labels, grab hint and hand marker. '
+    : scene === 'menus'
+    ? 'Every panel at 1280x800, 812x375 and 390x844. '
     : `Level ${level}, variants: ${variants.join(', ')}. `)
   + `Seed 2026, fixed 1/60 timestep, `
   + `so a re-run is comparable image-for-image.\n\n`

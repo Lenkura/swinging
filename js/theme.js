@@ -29,6 +29,26 @@
 /** The one outline colour (style rules below). */
 export const INK = '#1b1216';
 
+/**
+ * The HUD and menu colours (item 260), the same in every act. css/style.css
+ * declares each again as a variable (`paperDim` is `--paper-dim`) so the panels
+ * are styled before any script runs; tests/theme.test.js holds the two equal.
+ */
+export const UI = Object.freeze({
+  paper: '#f6ead0',     // panels
+  card: '#fffaee',      // buttons and cards on a panel
+  paperDim: '#d9cbb0',  // a locked level
+  muted: '#6b5648',     // secondary text on paper
+  cream: '#fff4dc',     // text over play, always with an ink outline or on ink
+  track: '#5b4a44',     // the empty part of a bar
+  gold: '#f9c74f',      // main buttons, earned stars
+  win: '#a84300',       // result headings, dark enough for paper
+  actClear: '#0f6b57',
+  crack: '#1f6378',
+  survive: '#5c5560',
+  fail: '#b3202c',
+});
+
 /** Keyed by act number; the act's display name is ACT_NAMES in levels.js. @type {Record<number, ActTheme>} */
 export const ACT_THEMES = Object.freeze({
   // The Sewer: dark brown brick, tunnel mouths, slime over a paved floor.

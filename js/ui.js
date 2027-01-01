@@ -17,6 +17,14 @@ const lsGrid = document.getElementById('ls-grid');
 const muteBtn = document.getElementById('mute-btn');
 const pickerBackBtn = document.getElementById('picker-back-btn');
 
+// The icons are drawn, not emoji: an emoji looks different on every system.
+const LOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/></svg>';
+
+/** `n` of three stars: the earned ones gold in ink outline, the rest hollow. */
+function starsHtml(n) {
+  return `<span class="star-on">${'★'.repeat(n)}</span><span class="star-off">${'☆'.repeat(3 - n)}</span>`;
+}
+
 let selectedVariant = 'standard';
 let scoreInterval = null;
 const callbacks = { start: null, retry: null, next: null, variantChange: null, levelSelect: null, levelSelectBack: null };
@@ -54,11 +62,8 @@ export function init() {
   });
 
   // A toggle keeps one label and reports its state through aria-pressed, so a
-  // screen reader says "Mute sound, pressed" rather than reading the emoji.
-  const syncMute = () => {
-    muteBtn.textContent = isMuted() ? '🔇' : '🔊';
-    muteBtn.setAttribute('aria-pressed', String(isMuted()));
-  };
+  // screen reader says "Mute sound, pressed". style.css picks the icon by it.
+  const syncMute = () => muteBtn.setAttribute('aria-pressed', String(isMuted()));
   syncMute();
   muteBtn.addEventListener('click', () => {
     setMuted(!isMuted());
@@ -91,19 +96,19 @@ export function buildLevelSelect(levels, progress) {
     const unlocked = level.id <= unlockedLevel;
     const score = highScores[level.id] || 0;
     const par = level.pushParScore || level.parScore;
-    const stars = score >= par ? '★★★' : score >= par * 0.6 ? '★★☆' : score > 0 ? '★☆☆' : '';
+    const stars = score >= par ? 3 : score >= par * 0.6 ? 2 : score > 0 ? 1 : 0;
     const card = document.createElement('button');
-    card.className = 'ls-card' + (score > 0 ? ' ls-played' : '');
+    card.className = 'ls-card';
     card.disabled = !unlocked;
     card.dataset.id = level.id;
     card.innerHTML = unlocked
       ? `<span class="ls-num">LEVEL ${level.id}</span>
          <span class="ls-name">${level.name}</span>
-         <span class="ls-stars">${stars || '—'}</span>
+         <span class="ls-stars">${stars ? starsHtml(stars) : '—'}</span>
          <span class="ls-score">${score > 0 ? score.toLocaleString() : 'Not played'}</span>`
       : `<span class="ls-num">LEVEL ${level.id}</span>
          <span class="ls-name">${level.name}</span>
-         <span class="ls-lock">🔒</span>`;
+         <span class="ls-lock">${LOCK_ICON}</span>`;
     card.addEventListener('click', () => {
       if (callbacks.levelSelect) callbacks.levelSelect(level.id);
     });
@@ -147,9 +152,9 @@ export function showResult(outcome, score, parScore, actClear = false, gameClear
 
   // A failed run scores nothing, so stars would be a lie - the game's only
   // losing outcome should not hand out a one-star consolation.
-  resultStars.textContent = outcome === 'FAILED'
+  resultStars.innerHTML = outcome === 'FAILED'
     ? '—'
-    : (score >= parScore ? '★★★' : score >= parScore * 0.6 ? '★★☆' : '★☆☆');
+    : starsHtml(score >= parScore ? 3 : score >= parScore * 0.6 ? 2 : 1);
 
   // Animate score count-up
   if (scoreInterval) clearInterval(scoreInterval);
