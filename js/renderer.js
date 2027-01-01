@@ -1028,6 +1028,36 @@ export function paintRatSheet(g, cells) {
   }
 }
 
+/**
+ * Dev review sheet (item 260): one act's sky and ground with the HUD on it,
+ * drawn by the painters the game uses. `rows` are { hp, spin, hits }: the first
+ * sits where play puts it, each further one 130 px higher, so one image shows
+ * several values and the text over more of the sky. `labels` are hit labels
+ * ({ text, x, y, alpha, color }); `tip` and `hands` place the grab hint and the
+ * hand marker. Points the module ctx at `g` for the call, as paintRatSheet does.
+ */
+export function paintHudSheet(g, { act, rows, labels = [], tip = null, hands = [] }) {
+  const saved = ctx;
+  ctx = g;
+  try {
+    drawBackground({ act });
+    drawGround({ act });
+    rows.forEach((row, i) => {
+      ctx.save();
+      ctx.translate(0, -130 * i);
+      drawSpeedMeter(row.spin);
+      drawHpBar(row.hp);
+      drawHitCounter(row.hits);
+      ctx.restore();
+    });
+    for (const h of hands) drawPivotHand(h, h.state);
+    if (tip) drawGrabHint(tip);
+    for (const l of labels) drawHitLabel(l);
+  } finally {
+    ctx = saved;
+  }
+}
+
 function drawSpeedMeter(normalizedSpeed) {
   const cx = 60, cy = canvasH - 55, r = 38;
   const startAngle = Math.PI;
