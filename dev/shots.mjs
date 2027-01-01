@@ -110,6 +110,14 @@ if (scene === 'sheet') {
   }
 }
 
+// Simulated seconds after the shatter. The result panel opens at 0.85 (main.js
+// impactTimer); BEFORE_PANEL leaves room for the screenshot itself.
+const AIRBORNE_AT = 0.25;
+const BEFORE_PANEL = 0.72;
+const simTimeReaches = t => page
+  .waitForFunction(x => window.__shatterClock.t >= x, t, { timeout: 20000, polling: 16 })
+  .catch(() => console.log(`  (sim never reached ${t} s after the shatter)`));
+
 for (const variant of (scene === 'shatter' ? variants : [])) {
   console.log(`\n[${variant}] level ${level}`);
 
@@ -130,6 +138,26 @@ for (const variant of (scene === 'shatter' ? variants : [])) {
     { at: 0.45, name: '03-injured' },
     { at: 0.20, name: '04-critical' },
   ];
+
+  // Slow motion from the shatter on (item 261): at 1/60 the giblets fly for
+  // about a second and the result panel covers them. The step drops to 1/240 in
+  // the frame the giblets appear, and the clock adds up sim time from there.
+  // Not slower: giblets fade over 4 s of WALL time (physics.js spawnRatFragments),
+  // so at 1/480 they were gone before they could land (item 262).
+  // Nothing measured comes after this point, so the changed step costs no data.
+  await page.evaluate(() => {
+    const clock = window.__shatterClock = { t: 0, step: 1 / 240 };
+    const tick = () => {
+      if (window.__shatterClock !== clock) return;   // a later variant took over
+      if (clock.t > 0) clock.t += clock.step;
+      else if (window.__ratsmash.state().fragments > 0) {
+        window.__ratsmash.setFixedDt(clock.step);
+        clock.t = clock.step;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
 
   const runPromise = page.evaluate(
     o => window.__ratsmash.runBot(o),
@@ -155,26 +183,33 @@ for (const variant of (scene === 'shatter' ? variants : [])) {
   }
 
   // The shatter itself: catch it while the giblets are still in the air, then
-  // again once they have landed and painted their splats.
-  await page.waitForFunction(() => window.__ratsmash.state().fragments > 0, null, { timeout: 60000, polling: 16 })
+  // again once they have landed and painted their splats. Both are timed in
+  // SIMULATED seconds since the shatter: the killing hit's hit-stop freezes the
+  // giblets for 40-80 ms of sim time, which slowed 8x was up to ~0.6 s on the
+  // wall, so a fixed wall-clock wait caught the heavy rat's giblets
+  // still bunched under the burst (item 262).
+  await page.waitForFunction(() => window.__shatterClock.t > 0, null, { timeout: 60000, polling: 16 })
     .catch(() => console.log('  (no fragments observed)'));
-  // Slow motion from the shatter on (item 261): at 1/60 the giblets fly for
-  // about a second and the result panel covers them. 1/480 stretches the
-  // flight and the IMPACT timer before the panel ~8x in wall time. Nothing
-  // measured comes after this point, so the changed step costs no data.
-  await page.evaluate(() => window.__ratsmash.setFixedDt(1 / 480));
-  await page.waitForTimeout(500);
+  await simTimeReaches(AIRBORNE_AT);
   captured.push(await shot(`L${level}-${variant}-05-shatter-airborne.png`));
+  // Faster for the fall, so the giblets land before their 4 s fade runs out.
+  await page.evaluate(() => {
+    window.__shatterClock.step = 1 / 120;
+    window.__ratsmash.setFixedDt(1 / 120);
+  });
 
+  // Half landed, or the last moment before the result panel covers them.
   await page.waitForFunction(
-    () => {
+    limit => {
       const s = window.__ratsmash.state();
-      return s.fragments > 0 && s.fragmentsLanded >= Math.ceil(s.fragments / 2);
+      return window.__shatterClock.t >= limit
+        || (s.fragments > 0 && s.fragmentsLanded >= Math.ceil(s.fragments / 2));
     },
-    null,
-    { timeout: 10000, polling: 16 }
-  ).catch(() => console.log('  (giblets did not all land in time)'));
+    BEFORE_PANEL,
+    { timeout: 20000, polling: 16 }
+  ).catch(() => console.log('  (giblets did not land in time)'));
   captured.push(await shot(`L${level}-${variant}-06-giblets-landed.png`));
+  console.log(`  landed frame at ${(await page.evaluate(() => window.__shatterClock.t)).toFixed(2)} s sim after the shatter`);
   await page.evaluate(() => window.__ratsmash.setFixedDt(1 / 60));
 
   const res = await runPromise;
