@@ -1,3 +1,23 @@
+/* The HUD and menu palette: INK and UI in js/theme.js, repeated here so the
+   panels are styled before any script runs. tests/theme.test.js holds the two
+   equal - change both. */
+:root {
+  --ink: #1b1216;
+  --paper: #f6ead0;
+  --card: #fffaee;
+  --paper-dim: #d9cbb0;
+  --muted: #6b5648;
+  --cream: #fff4dc;
+  --track: #5b4a44;
+  --gold: #f9c74f;
+  --win: #a84300;
+  --act-clear: #0f6b57;
+  --crack: #1f6378;
+  --survive: #5c5560;
+  --fail: #b3202c;
+  --page: #1a1a2e; /* behind the canvas; CSS only */
+}
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 .hidden { display: none; }
 

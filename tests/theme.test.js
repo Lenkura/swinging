@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { ACT_THEMES, forAct, paintGround, GROUND_H, GROUND_DETAIL_H, GROUND_EDGES, BACKDROPS, INK, MATERIAL_LOOKS, paintMaterial, shade } from '../js/theme.js';
+import { readFileSync } from 'node:fs';
+import { ACT_THEMES, forAct, paintGround, GROUND_H, GROUND_DETAIL_H, GROUND_EDGES, BACKDROPS, INK, MATERIAL_LOOKS, paintMaterial, shade, UI } from '../js/theme.js';
 import { LEVELS, ACT_NAMES } from '../js/levels.js';
 import { MATERIALS, SHIELD_TIERS } from '../js/target.js';
 
@@ -117,5 +118,20 @@ describe('theme: paintGround', () => {
 
   it('throws, naming it, on a floor painter that does not exist', () => {
     expect(() => paintGround(mockContext([]), 200, { ...ACT_THEMES[1], edge: 'lava' })).toThrow(/lava/);
+  });
+});
+
+// The palette is written twice: theme.js for the canvas HUD, style.css for the
+// panels (so they are styled before any script runs). These hold the two equal.
+describe('theme: UI palette in style.css (item 260)', () => {
+  const css = readFileSync('css/style.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const vars = Object.fromEntries([...css.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6});/g)].map(m => [m[1], m[2]]));
+  const cssName = key => key.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+
+  it('declares every theme.js UI colour and INK with the same value, and no other but --page', () => {
+    const expected = { ink: INK, page: vars.page };
+    for (const [key, hex] of Object.entries(UI)) expected[cssName(key)] = hex;
+    expect(vars.page).toMatch(/^#[0-9a-f]{6}$/);
+    expect(vars).toEqual(expected);
   });
 });

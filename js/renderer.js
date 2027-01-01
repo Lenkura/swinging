@@ -1058,42 +1058,57 @@ export function paintHudSheet(g, { act, rows, labels = [], tip = null, hands = [
   }
 }
 
+/**
+ * Text over play (item 260): light letters with an ink outline, no backing
+ * plate, so it reads on the dark acts and on the light Lab sky alike.
+ */
+function drawHudText(text, x, y, { size = 14, color = Theme.UI.cream, align = 'left' } = {}) {
+  ctx.save();
+  ctx.font = `900 ${size}px system-ui`;
+  ctx.textAlign = align;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = Theme.INK;
+  ctx.lineWidth = Math.max(3.5, size * 0.26);
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
 function drawSpeedMeter(normalizedSpeed) {
-  const cx = 60, cy = canvasH - 55, r = 38;
-  const startAngle = Math.PI;
-  const endAngle = Math.PI * 2;
-
-  // bg arc
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, startAngle, endAngle);
-  ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-  ctx.lineWidth = 10;
+  const cx = 60, cy = canvasH - 55, r = 38, band = 10;
+  const start = Math.PI;
+  const end = start + normalizedSpeed * Math.PI;
+  const arc = (radius, to, color, width) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, start, to);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  };
+  ctx.save();
   ctx.lineCap = 'round';
-  ctx.stroke();
-
-  // fill arc
-  const fillEnd = startAngle + normalizedSpeed * Math.PI;
-  const hue = 120 - normalizedSpeed * 120; // green→red
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, startAngle, fillEnd);
-  ctx.strokeStyle = `hsl(${hue},90%,50%)`;
-  ctx.lineWidth = 10;
-  ctx.stroke();
+  arc(r, Math.PI * 2, Theme.INK, band + Theme.LINE.part * 2);
+  arc(r, Math.PI * 2, Theme.UI.track, band);
+  if (normalizedSpeed > 0) {
+    const hue = 120 - normalizedSpeed * 120; // green→red
+    arc(r, end, `hsl(${hue},85%,50%)`, band);
+    arc(r + 2.5, end, `hsl(${hue},90%,72%)`, 2);
+  }
 
   // needle
-  const needleAngle = startAngle + normalizedSpeed * Math.PI;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + Math.cos(needleAngle) * (r - 4), cy + Math.sin(needleAngle) * (r - 4));
-  ctx.strokeStyle = 'white';
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
+  const tipX = cx + Math.cos(end) * (r - 8), tipY = cy + Math.sin(end) * (r - 8);
+  for (const [color, width] of [[Theme.INK, 4 + Theme.LINE.detail * 2], [Theme.UI.cream, 4]]) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(tipX, tipY);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  ctx.restore();
 
-  // label
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
-  ctx.font = 'bold 10px system-ui';
-  ctx.textAlign = 'center';
-  ctx.fillText('SPIN', cx, cy + 14);
+  drawHudText('SPIN', cx, cy + 18, { size: 13, align: 'center' });
 }
 
 /**
@@ -1106,50 +1121,49 @@ function drawGrabHint(tip) {
   const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 1000 * 4);
   ctx.save();
 
-  ctx.beginPath();
-  ctx.arc(tip.x, tip.y, 16 + pulse * 11, 0, Math.PI * 2);
-  ctx.strokeStyle = `rgba(249,199,79,${0.7 - pulse * 0.4})`;
-  ctx.lineWidth = 3;
-  ctx.stroke();
+  // The ring is inked too: gold alone is lost on the Lab sky.
+  ctx.globalAlpha = 1 - pulse * 0.4;
+  for (const [color, width] of [[Theme.INK, 3 + Theme.LINE.detail * 2], [Theme.UI.gold, 3]]) {
+    ctx.beginPath();
+    ctx.arc(tip.x, tip.y, 16 + pulse * 11, 0, Math.PI * 2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 
   ctx.beginPath();
   ctx.arc(tip.x, tip.y, 7, 0, Math.PI * 2);
-  ctx.fillStyle = '#f9c74f';
+  ctx.fillStyle = Theme.UI.gold;
   ctx.fill();
-  ctx.strokeStyle = '#333';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = Theme.INK;
+  ctx.lineWidth = Theme.LINE.part;
   ctx.stroke();
-
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  ctx.font = 'bold 15px system-ui';
-  ctx.textAlign = 'center';
-  ctx.shadowColor = 'rgba(0,0,0,0.8)';
-  ctx.shadowBlur = 4;
-  ctx.fillText('Grab the tail!', tip.x, tip.y - 34);
   ctx.restore();
+
+  drawHudText('Grab the tail!', tip.x, tip.y - 36, { size: 16, align: 'center' });
 }
 
 function drawPivotHand(pivot, state) {
-  // Draw a simple hand/anchor indicator
   ctx.save();
   ctx.translate(pivot.x, pivot.y);
 
   ctx.beginPath();
   ctx.arc(0, 0, 10, 0, Math.PI * 2);
-  ctx.fillStyle = state === 'SWINGING' ? '#f9c74f' : 'rgba(255,255,255,0.5)';
+  ctx.fillStyle = state === 'SWINGING' ? Theme.UI.gold : Theme.UI.cream;
   ctx.fill();
-  ctx.strokeStyle = '#333';
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = Theme.INK;
+  ctx.lineWidth = Theme.LINE.part;
   ctx.stroke();
 
   // little grip lines
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Theme.LINE.detail;
   for (let i = 0; i < 3; i++) {
-    const y = -3 + i * 3;
+    const y = -3.5 + i * 3.5;
     ctx.beginPath();
-    ctx.moveTo(-5, y);
-    ctx.lineTo(5, y);
-    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
-    ctx.lineWidth = 1.5;
+    ctx.moveTo(-4, y);
+    ctx.lineTo(4, y);
     ctx.stroke();
   }
 
@@ -1157,43 +1171,43 @@ function drawPivotHand(pivot, state) {
 }
 
 function drawHpBar(fraction) {
-  const barW = 160;
-  const barH = 12;
+  const barW = 160, barH = 12;
   const x = canvasW - barW - 20;
   const y = canvasH - 68;
+  const midY = y + barH / 2;
+  // A capsule is one thick round-capped line.
+  const capsule = (color, width, yy = midY) => {
+    ctx.beginPath();
+    ctx.moveTo(x + barH / 2, yy);
+    ctx.lineTo(x + barW - barH / 2, yy);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  capsule(Theme.INK, barH + Theme.LINE.part * 2);
+  capsule(Theme.UI.track, barH);
+  if (fraction > 0) {
+    const hue = fraction * 120; // green → red as HP drops
+    ctx.beginPath();
+    ctx.rect(x, y, barW * fraction, barH);
+    ctx.clip();
+    capsule(`hsl(${hue},75%,45%)`, barH);
+    capsule(`hsl(${hue},85%,68%)`, 3, y + 3.5);
+  }
+  ctx.restore();
 
-  ctx.fillStyle = 'rgba(0,0,0,0.4)';
-  ctx.fillRect(x, y, barW, barH);
-
-  const hue = fraction * 120; // green → red as HP drops
-  ctx.fillStyle = `hsl(${hue},85%,50%)`;
-  ctx.fillRect(x, y, barW * Math.max(0, fraction), barH);
-
-  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x, y, barW, barH);
-
-  ctx.fillStyle = 'rgba(255,255,255,0.65)';
-  ctx.font = 'bold 10px system-ui';
-  ctx.textAlign = 'right';
-  ctx.fillText('HP', x - 6, y + barH - 1);
-  ctx.textAlign = 'left';
+  drawHudText('HP', x - 8, y + barH - 1, { align: 'right' });
 }
 
 function drawHitCounter(hitCount) {
-  ctx.fillStyle = 'rgba(255,255,255,0.65)';
-  ctx.font = 'bold 12px system-ui';
-  ctx.textAlign = 'right';
-  ctx.fillText(`Hits: ${hitCount}`, canvasW - 20, canvasH - 82);
-  ctx.textAlign = 'left';
+  drawHudText(`Hits: ${hitCount}`, canvasW - 20, canvasH - 80, { align: 'right' });
 }
 
 function drawHitLabel({ text, x, y, alpha, color }) {
+  ctx.save();
   ctx.globalAlpha = Math.max(0, alpha);
-  ctx.fillStyle = color;
-  ctx.font = 'bold 18px system-ui';
-  ctx.textAlign = 'center';
-  ctx.fillText(text, x, y - 30);
-  ctx.textAlign = 'left';
-  ctx.globalAlpha = 1;
+  drawHudText(text, x, y - 30, { size: 20, color, align: 'center' });
+  ctx.restore();
 }
