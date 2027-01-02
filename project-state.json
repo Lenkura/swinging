@@ -110,9 +110,9 @@
     {
       "id": 238,
       "task": "Build L17 zone+moving, L18 spike+blade, L19 zone+bumper in levels.js (one target each, dull blade, rule-11 aims and hints as in the 2026-11-15 design). Verify: vitest green, gate green, bot smoke clears each with no page errors",
-      "status": "in_progress",
-      "claimed_by": {"session": "D:\\Frameworkspace\\swinging", "branch": "swinging/feat/build-levels-17-19", "at": "2027-01-02T01:08:37"},
-      "notes": "2027-01-02 Built on swinging/feat/build-levels-17-19: L17 Come Closer, L18 Bait, L19 Middleman. The detailed 2026-11-15 layout was never written down (only its principles), so coordinates, aims and hints were re-derived from those principles and layout 12-13 human data. L19 eased once (bumper 28 to 24, zone 0.32 to 0.34). Verified: vitest 261/261, gate 153/153, no page errors. Bot smoke: the stock pump bot cannot judge zoned levels (18 runs on the first draft: L17 1/6, L18 2/6, L19 0/6); a pump bot anchored inside the zone with yanks (dev/runs/zone-bot.mjs, gitignored) cleared L17 9/10, L18 8/10 (2 cut), L19 7/10 in 25 s, and 9/10 on the L7 and L16 controls in 12 s. Difficulty is unmeasured until the 235 playtest."
+      "status": "completed",
+      "notes": "2027-01-02 Built on swinging/feat/build-levels-17-19: L17 Come Closer, L18 Bait, L19 Middleman. The detailed 2026-11-15 layout was never written down (only its principles), so coordinates, aims and hints were re-derived from those principles and layout 12-13 human data. L19 eased once (bumper 28 to 24, zone 0.32 to 0.34). Verified: vitest 261/261, gate 153/153, no page errors. Bot smoke: the stock pump bot cannot judge zoned levels (18 runs on the first draft: L17 1/6, L18 2/6, L19 0/6); a pump bot anchored inside the zone with yanks (dev/runs/zone-bot.mjs, gitignored) cleared L17 9/10, L18 8/10 (2 cut), L19 7/10 in 25 s, and 9/10 on the L7 and L16 controls in 12 s. Difficulty is unmeasured until the 235 playtest.",
+      "completed_date": "2027-01-02T17:07:58"
     },
     {
       "id": 235,
@@ -155,15 +155,6 @@
       "done_when": "designed in /brainstorm (what armour protects, how it is shown, which obstacle strips it faster and why), built on one level, and tuned from human play",
       "source": "player, during the 253 playtest",
       "context": "Open for /brainstorm: the rat has no HP today (it is lost only to a blade cut), so decide what the armour does while on - dampens the rat hits on the target, guards against cuts, or something else - and which obstacle strips it faster"
-    },
-    {
-      "id": 268,
-      "task": "Item 260 step 2: UI palette in theme.js mirrored as CSS variables in style.css, with guard tests for equality and 4.5:1 text contrast",
-      "status": "completed",
-      "priority": "medium",
-      "done_when": "vitest green, and the tests fail when one CSS colour is changed or one text pairing is weakened",
-      "notes": "2027-01-01 Built and committed in 3ddb709. Guard tests proven: clean passes; a changed CSS colour, a weakened pairing, an unlisted colour rule and a raw colour each fail.",
-      "completed_date": "2027-01-01T18:30:32"
     },
     {
       "id": 269,

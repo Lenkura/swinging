@@ -1564,5 +1564,15 @@
     "notes": "2027-01-01 Built: shots.mjs --scene hud and menus, harness hudSheet, renderer paintHudSheet. Before set in history/screenshots/art-style/ui-before/{hud,menus}, looked at. Found: in a 390 px wide window the picker is wider than the screen (existing bug, not in the approved design - raise with the user). Vitest 257/257, gate 145/145.",
     "completed_date": "2027-01-01T18:30:32",
     "archived_date": "2027-01-01"
+  },
+  {
+    "id": 268,
+    "task": "Item 260 step 2: UI palette in theme.js mirrored as CSS variables in style.css, with guard tests for equality and 4.5:1 text contrast",
+    "status": "completed",
+    "priority": "medium",
+    "done_when": "vitest green, and the tests fail when one CSS colour is changed or one text pairing is weakened",
+    "notes": "2027-01-01 Built and committed in 3ddb709. Guard tests proven: clean passes; a changed CSS colour, a weakened pairing, an unlisted colour rule and a raw colour each fail.",
+    "completed_date": "2027-01-01T18:30:32",
+    "archived_date": "2027-01-02"
   }
 ]
